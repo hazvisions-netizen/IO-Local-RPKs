@@ -22,6 +22,10 @@ node tools/pack-rpk.mjs apps/home-control "RPK's in development/Home Control/hom
 
 The test uses fake Home Assistant data and a fake token. The checked-in RPK contains secret field declarations only; enter real credentials in the Lens setup form on your iPhone.
 
+## Preview the glasses UI
+
+Run `node tools/home-control-preview.mjs` and open `http://127.0.0.1:4173`. The [preview instructions](apps/home-control/README.md#local-glasses-preview) explain the Crown controls, dashboard selector and PNG export. It uses fake HA data and stays local; it does not emulate Lens or firmware.
+
 ## Repository layout
 
 ```text

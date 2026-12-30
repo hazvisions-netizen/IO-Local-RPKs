@@ -15,6 +15,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - `apps/<app>/`: app manifest, JavaScript, app instructions and focused synthetic tests.
 - `docs/`: general RPK development guide and lessons that apply across apps.
 - `tools/`: small reusable packaging and validation helpers.
+- `tools/home-control-preview.*`: local browser preview of the Home Control app.
 - `RPK's in development/<App>/`: versioned packages that have passed the relevant source checks and package inspection, grouped by app.
 
 ## Security
@@ -37,6 +38,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - Confirm alarm and bulk actions. Keep Cancel as the default selection.
 - The dashboard should remain usable with more than two folders; crown scrolling moves through the full item list.
 - Direct Tailscale `100.x` addresses are not accepted by the current Lens private-address policy. Use a supported HA LAN address through a configured Tailscale subnet route for away access.
+- The browser preview runs only on `127.0.0.1` and uses fake HA data. Never add live HA calls, real credentials or Tailscale endpoints to it; label its Lens/firmware limits clearly.
 
 ## Build and validation
 
@@ -46,7 +48,11 @@ From the repository root, using Node.js 22.18 or newer:
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
 node tools/pack-rpk.mjs apps/home-control "RPK's in development/Home Control/home-control-0.2.0.rpk"
+node --check tools/home-control-preview.mjs
+node --check tools/home-control-preview.js
 ```
+
+For visual review, run `node tools/home-control-preview.mjs` and open `http://127.0.0.1:4173`. Keep the full usage notes and limitations in `apps/home-control/README.md`.
 
 After packaging, inspect the archive contents and manifest, check that no secret value is present, then update the release checksum and notes. Synthetic tests do not prove real Home Assistant connectivity or physical glasses behavior; report those separately.
 
