@@ -4,6 +4,12 @@
 
 This repository documents and develops JavaScript hosted RPK apps for io-local firmware running with the Lens iPhone app. It is not a RayNeo native RApp project. Keep the local project tree aligned with this repository; do not add a full io-local checkout here.
 
+## Communication and scope
+
+- Keep user-facing replies short, direct and easy to scan. Lead with the result or next action; use brief paragraphs and small lists.
+- Make the smallest complete change that solves the request. Read the relevant code first, reuse what is already available, and avoid unrequested features, abstractions and dependencies.
+- Keep required security, error handling, accessibility and validation. Concise work must still finish the requested task.
+
 ## Layout
 
 - `apps/<app>/`: app manifest, JavaScript, app instructions and focused synthetic tests.
@@ -18,6 +24,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - Do not read a secret from disk during packaging or embed one in source, tests, logs or RPKs.
 - Use only fake credentials in tests. Inspect each release package before committing it.
 - Before every GitHub push, scan all changed files and every changed RPK for API keys, access tokens, passwords, private keys, Tailscale IP addresses and Tailscale DNS names. Treat matches as a stop condition until verified safe; do not push secrets.
+- In the same pre-push scan, check changed files and RPK contents for personal data, including real names, email addresses, phone numbers, home or network addresses, account names, device identifiers, and private entity lists or logs. Keep only clearly intentional public project information and generic examples; stop and remove or replace accidental personal data before pushing.
 - Every app that needs credentials or other private setup values must include a README or equivalent user instructions explaining how to add them after download through the supported setup flow. Never put the real values in those instructions.
 - Keep local upstream checkouts and private development files outside this repository.
 

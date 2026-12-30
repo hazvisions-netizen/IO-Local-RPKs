@@ -32,7 +32,7 @@ function harness(dashboard = "folders") {
     { entity_id: "alarm_control_panel.house", state: "armed_home", attributes: { friendly_name: "House alarm", supported_features: 3 } },
   ];
   const settingsValues = {
-    homeAddress: "http://192.168.1.20:8123", awayAddress: "", token: fakeToken,
+    homeAddress: "http://homeassistant.local:8123", awayAddress: "", token: fakeToken,
     entities: "", switchFolders: "switch.kitchen=Kitchen, switch.office=Office, switch.garage=Garage",
     heatingEntity: "climate.hall", alarmEntity: "alarm_control_panel.house", alarmCode: "", every: "15", dashboard,
   };

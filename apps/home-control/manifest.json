@@ -11,13 +11,13 @@
       "label": "Home Assistant at home",
       "kind": "address",
       "required": true,
-      "help": "For example http://homeassistant.local:8123 or http://192.168.1.20:8123. Use HTTPS when available."
+      "help": "For example http://homeassistant.local:8123. Use HTTPS when available."
     },
     {
       "key": "awayAddress",
       "label": "Home Assistant away (Tailscale)",
       "kind": "address",
-      "help": "Optional. Use the HA LAN IP reachable through your Tailscale subnet route, for example http://192.168.1.20:8123. Direct Tailscale 100.x addresses are not supported here."
+      "help": "Optional. Use a Home Assistant LAN address reachable through your Tailscale subnet route. Direct Tailscale 100.x addresses are not supported here."
     },
     {
       "key": "token",

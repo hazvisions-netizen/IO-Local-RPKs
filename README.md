@@ -1,6 +1,6 @@
 # IO-Local RPKs
 
-Guides, examples, lessons and RPK packages for hosted apps that run through Lens on io-local glasses.
+This repository documents and develops hosted RPK apps for **io-local**, the iOS Lens app and glasses firmware project by [Nelssec](https://github.com/nelssec/io-local).
 
 An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone and draws on the glasses. It is separate from a native RayNeo RApp and from apps for RayNeo stock firmware.
 
