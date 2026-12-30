@@ -1,0 +1,34 @@
+{
+  "package": "local.haz.flight-departures",
+  "version": "0.1.0",
+  "name": "Flight Departures",
+  "iolocalIcon": "navigation",
+  "permissions": [],
+  "networkHosts": ["api.aviationstack.com"],
+  "settings": [
+    {
+      "key": "airport",
+      "label": "Airport IATA code",
+      "kind": "text",
+      "required": true,
+      "help": "Enter the three-letter IATA code, for example LHR or JFK."
+    },
+    {
+      "key": "apiKey",
+      "label": "Aviationstack API key",
+      "kind": "secret",
+      "required": true,
+      "help": "Create an Aviationstack account and paste its API key here. Lens stores this as an app secret; it is not included in this package."
+    },
+    {
+      "key": "refreshSeconds",
+      "label": "Refresh interval (seconds)",
+      "kind": "number",
+      "min": 60,
+      "max": 600,
+      "step": 60,
+      "default": 300,
+      "help": "Each refresh uses one API request. The free plan allows 100 requests per month."
+    }
+  ]
+}
