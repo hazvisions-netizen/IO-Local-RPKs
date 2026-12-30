@@ -126,7 +126,7 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 
 ### 30 December 2026
 
-- Group versioned RPK files by app under `Latest RPK's Developed (Current Versions)/<App>/` so source, general guidance, and per-app packages have clear homes while the local tree stays identical to GitHub.
+- Keep only the current reviewed RPK in `Latest RPK's Developed (Current Versions)/<App>/`. Move each superseded RPK and its release notes/checksum to `apps/<app>/previous-versions/<version>/`; the packer skips this archive so old packages never enter a new build.
 - Confirmed the intended target is an io-local hosted RPK, not a standalone native RayNeo RApp.
 - The historical switch/thermostat smoke test passes with fake Home Assistant responses. This does not prove real Home Assistant access or physical glasses behavior.
 - Lens can store app secrets on iPhone, so the package should read the secret from its `secret` setting rather than inject it at build time.

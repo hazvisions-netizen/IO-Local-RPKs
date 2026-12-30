@@ -12,11 +12,12 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 
 ## Layout
 
-- `apps/<app>/`: app manifest, JavaScript, app instructions and focused synthetic tests.
+- `apps/<app>/`: current app manifest, JavaScript, app instructions and focused synthetic tests. Keep superseded release packages and their notes/checksums in `apps/<app>/previous-versions/<version>/`.
 - `docs/`: general RPK development guide and lessons that apply across apps.
 - `tools/`: small reusable packaging and validation helpers.
 - `tools/rpk-emulator/`: standalone local browser emulator for hosted RPKs. Its `README.md` has the run instructions, controls, and limits.
-- `Latest RPK's Developed (Current Versions)/<App>/`: versioned packages that have passed the relevant source checks and package inspection, grouped by app.
+- `Latest RPK's Developed (Current Versions)/<App>/`: only the latest reviewed `.rpk` for that app, plus its checksum and concise release notes. Remove the superseded package from this folder when replacing it; archive it under `apps/<app>/previous-versions/<version>/` first.
+- Keep only current source files at the root of `apps/<app>/`. The packer must exclude `previous-versions/` so archived packages and snapshots never get bundled into a new RPK.
 
 ## Security
 

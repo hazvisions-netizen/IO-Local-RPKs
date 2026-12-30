@@ -29,9 +29,9 @@ Run `node tools/rpk-emulator/server.mjs` and open `http://127.0.0.1:4173` to loa
 ## Repository layout
 
 ```text
-apps/       Hosted app source and app-specific instructions/tests
+apps/       Current hosted app source, instructions/tests, and each app's previous-versions archive
 docs/       General guides and dated lessons learned
-Latest RPK's Developed (Current Versions)/<App>/  Reviewed, versioned RPK packages and checksums
+Latest RPK's Developed (Current Versions)/<App>/  Only the latest reviewed RPK, checksum, and release notes
 tools/      Packaging helpers and the standalone RPK emulator
 ```
 

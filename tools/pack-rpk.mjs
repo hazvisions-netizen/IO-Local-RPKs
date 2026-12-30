@@ -7,7 +7,11 @@ import { fileURLToPath } from "node:url";
 
 export function pack(folder) {
   const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && !entry.name.startsWith(".") && entry.name !== "README.md" && !entry.name.includes(".test."))
+    .filter((entry) => {
+      if (!entry.isFile() || entry.name.startsWith(".") || entry.name === "README.md" || entry.name.includes(".test.")) return false;
+      const relative = path.relative(folder, path.join(entry.parentPath, entry.name));
+      return !relative.split(path.sep).includes("previous-versions");
+    })
     .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
     .sort();
   if (!files.includes("manifest.json") || !files.includes("main.js")) throw new Error("App folder must contain manifest.json and main.js");
