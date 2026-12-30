@@ -31,7 +31,7 @@ From the repository root with Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control releases/home-control-0.2.0.rpk
+node tools/pack-rpk.mjs apps/home-control "RPK's in development/Home Control/home-control-0.2.0.rpk"
 ```
 
 Enable the Home Assistant address in Lens when prompted, then open Apps on the glasses. The included tests use synthetic Home Assistant responses; a physical Lens/glasses install and real HA connection have not yet been verified for this release.

@@ -9,7 +9,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - `apps/<app>/`: app manifest, JavaScript, app instructions and focused synthetic tests.
 - `docs/`: general RPK development guide and lessons that apply across apps.
 - `tools/`: small reusable packaging and validation helpers.
-- `releases/`: versioned packages that have passed the relevant source checks and package inspection.
+- `RPK's in development/<App>/`: versioned packages that have passed the relevant source checks and package inspection, grouped by app.
 
 ## Security
 
@@ -36,7 +36,7 @@ From the repository root, using Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control releases/home-control-0.2.0.rpk
+node tools/pack-rpk.mjs apps/home-control "RPK's in development/Home Control/home-control-0.2.0.rpk"
 ```
 
 After packaging, inspect the archive contents and manifest, check that no secret value is present, then update the release checksum and notes. Synthetic tests do not prove real Home Assistant connectivity or physical glasses behavior; report those separately.

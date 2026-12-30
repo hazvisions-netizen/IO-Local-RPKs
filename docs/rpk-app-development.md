@@ -31,10 +31,10 @@ Use Node.js 22.18 or newer. No RayNeo RApp SDK is needed to create a hosted app.
 This repository includes a deterministic packer. From its root:
 
 ```sh
-node tools/pack-rpk.mjs apps/my-app releases/my-app-1.0.0.rpk
+node tools/pack-rpk.mjs apps/my-app "RPK's in development/My App/my-app-1.0.0.rpk"
 ```
 
-This writes the named release file. The RPK is a ZIP archive containing the app files. It does not need a publisher signature for Lens hosted apps. If working inside the io-local source checkout instead, `node examples/hosted/pack.mjs build/hosted examples/hosted/my-app` writes `build/hosted/my-app.rpk`.
+This writes the named RPK inside that app's folder. The RPK is a ZIP archive containing the app files. It does not need a publisher signature for Lens hosted apps. If working inside the io-local source checkout instead, `node examples/hosted/pack.mjs build/hosted examples/hosted/my-app` writes `build/hosted/my-app.rpk`.
 
 Before installation:
 
@@ -118,6 +118,7 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 
 ### 30 December 2026
 
+- Group versioned RPK files by app under `RPK's in development/<App>/` so source, general guidance, and per-app packages have clear homes while the local tree stays identical to GitHub.
 - Confirmed the intended target is an io-local hosted RPK, not a standalone native RayNeo RApp.
 - The historical switch/thermostat smoke test passes with fake Home Assistant responses. This does not prove real Home Assistant access or physical glasses behavior.
 - Lens can store app secrets on iPhone, so the package should read the secret from its `secret` setting rather than inject it at build time.

@@ -1,6 +1,6 @@
 # IO-Local RPKs
 
-Guides, examples, lessons and releases for hosted apps that run through Lens on io-local glasses.
+Guides, examples, lessons and RPK packages for hosted apps that run through Lens on io-local glasses.
 
 An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone and draws on the glasses. It is separate from a native RayNeo RApp and from apps for RayNeo stock firmware.
 
@@ -8,7 +8,7 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 
 - [RPK app development guide](docs/rpk-app-development.md) explains the package format, Lens setup forms, permissions, network access, security, testing and installation.
 - [Home Control app](apps/home-control/README.md) is the current real app case study for Home Assistant.
-- [Home Control RPK 0.2.0](releases/home-control-0.2.0.rpk) is the credential-free package for Lens.
+- [Home Control RPK 0.2.0](RPK%27s%20in%20development/Home%20Control/home-control-0.2.0.rpk) is the credential-free package for Lens.
 
 ## Build and check Home Control
 
@@ -17,7 +17,7 @@ Use Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control releases/home-control-0.2.0.rpk
+node tools/pack-rpk.mjs apps/home-control "RPK's in development/Home Control/home-control-0.2.0.rpk"
 ```
 
 The test uses fake Home Assistant data and a fake token. The checked-in RPK contains secret field declarations only; enter real credentials in the Lens setup form on your iPhone.
@@ -27,7 +27,7 @@ The test uses fake Home Assistant data and a fake token. The checked-in RPK cont
 ```text
 apps/       Hosted app source and app-specific instructions/tests
 docs/       General guides and dated lessons learned
-releases/   Reviewed, versioned RPK packages and checksums
+RPK's in development/<App>/  Reviewed, versioned RPK packages and checksums
 tools/      Small reusable pack/build helpers
 ```
 
