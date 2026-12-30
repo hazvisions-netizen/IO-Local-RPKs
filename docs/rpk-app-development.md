@@ -114,7 +114,7 @@ Check the Lens logs and the app's visible state. Verify network access and Home 
 
 ## 9. Preview an RPK locally
 
-This repository includes a local emulator for inspecting compatible hosted RPK files. Run `node tools/rpk-preview.mjs`, open `http://127.0.0.1:4173`, then load a local `.rpk` or the included Home Control example. It reads the manifest to show an approximate Lens iPhone setup form and runs the app script in a worker to draw its glasses screen. Secret fields use fake values; live network access is blocked. It is a useful layout and navigation preview, not a Lens or firmware emulator.
+This repository includes a standalone local emulator for inspecting compatible hosted RPK files. Run `node tools/rpk-emulator/server.mjs`, open `http://127.0.0.1:4173`, then load a local `.rpk` or the included Home Control example. It reads the manifest to show an approximate Lens iPhone setup form and runs the app script in a worker to draw its glasses screen. Secret fields use fake values; live network access is blocked. It is a useful layout and navigation preview, not a Lens or firmware emulator. See the [emulator guide](../tools/rpk-emulator/README.md) for complete instructions.
 
 ## 10. Home Control as a case study
 
@@ -136,6 +136,8 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 - Keep multi-folder dashboards scrollable. A small-window drawing can show only a few rows/cards at a time while Crown selection still traverses the full item list.
 - Store group data separately from presentation labels. Reusing one object property for both a folder object and its display text can make a folder open with no devices.
 - Bulk off should use explicit `turn_off` calls for devices currently on and should sit behind a confirmation step. Do not retry a write automatically when its result is unclear.
+- A public third-party API plan may separate current live data from future schedules and may impose monthly quotas even when no per-second limit is published. Check the exact endpoint entitlement, terms, quota and coverage before committing an app to a provider; secret settings protect credentials in the RPK but do not change provider licensing or quota rules.
+- `networkHosts` should contain only the external hostname needed by a hosted app. Keep API keys in Lens `secret` settings and avoid logging full request URLs when the provider authenticates with a query parameter.
 
 ## Preparing a GitHub Pages site
 

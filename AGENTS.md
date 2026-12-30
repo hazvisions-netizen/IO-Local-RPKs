@@ -15,7 +15,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - `apps/<app>/`: app manifest, JavaScript, app instructions and focused synthetic tests.
 - `docs/`: general RPK development guide and lessons that apply across apps.
 - `tools/`: small reusable packaging and validation helpers.
-- `tools/rpk-preview.*`: local browser emulator for hosted RPKs, with a glasses frame and an approximate Lens iPhone setup form.
+- `tools/rpk-emulator/`: standalone local browser emulator for hosted RPKs. Its `README.md` has the run instructions, controls, and limits.
 - `Latest RPK's Developed (Current Versions)/<App>/`: versioned packages that have passed the relevant source checks and package inspection, grouped by app.
 
 ## Security
@@ -48,11 +48,11 @@ From the repository root, using Node.js 22.18 or newer:
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
 node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.2.0.rpk"
-node --check tools/rpk-preview.mjs
-node --check tools/rpk-preview.js
+node --check tools/rpk-emulator/server.mjs
+node --check tools/rpk-emulator/emulator.js
 ```
 
-For visual review, run `node tools/rpk-preview.mjs` and open `http://127.0.0.1:4173`. Keep usage notes and limitations in the relevant app README.
+For visual review, run `node tools/rpk-emulator/server.mjs` and open `http://127.0.0.1:4173`. Read `tools/rpk-emulator/README.md` before using it, and keep app-specific usage notes in the relevant app README.
 
 After packaging, inspect the archive contents and manifest, check that no secret value is present, then update the release checksum and notes. Synthetic tests do not prove real Home Assistant connectivity or physical glasses behavior; report those separately.
 

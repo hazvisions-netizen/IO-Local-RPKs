@@ -22,9 +22,9 @@ node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versi
 
 The test uses fake Home Assistant data and a fake token. The checked-in RPK contains secret field declarations only; enter real credentials in the Lens setup form on your iPhone.
 
-## Preview the glasses UI
+## RPK emulator
 
-Run `node tools/rpk-preview.mjs` and open `http://127.0.0.1:4173` to load any compatible RPK. It shows the glasses frame and a manifest-generated Lens iPhone setup preview. [Usage and limits](apps/home-control/README.md#local-rpk-preview-emulator). It runs locally with network blocked.
+Run `node tools/rpk-emulator/server.mjs` and open `http://127.0.0.1:4173` to load a compatible RPK. It shows a glasses screen and an approximate Lens iPhone setup form. See the [RPK emulator guide](tools/rpk-emulator/README.md) for controls, security behavior, and limitations.
 
 ## Repository layout
 
@@ -32,7 +32,7 @@ Run `node tools/rpk-preview.mjs` and open `http://127.0.0.1:4173` to load any co
 apps/       Hosted app source and app-specific instructions/tests
 docs/       General guides and dated lessons learned
 Latest RPK's Developed (Current Versions)/<App>/  Reviewed, versioned RPK packages and checksums
-tools/      Small reusable pack/build helpers
+tools/      Packaging helpers and the standalone RPK emulator
 ```
 
 When app behavior or Lens capabilities are learned, update the general guide and the relevant app notes in the same change. See [AGENTS.md](AGENTS.md) for repository maintenance rules.

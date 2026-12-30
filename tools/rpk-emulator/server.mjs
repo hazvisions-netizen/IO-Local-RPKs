@@ -7,11 +7,11 @@ import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
-const repoRoot = path.resolve(toolsDir, "..");
+const repoRoot = path.resolve(toolsDir, "..", "..");
 const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Home Control", "home-control-0.2.0.rpk");
 const staticRoutes = new Map([
-  ["/", [path.join(toolsDir, "rpk-preview.html"), "text/html; charset=utf-8"]],
-  ["/preview.js", [path.join(toolsDir, "rpk-preview.js"), "text/javascript; charset=utf-8"]],
+  ["/", [path.join(toolsDir, "index.html"), "text/html; charset=utf-8"]],
+  ["/preview.js", [path.join(toolsDir, "emulator.js"), "text/javascript; charset=utf-8"]],
 ]);
 const port = Number(process.argv[2] || 4173);
 const maxArchiveBytes = 8 * 1024 * 1024;
