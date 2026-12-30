@@ -31,7 +31,7 @@ Use Node.js 22.18 or newer. No RayNeo RApp SDK is needed to create a hosted app.
 This repository includes a deterministic packer. From its root:
 
 ```sh
-node tools/pack-rpk.mjs apps/my-app "RPK's in development/My App/my-app-1.0.0.rpk"
+node tools/pack-rpk.mjs apps/my-app "Latest RPK's Developed (Current Versions)/My App/my-app-1.0.0.rpk"
 ```
 
 This writes the named RPK inside that app's folder. The RPK is a ZIP archive containing the app files. It does not need a publisher signature for Lens hosted apps. If working inside the io-local source checkout instead, `node examples/hosted/pack.mjs build/hosted examples/hosted/my-app` writes `build/hosted/my-app.rpk`.
@@ -108,7 +108,11 @@ Lens installation options:
 
 Check the Lens logs and the app's visible state. Verify network access and Home Assistant service calls separately. Only claim a phone or glasses behavior after checking it on that device.
 
-## 9. Home Control as a case study
+## 9. Preview an RPK locally
+
+This repository includes a local emulator for inspecting compatible hosted RPK files. Run `node tools/rpk-preview.mjs`, open `http://127.0.0.1:4173`, then load a local `.rpk` or the included Home Control example. It reads the manifest to show an approximate Lens iPhone setup form and runs the app script in a worker to draw its glasses screen. Secret fields use fake values; live network access is blocked. It is a useful layout and navigation preview, not a Lens or firmware emulator.
+
+## 10. Home Control as a case study
 
 The [Home Control app](../apps/home-control/) shows how to combine a phone setup form, Lens secret fields, HA REST requests, switch folders, a heating control, alarm confirmation, alternate routes, and several glasses dashboard modes. The app guide and tests live beside the app source; this general document explains reusable practices instead of hard-coding one person's Home Assistant configuration.
 
@@ -118,7 +122,7 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 
 ### 30 December 2026
 
-- Group versioned RPK files by app under `RPK's in development/<App>/` so source, general guidance, and per-app packages have clear homes while the local tree stays identical to GitHub.
+- Group versioned RPK files by app under `Latest RPK's Developed (Current Versions)/<App>/` so source, general guidance, and per-app packages have clear homes while the local tree stays identical to GitHub.
 - Confirmed the intended target is an io-local hosted RPK, not a standalone native RayNeo RApp.
 - The historical switch/thermostat smoke test passes with fake Home Assistant responses. This does not prove real Home Assistant access or physical glasses behavior.
 - Lens can store app secrets on iPhone, so the package should read the secret from its `secret` setting rather than inject it at build time.

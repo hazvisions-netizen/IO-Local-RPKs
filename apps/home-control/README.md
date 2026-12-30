@@ -31,11 +31,13 @@ From the repository root with Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "RPK's in development/Home Control/home-control-0.2.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.2.0.rpk"
 ```
 
-## Local glasses preview
+## Local RPK preview emulator
 
-Run `node tools/home-control-preview.mjs` from the repository root and open `http://127.0.0.1:4173`. Choose a dashboard mode, then use the buttons or arrow keys and Enter to navigate. **Save screen PNG** exports the current frame. The preview runs the app JavaScript with sample entities and fake Home Assistant responses; it makes no live network calls and does not emulate Lens or the glasses firmware.
+Run `node tools/rpk-preview.mjs` from the repository root and open `http://127.0.0.1:4173`. Click **Load Home Control example** or choose any compatible io-local `.rpk` file. The emulator reads its `manifest.json` and `main.js` in memory, shows the glasses display and an approximate Lens iPhone setup form, then runs the app with the **Run with these preview settings** button. Use the Crown buttons or arrow keys and Enter to navigate; **Save PNG** exports the glasses frame.
+
+Secret settings get fake values and cannot be edited. `iolocal.fetch` receives sample Home Assistant responses for the Home Control demo; unsupported requests fail. The worker cannot make live network requests. The phone form is a visual approximation based on the manifest and actual Lens setup behavior. This is not a Lens, Bluetooth or firmware emulator, so confirm final layout and behavior in Lens and on the glasses.
 
 Enable the Home Assistant address in Lens when prompted, then open Apps on the glasses. The included tests use synthetic Home Assistant responses; a physical Lens/glasses install and real HA connection have not yet been verified for this release.

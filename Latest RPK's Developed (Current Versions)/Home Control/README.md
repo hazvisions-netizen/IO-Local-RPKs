@@ -13,5 +13,5 @@ Each RPK here is a Lens hosted-app ZIP package. It has no publisher signature re
 Verify on Windows:
 
 ```powershell
-Get-FileHash "RPK's in development/Home Control/home-control-0.2.0.rpk" -Algorithm SHA256
+Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.2.0.rpk" -Algorithm SHA256
 ```
