@@ -1,0 +1,627 @@
+"use strict";
+
+// Credentials are supplied at runtime through Lens secret settings.
+const S = { page: "home", index: 0, switches: [], climates: [], alarms: [], readOnly: [], folderMap: {}, message: "Connecting to Home Assistant", busy: false,
+  showPower: true, confirmActions: true, lastEvent: "Starting", lastAt: 0, logs: [], confirm: null, confirmTimer: undefined,
+  activeRoute: "", dashboard: "folders", code: "", codeChoice: 0, codeAction: null };
+let heatingTimer;
+let refreshTimer;
+
+const nameOf = (item) => String(item?.attributes?.friendly_name || item?.entity_id || "Unknown").slice(0, 48);
+const shortId = (id) => String(id || "").slice(0, 64);
+const stateOf = (item) => String(item?.state || "unknown");
+const attr = (item, key) => item?.attributes && Object.hasOwn(item.attributes, key) ? item.attributes[key] : null;
+const modesOf = (item) => Array.isArray(attr(item, "hvac_modes")) ? attr(item, "hvac_modes") : [];
+const targetOf = (item) => stateOf(item) === "heat_cool" ? attr(item, "target_temp_low") : attr(item, "temperature");
+const tempLabel = (value) => typeof value === "number" && Number.isFinite(value) ? `${Math.round(value * 10) / 10}°` : "—";
+
+const validEntityId = (id) => /^[a-z0-9_]+\.[a-z0-9_-]+$/.test(id);
+const toggleDomains = new Set(["switch", "light", "fan", "input_boolean", "media_player"]);
+const actionDomains = new Set(["scene", "script"]);
+
+function configuration() {
+  const missing = iolocal.settings.missing || [];
+  if (missing.length) return { error: `Complete Lens setup: ${missing.join(", ")}` };
+  if (!iolocal.fetch) return { error: "Allow a Home Assistant address for this app in Lens" };
+  const ids = String(iolocal.settings.get("entities") || "").split(",").map((id) => id.trim().toLowerCase()).filter(Boolean);
+  const folders = {};
+  for (const pair of String(iolocal.settings.get("switchFolders") || "").split(",").map((value) => value.trim()).filter(Boolean)) {
+    const split = pair.indexOf("=");
+    if (split < 1) return { error: "Switch folders use switch.entity=Folder, separated by commas" };
+    const id = pair.slice(0, split).trim().toLowerCase(), folder = pair.slice(split + 1).trim().slice(0, 28);
+    if (!validEntityId(id) || !id.startsWith("switch.") || !folder) return { error: "Check switch folder IDs and names in Lens setup" };
+    folders[id] = folder;
+    ids.push(id);
+  }
+  const heating = String(iolocal.settings.get("heatingEntity") || "").trim().toLowerCase();
+  const alarm = String(iolocal.settings.get("alarmEntity") || "").trim().toLowerCase();
+  if (heating) ids.push(heating);
+  if (alarm) ids.push(alarm);
+  const unique = [...new Set(ids)];
+  if (unique.some((id) => !validEntityId(id))) return { error: "Check the comma-separated Home Assistant entity IDs in Lens setup" };
+  if (heating && !heating.startsWith("climate.")) return { error: "Heating device must be a climate entity" };
+  if (alarm && !alarm.startsWith("alarm_control_panel.")) return { error: "Alarm device must be an alarm_control_panel entity" };
+  if (unique.length > 32) return { error: "Choose up to 32 Home Assistant entities" };
+  return { ids: unique, folders, heating, alarm };
+}
+
+function routes() {
+  const values = [
+    ["home", iolocal.settings.get("homeAddress")],
+    ["away", iolocal.settings.get("awayAddress")],
+  ].map(([key, address]) => [key, String(address || "").trim().replace(/\/+$/, "")]).filter(([, address]) => address);
+  return [...new Map(values.map(([key, address]) => [address, { key, address }])).values()];
+}
+
+async function ha(path, method = "GET", data) {
+  const token = String(iolocal.settings.get("token") || "");
+  if (!token) throw new Error("Enter a Home Assistant token in Lens setup");
+  const isRead = method === "GET", available = routes();
+  if (!available.length) throw new Error("Enter a Home Assistant address in Lens setup");
+  const candidates = isRead ? available : [available.find((route) => route.key === S.activeRoute) || available[0]];
+  let lastError;
+  for (const route of candidates) {
+    let response;
+    try {
+      response = await iolocal.fetch(route.address + path, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json", ...(data ? { "Content-Type": "application/json" } : {}) },
+        ...(data ? { body: JSON.stringify(data) } : {}),
+      });
+    } catch {
+      if (!isRead) throw new Error("Command result may be unknown; refresh state before trying again");
+      lastError = new Error("Home Assistant route did not answer");
+      continue;
+    }
+    if (response.status === 401 || response.status === 403) {
+      const error = new Error("Home Assistant rejected the token; check the Lens setup form");
+      error.haAuth = true;
+      throw error;
+    }
+    if (!response.ok) {
+      const error = new Error(response.status === 404 ? "Home Assistant entity was not found" : `Home Assistant HTTP ${response.status}`);
+      error.haStatus = response.status;
+      if (isRead && candidates.length > 1 && (response.status === 404 || response.status === 408 || response.status === 425 || response.status >= 500)) {
+        lastError = error;
+        continue;
+      }
+      if (!isRead) throw new Error("Command result may be unknown; refresh state before trying again");
+      throw error;
+    }
+    if (isRead) S.activeRoute = route.key;
+    try { return await response.json(); } catch {
+      if (!isRead) throw new Error("Command result may be unknown; refresh state before trying again");
+      lastError = new Error("Home Assistant returned an unreadable response");
+    }
+  }
+  if (lastError?.haStatus === 404) throw lastError;
+  throw new Error("Home Assistant is unavailable on the home and away routes; check Lens address access");
+}
+
+function record(text) {
+  S.message = String(text).slice(0, 64);
+  S.logs.unshift(`${new Date().toLocaleTimeString()} · ${S.message}`);
+  S.logs.length = Math.min(S.logs.length, 8);
+  draw();
+}
+
+async function refresh(quiet = false) {
+  if (S.busy) { S.refreshAgain = true; return; }
+  const config = configuration();
+  S.dashboard = String(iolocal.settings.get("dashboard") || "folders");
+  if (config.error) {
+    S.switches = []; S.climates = []; S.alarms = []; S.readOnly = [];
+    S.message = config.error; draw(); return;
+  }
+  S.busy = true;
+  S.folderMap = config.folders;
+  S.message = "Refreshing states…";
+  draw();
+  try {
+    const values = [];
+    let failed = 0, authProblem = false;
+    for (const id of config.ids) {
+      try {
+        const item = await ha(`/api/states/${encodeURIComponent(id)}`);
+        if (item && item.entity_id === id) values.push(item); else failed++;
+      } catch (error) {
+        if (error?.haAuth) { authProblem = true; break; }
+        failed++;
+        values.push({ entity_id: id, state: error?.haStatus === 404 ? "not found" : "unavailable", attributes: { friendly_name: id } });
+      }
+    }
+    if (authProblem) throw new Error("Home Assistant rejected the token; check the Lens setup form");
+    S.switches = values.filter((x) => toggleDomains.has(String(x?.entity_id || "").split(".")[0]) || actionDomains.has(String(x?.entity_id || "").split(".")[0])).sort((a, b) => {
+      const folder = (item) => S.folderMap[item.entity_id] || (item.entity_id.startsWith("switch.") ? "Switches" : "Controls");
+      return folder(a).localeCompare(folder(b)) || nameOf(a).localeCompare(nameOf(b));
+    });
+    S.climates = values.filter((x) => x?.entity_id === config.heating);
+    S.alarms = values.filter((x) => x?.entity_id === config.alarm);
+    S.readOnly = values.filter((x) => !S.switches.includes(x) && !S.climates.includes(x) && !S.alarms.includes(x));
+    if (S.selectedClimate) S.selectedClimate = S.climates.find((x) => x.entity_id === S.selectedClimate.entity_id) || S.selectedClimate;
+    if (S.selectedAlarm) S.selectedAlarm = S.alarms.find((x) => x.entity_id === S.selectedAlarm.entity_id) || S.selectedAlarm;
+    S.message = failed ? `Updated with ${failed} unavailable item${failed === 1 ? "" : "s"}` : `Updated via ${S.activeRoute || "home"} · ${S.switches.length} controls`;
+  } catch (error) {
+    S.message = String(error?.message || "Home Assistant unavailable").slice(0, 72);
+  } finally {
+    S.busy = false;
+    draw();
+    if (S.refreshAgain) { S.refreshAgain = false; void refresh(true); }
+  }
+}
+
+function climateActions(item) {
+  const a = item?.attributes || {}, mode = stateOf(item), modes = modesOf(item);
+  const items = [];
+  if (mode === "off" && modes.includes("heat")) items.push({ kind: "climate", action: "enable-heat", label: "Enable heating" });
+  if (a.preset_mode === "eco" && Array.isArray(a.preset_modes) && a.preset_modes.includes("none")) items.push({ kind: "climate", action: "resume", label: "Resume heating" });
+  items.push({ kind: "climate", action: "up", label: "Increase target by 1°" }, { kind: "climate", action: "down", label: "Decrease target by 1°" });
+  items.push({ kind: "climate", action: "power", label: mode === "off" ? "Turn climate on" : "Turn climate off" });
+  items.push({ kind: "refresh", label: "Refresh reading" }, { kind: "back", label: "Back to climate" });
+  return items;
+}
+
+function alarmActions(item) {
+  const features = Number(attr(item, "supported_features")) || 0;
+  const items = [{ kind: "alarm", action: "alarm_disarm", label: "Disarm" }];
+  const modes = [[1, "alarm_arm_home", "Arm home"], [2, "alarm_arm_away", "Arm away"], [4, "alarm_arm_night", "Arm night"], [8, "alarm_arm_vacation", "Arm vacation"]];
+  for (const [bit, action, label] of modes) if (features & bit) items.push({ kind: "alarm", action, label });
+  if (features & 64) items.push({ kind: "alarm", action: "alarm_trigger", label: "Trigger alarm" });
+  items.push({ kind: "back", label: "Back to alarms" });
+  return items;
+}
+
+function deviceFolders() {
+  const groups = new Map();
+  for (const item of [...S.switches, ...S.readOnly]) {
+    const domain = String(item.entity_id || "").split(".")[0];
+    const name = S.folderMap[item.entity_id] || (item.entity_id.startsWith("switch.") ? "Switches" : toggleDomains.has(domain) || actionDomains.has(domain) ? "Controls" : "Status");
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(item);
+  }
+  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, devices]) => ({
+    name,
+    devices: devices.slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b))),
+    active: devices.filter((item) => stateOf(item) === "on" || stateOf(item) === "playing").length,
+  }));
+}
+
+function folderItems(folder) {
+  const devices = folder?.devices || [];
+  return [...devices.map((item) => ({
+    kind: toggleDomains.has(String(item.entity_id).split(".")[0]) || actionDomains.has(String(item.entity_id).split(".")[0]) ? "switch" : "entity",
+    item, label: nameOf(item), status: stateOf(item).toUpperCase(), folder: folder.name,
+  })), { kind: "back", label: "Back to dashboard" }];
+}
+
+async function turnEverythingOff() {
+  const controllable = S.switches.filter((item) => toggleDomains.has(String(item.entity_id || "").split(".")[0]));
+  let turnedOff = 0;
+  for (const item of controllable) {
+    const id = shortId(item.entity_id), domain = id.split(".")[0];
+    const latest = await ha(`/api/states/${encodeURIComponent(id)}`);
+    if (stateOf(latest) !== "on") continue;
+    await ha(`/api/services/${domain}/turn_off`, "POST", { entity_id: id });
+    turnedOff++;
+  }
+  return `All off sent · ${turnedOff} device${turnedOff === 1 ? "" : "s"}`;
+}
+
+function dashboardItems() {
+  const heating = S.climates[0];
+  const alarm = S.alarms[0];
+  const pins = [
+    heating ? { kind: "climate-open", item: heating, label: nameOf(heating), status: `${tempLabel(attr(heating, "current_temperature"))} / set ${tempLabel(targetOf(heating))}`, folder: "HEATING" } : { kind: "setup", label: "Choose in Lens", status: "SETUP", folder: "HEATING" },
+    alarm ? { kind: "alarm-open", item: alarm, label: nameOf(alarm), status: stateOf(alarm).toUpperCase(), folder: "ALARM" } : { kind: "setup", label: "Choose in Lens", status: "SETUP", folder: "ALARM" },
+  ];
+  const folders = deviceFolders().map((folder) => ({
+    kind: "folder-open", group: folder,
+    label: folder.name,
+    status: `${folder.devices.length} devices · ${folder.active} on`,
+    folder: "FOLDER",
+  }));
+  const mode = S.dashboard;
+  const help = { kind: "refresh", label: "Refresh", status: "↻", folder: "APP" };
+  const settings = { kind: "page", page: "settings", label: "More settings", status: "›", folder: "APP" };
+  if (mode === "quick") return [...pins, ...folders, { kind: "all-off", label: "All off", status: "!", folder: "QUICK" }, help, settings];
+  const selectedPins = [heating && pins[0], alarm && pins[1]].filter(Boolean);
+  return [...folders, ...selectedPins, help, settings];
+}
+
+function items() {
+  if (S.page === "home") return dashboardItems();
+  if (S.page === "folder") {
+    return folderItems(S.selectedFolder);
+  }
+  if (S.page === "switches") return [...S.switches.map((item) => ({ kind: "switch", item, label: nameOf(item), status: S.showPower ? stateOf(item).toUpperCase() : "" })),
+    { kind: "refresh", label: "Refresh switches" }, { kind: "back", label: "Back to Home" }];
+  if (S.page === "climates") return [...S.climates.map((item) => ({ kind: "climate-open", item, label: nameOf(item), status: `${stateOf(item).toUpperCase()} · ${tempLabel(attr(item, "current_temperature"))}` })),
+    { kind: "refresh", label: "Refresh readings" }, { kind: "back", label: "Back to Home" }];
+  if (S.page === "climate-detail") return climateActions(S.selectedClimate);
+  if (S.page === "alarms") return [...S.alarms.map((item) => ({ kind: "alarm-open", item, label: nameOf(item), status: stateOf(item).toUpperCase() })),
+    { kind: "refresh", label: "Refresh alarms" }, { kind: "back", label: "Back to Home" }];
+  if (S.page === "alarm-detail") return alarmActions(S.selectedAlarm);
+  if (S.page === "confirm") return [
+    { kind: "confirm", label: `Confirm ${S.confirm?.label || "action"}` },
+    { kind: "cancel", label: "Cancel" },
+  ];
+  if (S.page === "settings") return [
+    { kind: "show-power", label: `Show power state: ${S.showPower ? "on" : "off"}` },
+    { kind: "confirm-actions", label: `Confirm every action: ${S.confirmActions ? "on" : "off"}` },
+    { kind: "diagnostics", label: "Input diagnostics" },
+    { kind: "activity", label: "Recent activity" },
+    { kind: "refresh", label: "Connect / refresh" },
+    { kind: "back", label: "Back to Home" },
+  ];
+  if (S.page === "diagnostics") return [
+    { kind: "info", label: `Last input: ${S.lastEvent}` },
+    { kind: "info", label: `Switches: ${S.switches.length}` },
+    { kind: "info", label: `Climate: ${S.climates.length}` },
+    { kind: "info", label: `Alarms: ${S.alarms.length}` },
+    { kind: "back", label: "Back to Settings" },
+  ];
+  if (S.page === "activity") return [...S.logs.map((label) => ({ kind: "info", label })), { kind: "back", label: "Back to Settings" }];
+  return [];
+}
+
+function title() {
+  if (S.page === "home") return S.activeRoute ? "HOME · CONNECTED" : "HOME CONTROL";
+  return ({ home: "HOME CONTROL", switches: "SWITCHES", climates: "HEATING", "climate-detail": "CLIMATE CONTROL",
+    alarms: "ALARMS", "alarm-detail": "ALARM CONTROL", confirm: "CONFIRM ACTION", settings: "SETTINGS",
+    diagnostics: "INPUT DIAGNOSTICS", activity: "RECENT ACTIVITY", "alarm-code": "ALARM CODE" })[S.page] || "HOME CONTROL";
+}
+
+function drawHome(c, list) {
+  if (S.dashboard === "tiles") {
+    const lastFullStart = Math.max(0, Math.ceil(list.length / 2) * 2 - 4);
+    const start = Math.min(Math.floor(S.index / 2) * 2, lastFullStart);
+    for (let row = 0; row < 2; row++) for (let column = 0; column < 2; column++) {
+      const at = start + row * 2 + column, item = list[at];
+      if (!item) continue;
+      const x = column === 0 ? 14 : 276, y = row === 0 ? 55 : 126, selected = at === S.index;
+      c.rect(x, y, 250, 68, { width: 2, tone: selected ? "peak" : "trace" });
+      c.text(String(item.kind === "folder-open" ? "FOLDER" : item.folder || "CONTROL").slice(0, 20), x + 10, y + 15, { size: 16, tone: "quiet" });
+      c.text(String(item.label || "").slice(0, 22), x + 10, y + 38, { size: 19, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 25), x + 10, y + 58, { size: 16, tone: selected ? "peak" : "quiet" });
+      if (selected) c.brackets(x + 3, y + 3, 244, 62, { tone: "peak" });
+    }
+  } else if (S.dashboard === "quick") {
+    for (let at = 0; at < 2; at++) {
+      const item = list[at], x = 14, y = at === 0 ? 51 : 125, selected = at === S.index;
+      if (!item) continue;
+      c.rect(x, y, 286, 64, { width: 2, tone: selected ? "peak" : "trace" });
+      c.text(String(item.folder || "").slice(0, 18), x + 12, y + 15, { size: 16, tone: "quiet" });
+      c.text(String(item.label || "").slice(0, 23), x + 12, y + 37, { size: 19, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 20), x + 12, y + 56, { size: 16, tone: selected ? "peak" : "quiet" });
+    }
+    c.text("FOLDERS", 418, 29, { size: 16, align: "center", tone: "quiet" });
+    const start = Math.max(2, Math.min(S.index - 1, Math.max(2, list.length - 4)));
+    for (let row = 0; row < 4; row++) {
+      const at = start + row, item = list[at];
+      if (!item) continue;
+      const y = 49 + row * 37, selected = at === S.index;
+      if (selected) c.brackets(314, y - 15, 211, 34, { tone: "peak" });
+      c.text(String(item.label || "").slice(0, 17), 324, y + 4, { size: 19, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 12), 516, y + 4, { size: 16, align: "right", tone: selected ? "peak" : "quiet" });
+    }
+  } else {
+    const start = Math.max(0, Math.min(S.index - 1, list.length - 4));
+    for (let row = 0; row < 4; row++) {
+      const at = start + row, item = list[at];
+      if (!item) continue;
+      const y = 61 + row * 35, selected = at === S.index;
+      c.text(item.kind === "folder-open" ? "FOLDER" : String(item.folder || "").slice(0, 16), 48, y - 8, { size: 16, tone: "quiet" });
+      c.text(selected ? "›" : " ", 25, y + 10, { size: 22, tone: selected ? "peak" : "quiet" });
+      c.text(String(item.label || "").slice(0, 27), 48, y + 10, { size: 19, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 24), 512, y + 10, { size: 16, align: "right", tone: selected ? "peak" : "quiet" });
+    }
+  }
+  const footer = S.busy ? "Contacting Home Assistant…" : S.message;
+  c.text(String(footer).slice(0, 62), 270, 204, { size: 16, align: "center", tone: "quiet" });
+}
+
+function draw() {
+  const list = items();
+  iolocal.draw((c) => {
+    c.text(title(), 270, 22, { size: 22, align: "center", tone: "peak" });
+    c.line(30, 42, 510, 42, { tone: "trace" });
+    if (S.page === "alarm-code") {
+      const choice = S.codeChoice;
+      const shown = choice < 10 ? String(choice) : choice === 10 ? "SEND" : "DELETE";
+      c.text("Code " + "•".repeat(Math.min(S.code.length, 10)), 270, 76, { size: 22, align: "center", tone: "text" });
+      c.text("Choice: " + shown, 270, 120, { size: 22, align: "center", tone: "peak" });
+      c.text("Turn to choose · press to enter", 270, 170, { size: 16, align: "center", tone: "quiet" });
+      c.text("SEND submits · DELETE removes a digit", 270, 199, { size: 16, align: "center", tone: "quiet" });
+      return;
+    }
+    if (S.page === "home") { drawHome(c, list); return; }
+    if (S.page === "climate-detail" && S.selectedClimate) {
+      const mode = stateOf(S.selectedClimate).toUpperCase();
+      c.text(`${mode} · ROOM ${tempLabel(attr(S.selectedClimate, "current_temperature"))} · TARGET ${tempLabel(targetOf(S.selectedClimate))}`.slice(0, 60), 270, 56, { size: 16, align: "center", tone: "quiet" });
+    } else if (S.page === "alarm-detail" && S.selectedAlarm) {
+      c.text(`${stateOf(S.selectedAlarm).toUpperCase()} · ${nameOf(S.selectedAlarm)}`.slice(0, 60), 270, 56, { size: 16, align: "center", tone: "quiet" });
+    }
+    if (!list.length) c.text("No matching Home Assistant devices", 270, 112, { size: 19, align: "center", tone: "quiet" });
+    const start = Math.max(0, Math.min(S.index - 1, list.length - 3));
+    for (let row = 0; row < 3; row++) {
+      const at = start + row, item = list[at];
+      if (!item) continue;
+      const y = 70 + row * 39, selected = at === S.index;
+      c.text(selected ? "›" : " ", 26, y, { size: 22, tone: selected ? "peak" : "quiet" });
+      c.text(String(item.label).slice(0, 36), 52, y, { size: 19, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 14), 512, y, { size: 16, align: "right", tone: selected ? "peak" : "quiet" });
+    }
+    const footer = S.busy ? "Contacting Home Assistant…" : S.message;
+    c.text(String(footer).slice(0, 62), 270, 197, { size: 16, align: "center", tone: "quiet" });
+  });
+}
+
+function switchSignature(item) { return `${stateOf(item)}|${attr(item, "friendly_name") || ""}`; }
+function climateSignature(item) {
+  const a = item?.attributes || {};
+  return JSON.stringify([stateOf(item), a.temperature, a.target_temp_low, a.target_temp_high, a.min_temp, a.max_temp, a.target_temp_step, a.preset_mode]);
+}
+
+function queueConfirm(label, action, page) {
+  clearTimeout(S.confirmTimer);
+  S.confirm = { label, action, page };
+  S.page = "confirm";
+  S.index = 1;
+  S.confirmTimer = setTimeout(() => {
+    if (S.page !== "confirm") return;
+    S.page = page; S.confirm = null; S.index = 0; S.message = "Confirmation expired · no action sent"; draw();
+  }, 15000);
+  draw();
+}
+
+function submitAction(label, action, page, forceConfirm = false) {
+  if (S.confirmActions || forceConfirm) { queueConfirm(label, action, page); return; }
+  S.confirm = { label, action, page };
+  void runConfirmed();
+}
+
+function syncPolling() {
+  clearInterval(refreshTimer);
+  refreshTimer = undefined;
+  const seconds = Number(iolocal.settings.get("every")) || 15;
+  refreshTimer = setInterval(() => { if (!S.busy) void refresh(true); }, Math.max(5, Math.min(120, seconds)) * 1000);
+}
+
+function syncHeatingRefresh() {
+  clearTimeout(heatingTimer);
+  heatingTimer = undefined;
+  if (S.page === "climate-detail") heatingTimer = setTimeout(() => {
+    heatingTimer = undefined;
+    if (S.page === "climate-detail") { void refresh(true); syncHeatingRefresh(); }
+  }, 30000);
+}
+
+async function switchAction(item, expected) {
+  const id = shortId(item.entity_id);
+  const current = await ha(`/api/states/${encodeURIComponent(id)}`);
+  if (switchSignature(current) !== expected) throw new Error("State changed; refresh before switching");
+  const domain = id.split(".")[0];
+  if (actionDomains.has(domain)) {
+    await ha(`/api/services/${domain}/turn_on`, "POST", { entity_id: id });
+    return current;
+  }
+  if (!toggleDomains.has(domain)) throw new Error("This entity is read only");
+  const before = stateOf(current);
+  if (before !== "on" && before !== "off") throw new Error("Switch is unavailable");
+  const wanted = before === "on" ? "off" : "on";
+  await ha(`/api/services/${domain}/turn_${wanted}`, "POST", { entity_id: id });
+  for (const wait of [250, 400, 700, 1000]) {
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    const observed = await ha(`/api/states/${encodeURIComponent(id)}`);
+    if (stateOf(observed) === wanted) return observed;
+  }
+  throw new Error("Result not confirmed; refresh before trying again");
+}
+
+function climatePlan(item, action) {
+  const a = item?.attributes || {}, mode = stateOf(item), modes = modesOf(item), features = Number(a.supported_features) || 0;
+  if (action === "power") {
+    if (["unknown", "unavailable"].includes(mode)) return null;
+    if (mode === "off") {
+      if (modes.includes("cool")) return { service: "set_hvac_mode", data: { hvac_mode: "cool" }, check: (x) => stateOf(x) === "cool" };
+      if (modes.includes("heat")) return { service: "set_hvac_mode", data: { hvac_mode: "heat" }, check: (x) => stateOf(x) === "heat" };
+      if (features & 256) return { service: "turn_on", data: {}, check: (x) => !["off", "unknown", "unavailable"].includes(stateOf(x)) };
+      return null;
+    }
+    if (modes.includes("off")) return { service: "set_hvac_mode", data: { hvac_mode: "off" }, check: (x) => stateOf(x) === "off" };
+    if (features & 128) return { service: "turn_off", data: {}, check: (x) => stateOf(x) === "off" };
+    return null;
+  }
+  if (action === "enable-heat") return mode === "off" && modes.includes("heat")
+    ? { service: "set_hvac_mode", data: { hvac_mode: "heat" }, check: (x) => stateOf(x) === "heat" } : null;
+  if (action === "resume") return a.preset_mode === "eco" && Array.isArray(a.preset_modes) && a.preset_modes.includes("none")
+    ? { service: "set_preset_mode", data: { preset_mode: "none" }, check: (x) => x?.attributes?.preset_mode === "none" || x?.attributes?.preset_mode === "" } : null;
+  if (action === "up" || action === "down") {
+    if (["off", "unknown", "unavailable"].includes(mode)) return null;
+    const target = targetOf(item), min = a.min_temp, max = a.max_temp, step = a.target_temp_step;
+    if (typeof target !== "number" || typeof min !== "number" || typeof max !== "number" || min > max) return null;
+    if (typeof step === "number" && (step <= 0 || Math.abs(1 / step - Math.round(1 / step)) > 0.000001)) return null;
+    const next = Math.round((target + (action === "up" ? 1 : -1)) * 1000) / 1000;
+    if (next < min || next > max) return null;
+    let data;
+    if (mode === "heat_cool") {
+      if (typeof a.target_temp_high !== "number" || next >= a.target_temp_high) return null;
+      data = { target_temp_low: next, target_temp_high: a.target_temp_high };
+    } else data = { temperature: next };
+    return { service: "set_temperature", data, check: (x) => Math.abs(Number(targetOf(x)) - next) < 0.01 };
+  }
+  return null;
+}
+
+async function climateAction(item, action, expected) {
+  const id = shortId(item.entity_id), latest = await ha(`/api/states/${encodeURIComponent(id)}`);
+  if (climateSignature(latest) !== expected) throw new Error("Climate state changed; refresh before acting");
+  const plan = climatePlan(latest, action);
+  if (!plan) throw new Error("Action unavailable or device limit reached");
+  await ha(`/api/services/climate/${plan.service}`, "POST", { entity_id: id, ...plan.data });
+  for (const wait of [250, 400, 700, 1000]) {
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    const observed = await ha(`/api/states/${encodeURIComponent(id)}`);
+    if (plan.check(observed)) return observed;
+  }
+  throw new Error("Result not confirmed; refresh before trying again");
+}
+
+function alarmNeedsCode(item, action) {
+  return Boolean(attr(item, "code_format") || attr(item, "code_arm_required")) && action !== "alarm_trigger";
+}
+
+async function alarmAction(item, action, code) {
+  const id = shortId(item.entity_id), latest = await ha(`/api/states/${encodeURIComponent(id)}`);
+  if (stateOf(latest) !== stateOf(item)) throw new Error("Alarm state changed; refresh before acting");
+  const services = new Set(["alarm_disarm", "alarm_arm_home", "alarm_arm_away", "alarm_arm_night", "alarm_arm_vacation", "alarm_trigger"]);
+  if (!services.has(action)) throw new Error("Unsupported alarm action");
+  if (alarmNeedsCode(latest, action) && !code) throw new Error("This panel needs an alarm code");
+  await ha(`/api/services/alarm_control_panel/${action}`, "POST", { entity_id: id, ...(code ? { code } : {}) });
+  const wanted = action === "alarm_disarm" ? "disarmed" : action === "alarm_trigger" ? "triggered" : `armed_${action.slice("alarm_arm_".length)}`;
+  for (const wait of [250, 500, 800, 1200]) {
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    const observed = await ha(`/api/states/${encodeURIComponent(id)}`);
+    if (stateOf(observed) === wanted || (action.startsWith("alarm_arm_") && stateOf(observed) === "arming")) return observed;
+  }
+  throw new Error("Alarm result not confirmed; check the panel before retrying");
+}
+
+async function runConfirmed() {
+  const pending = S.confirm;
+  if (!pending || S.busy) return;
+  clearTimeout(S.confirmTimer);
+  S.confirmTimer = undefined;
+  S.busy = true;
+  S.message = "Checking current state…";
+  draw();
+  try {
+    const result = await pending.action();
+    const actionMessage = result || "Action confirmed";
+    S.busy = false;
+    await refresh(true);
+    S.page = pending.page;
+    S.index = 0;
+    S.message = actionMessage;
+    S.logs.unshift(`${new Date().toLocaleTimeString()} · ${actionMessage}`);
+    S.logs.length = Math.min(S.logs.length, 8);
+  } catch (error) {
+    S.message = String(error?.message || "Home Assistant action failed").slice(0, 64);
+    S.code = "";
+    S.codeAction = null;
+    S.logs.unshift(`${new Date().toLocaleTimeString()} · Action failed`);
+    S.logs.length = Math.min(S.logs.length, 8);
+  } finally {
+    S.busy = false;
+    S.confirm = null;
+    draw();
+  }
+}
+
+function openCode(item, action) {
+  S.code = "";
+  S.codeChoice = 0;
+  S.codeAction = { item, action };
+  S.page = "alarm-code";
+  draw();
+}
+
+function pressCode() {
+  if (S.codeChoice < 10) {
+    if (S.code.length < 12) S.code += String(S.codeChoice);
+    S.message = `Code entered · ${S.code.length} digits`;
+    draw();
+    return;
+  }
+  if (S.codeChoice === 11) {
+    S.code = S.code.slice(0, -1);
+    S.message = `Code entered · ${S.code.length} digits`;
+    draw();
+    return;
+  }
+  if (!S.code || !S.codeAction) { S.message = "Enter the alarm code first"; draw(); return; }
+  const { item, action } = S.codeAction;
+  const code = S.code;
+  submitAction("alarm action", async () => {
+    const result = await alarmAction(item, action, code);
+    S.code = "";
+    S.codeAction = null;
+    return `Alarm ${stateOf(result)}`;
+  }, "alarm-detail");
+}
+
+function activate(item) {
+  if (!item) return;
+  if (item.kind === "page") { S.page = item.page; S.index = 0; draw(); return; }
+  if (item.kind === "setup") { S.message = `Set ${item.folder.toLowerCase()} device in Lens → Apps → Home Control`; draw(); return; }
+  if (item.kind === "entity") { S.message = `${nameOf(item.item)} is shown as read only`; draw(); return; }
+  if (item.kind === "folder-open") { S.selectedFolder = item.group; S.page = "folder"; S.index = 0; draw(); return; }
+  if (item.kind === "all-off") {
+    submitAction("turn off all supported devices", turnEverythingOff, "home");
+    return;
+  }
+  if (item.kind === "back") { S.page = S.page === "climate-detail" ? "climates" : S.page === "alarm-detail" ? "alarms" : S.page === "settings" || S.page === "diagnostics" || S.page === "activity" ? "home" : "home"; S.index = 0; draw(); return; }
+  if (item.kind === "refresh") { void refresh(); return; }
+  if (item.kind === "show-power") { S.showPower = !S.showPower; S.message = "Power display changed for this run"; draw(); return; }
+  if (item.kind === "confirm-actions") { S.confirmActions = !S.confirmActions; S.message = "Confirmation setting applies for this run"; draw(); return; }
+  if (item.kind === "diagnostics") { S.page = "diagnostics"; S.index = 0; draw(); return; }
+  if (item.kind === "activity") { S.page = "activity"; S.index = 0; draw(); return; }
+  if (item.kind === "switch") {
+    const expected = switchSignature(item.item);
+    submitAction(`control ${nameOf(item.item)}`, async () => { await switchAction(item.item, expected); return `${nameOf(item.item)} confirmed`; }, "home");
+    return;
+  }
+  if (item.kind === "climate-open") { S.selectedClimate = item.item; S.page = "climate-detail"; S.index = 0; S.message = `${stateOf(item.item).toUpperCase()} · room ${tempLabel(attr(item.item, "current_temperature"))}`; syncHeatingRefresh(); draw(); return; }
+  if (item.kind === "alarm-open") { S.selectedAlarm = item.item; S.page = "alarm-detail"; S.index = 0; draw(); return; }
+  if (item.kind === "climate") {
+    const selected = S.selectedClimate, expected = climateSignature(selected);
+    submitAction(`${item.label} · ${nameOf(selected)}`, async () => { await climateAction(selected, item.action, expected); return `${nameOf(selected)} updated`; }, "climate-detail");
+    return;
+  }
+  if (item.kind === "alarm") {
+    const selected = S.selectedAlarm;
+    const savedCode = String(iolocal.settings.get("alarmCode") || "");
+    if (alarmNeedsCode(selected, item.action) && !savedCode) { openCode(selected, item.action); return; }
+    submitAction(`${item.label} · ${nameOf(selected)}`, async () => { const result = await alarmAction(selected, item.action, savedCode); return `Alarm ${stateOf(result)}`; }, "home", true);
+  }
+}
+
+iolocal.on("turn", (steps) => {
+  const now = Date.now();
+  const gap = S.lastAt ? Math.max(0, now - S.lastAt) : 0;
+  S.lastAt = now;
+  S.lastEvent = `turn ${steps > 0 ? "+" : ""}${steps}${gap ? ` · ${gap} ms` : ""}`;
+  if (S.page === "alarm-code") S.codeChoice = (S.codeChoice + Math.trunc(steps) % 12 + 12) % 12;
+  else {
+    const list = items(), direction = Math.sign(Math.trunc(steps));
+    let left = Math.min(32, Math.abs(Math.trunc(steps)));
+    while (left-- > 0) {
+      const next = Math.max(0, Math.min(list.length - 1, S.index + direction));
+      if (next === S.index) break;
+      S.index = next;
+    }
+  }
+  draw();
+});
+
+iolocal.on("press", () => {
+  S.lastEvent = "press";
+  if (S.busy) return;
+  if (S.page === "alarm-code") { pressCode(); return; }
+  const selected = items()[S.index];
+  if (S.page === "confirm") {
+    if (S.index === 0) { void runConfirmed(); return; }
+    clearTimeout(S.confirmTimer); S.confirmTimer = undefined;
+    S.page = S.confirm?.page || "home"; S.confirm = null; S.index = 0; S.message = "Action cancelled"; draw(); return;
+  }
+  activate(selected);
+});
+
+iolocal.on("settings", () => { S.activeRoute = ""; S.index = 0; S.message = "Settings changed · refreshing"; syncPolling(); void refresh(true); });
+iolocal.on("resume", () => { draw(); syncPolling(); if (!S.busy) void refresh(true); });
+iolocal.on("pause", () => { clearInterval(refreshTimer); clearTimeout(S.confirmTimer); S.confirmTimer = undefined; S.code = ""; S.codeAction = null; });
+iolocal.on("stop", () => { clearInterval(refreshTimer); clearTimeout(heatingTimer); clearTimeout(S.confirmTimer); S.code = ""; S.codeAction = null; });
+
+draw();
+syncPolling();
+void refresh(true);

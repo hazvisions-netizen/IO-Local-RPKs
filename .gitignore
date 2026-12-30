@@ -1,0 +1,11 @@
+# Local upstream checkout used for SDK/API reference; it is not part of this repository.
+/io-local-windows-build/
+
+# Build products are released explicitly under releases/.
+/build/
+/node_modules/
+
+# Local credentials and settings must never enter source or packages.
+*.token
+*.secret
+local.env

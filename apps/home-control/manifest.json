@@ -1,0 +1,80 @@
+{
+  "package": "local.haz.home-control",
+  "version": "0.2.0",
+  "name": "Home Control",
+  "iolocalIcon": "apps",
+  "permissions": [],
+  "networkHosts": [],
+  "settings": [
+    {
+      "key": "homeAddress",
+      "label": "Home Assistant at home",
+      "kind": "address",
+      "required": true,
+      "help": "For example http://homeassistant.local:8123 or http://192.168.1.20:8123. Use HTTPS when available."
+    },
+    {
+      "key": "awayAddress",
+      "label": "Home Assistant away (Tailscale)",
+      "kind": "address",
+      "help": "Optional. Use the HA LAN IP reachable through your Tailscale subnet route, for example http://192.168.1.20:8123. Direct Tailscale 100.x addresses are not supported here."
+    },
+    {
+      "key": "token",
+      "label": "Home Assistant token",
+      "kind": "secret",
+      "required": true,
+      "help": "Lens stores this as an app secret on your iPhone. It is not included in this package."
+    },
+    {
+      "key": "entities",
+      "label": "Other entities to show",
+      "kind": "text",
+      "help": "Comma-separated entity IDs, for example switch.lounge, light.kitchen, sensor.outdoor_temperature. Only these IDs are fetched."
+    },
+    {
+      "key": "switchFolders",
+      "label": "Switches and folders",
+      "kind": "text",
+      "help": "Comma-separated switch_id=folder pairs, for example switch.lounge=Living room, switch.desk=Office."
+    },
+    {
+      "key": "heatingEntity",
+      "label": "Heating device",
+      "kind": "text",
+      "help": "Optional climate entity ID, for example climate.hall. This becomes a dedicated dashboard item."
+    },
+    {
+      "key": "alarmEntity",
+      "label": "Alarm panel",
+      "kind": "text",
+      "help": "Optional alarm_control_panel entity ID. Arm and disarm actions require confirmation."
+    },
+    {
+      "key": "alarmCode",
+      "label": "Alarm code (if required)",
+      "kind": "secret",
+      "help": "Optional. Lens stores this as an app secret; it is sent only to an allowed Home Assistant address."
+    },
+    {
+      "key": "dashboard",
+      "label": "Glasses dashboard",
+      "kind": "choice",
+      "options": [
+        { "value": "folders", "label": "Folders" },
+        { "value": "tiles", "label": "Tiles" },
+        { "value": "quick", "label": "Quick" }
+      ],
+      "default": "folders"
+    },
+    {
+      "key": "every",
+      "label": "Refresh interval (seconds)",
+      "kind": "number",
+      "min": 5,
+      "max": 120,
+      "step": 5,
+      "default": 15
+    }
+  ]
+}

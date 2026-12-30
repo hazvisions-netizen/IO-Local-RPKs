@@ -1,0 +1,50 @@
+# Repository instructions
+
+## Purpose
+
+This repository documents and develops JavaScript hosted RPK apps for io-local firmware running with the Lens iPhone app. It is not a RayNeo native RApp project. Keep the local project tree aligned with this repository; do not add a full io-local checkout here.
+
+## Layout
+
+- `apps/<app>/`: app manifest, JavaScript, app instructions and focused synthetic tests.
+- `docs/`: general RPK development guide and lessons that apply across apps.
+- `tools/`: small reusable packaging and validation helpers.
+- `releases/`: versioned packages that have passed the relevant source checks and package inspection.
+
+## Security
+
+- Never commit tokens, passwords, real Home Assistant entity inventories, local addresses, private logs or credential-bearing packages.
+- Declare secrets with Lens `secret` settings and read them at runtime through `iolocal.settings.get()`.
+- Do not read a secret from disk during packaging or embed one in source, tests, logs or RPKs.
+- Use only fake credentials in tests. Inspect each release package before committing it.
+- Keep local upstream checkouts and private development files outside this repository.
+
+## Home Control
+
+- Preserve package ID `local.haz.home-control` for updates; increase the version for a release.
+- The manifest declares separate home and away addresses, token and alarm-code secrets, selected entity IDs, switch-to-folder mappings, refresh interval and the Folders, Tiles and Quick dashboard choice.
+- Lens setup forms are manifest-defined and cannot currently populate dynamic entity choices from Home Assistant. Describe entity-ID fields honestly.
+- Home Assistant route failover is for reads. Never retry a write automatically when its response is ambiguous.
+- Confirm alarm and bulk actions. Keep Cancel as the default selection.
+- The dashboard should remain usable with more than two folders; crown scrolling moves through the full item list.
+- Direct Tailscale `100.x` addresses are not accepted by the current Lens private-address policy. Use a supported HA LAN address through a configured Tailscale subnet route for away access.
+
+## Build and validation
+
+From the repository root, using Node.js 22.18 or newer:
+
+```powershell
+node --check apps/home-control/main.js
+node --test apps/home-control/home-control.test.mjs
+node tools/pack-rpk.mjs apps/home-control releases/home-control-0.2.0.rpk
+```
+
+After packaging, inspect the archive contents and manifest, check that no secret value is present, then update the release checksum and notes. Synthetic tests do not prove real Home Assistant connectivity or physical glasses behavior; report those separately.
+
+## Git workflow
+
+- The user has authorised pushing updates to `https://github.com/hazvisions-netizen/IO-Local-RPKs`, branch `main`.
+- Use Git author name `HazAI` in this repository.
+- Before every push, check the working tree and diff, run the proportionate checks above, and confirm no private values or old credential-bearing package entered the commit.
+- Update the guide or app notes with new lessons learned as part of the change.
+- Commit only repository files. Never force-push or overwrite remote work.

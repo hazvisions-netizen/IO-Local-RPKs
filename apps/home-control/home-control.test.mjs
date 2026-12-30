@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { inflateRawSync } from "node:zlib";
+import { pack } from "../../tools/pack-rpk.mjs";
+
+const appDir = new URL("./", import.meta.url);
+const sourcePath = new URL("./main.js", import.meta.url);
+const fakeToken = "test-token-not-a-credential";
+
+function unzip(data) {
+  const entries = new Map();
+  for (let at = 0; data.readUInt32LE(at) === 0x04034b50;) {
+    const size = data.readUInt32LE(at + 18), nameLength = data.readUInt16LE(at + 26), extraLength = data.readUInt16LE(at + 28);
+    const nameAt = at + 30, bodyAt = nameAt + nameLength + extraLength;
+    const name = data.toString("utf8", nameAt, nameAt + nameLength);
+    entries.set(name, inflateRawSync(data.subarray(bodyAt, bodyAt + size)));
+    at = bodyAt + size;
+  }
+  return entries;
+}
+
+function harness(dashboard = "folders") {
+  const handlers = {}, frames = [], requests = [];
+  const states = [
+    { entity_id: "switch.kitchen", state: "on", attributes: { friendly_name: "Kitchen" } },
+    { entity_id: "switch.office", state: "off", attributes: { friendly_name: "Office" } },
+    { entity_id: "switch.garage", state: "on", attributes: { friendly_name: "Garage" } },
+    { entity_id: "climate.hall", state: "heat", attributes: { friendly_name: "Hall heating", hvac_modes: ["off", "heat"], supported_features: 1, current_temperature: 19, temperature: 20, min_temp: 10, max_temp: 30, target_temp_step: 1 } },
+    { entity_id: "alarm_control_panel.house", state: "armed_home", attributes: { friendly_name: "House alarm", supported_features: 3 } },
+  ];
+  const settingsValues = {
+    homeAddress: "http://192.168.1.20:8123", awayAddress: "", token: fakeToken,
+    entities: "", switchFolders: "switch.kitchen=Kitchen, switch.office=Office, switch.garage=Garage",
+    heatingEntity: "climate.hall", alarmEntity: "alarm_control_panel.house", alarmCode: "", every: "15", dashboard,
+  };
+  const copy = (value) => JSON.parse(JSON.stringify(value));
+  const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => copy(body) });
+  const iolocal = {
+    settings: { missing: [], get: (key) => settingsValues[key] },
+    on(name, work) { handlers[name] = work; },
+    draw(work) {
+      const text = [];
+      const c = { text: (value) => text.push(String(value)), line() {}, rect() {}, brackets() {} };
+      work(c);
+      frames.push(text);
+    },
+    async fetch(url, init = {}) {
+      assert.equal(init.headers?.Authorization, `Bearer ${fakeToken}`);
+      const parsed = new URL(url), method = init.method || "GET";
+      requests.push({ method, path: parsed.pathname, address: parsed.origin, body: init.body ? JSON.parse(init.body) : undefined });
+      const stateMatch = /^\/api\/states\/(.+)$/.exec(parsed.pathname);
+      if (method === "GET" && stateMatch) {
+        const item = states.find((candidate) => candidate.entity_id === decodeURIComponent(stateMatch[1]));
+        return item ? reply(item) : reply({ message: "missing" }, 404);
+      }
+      const serviceMatch = /^\/api\/services\/([a-z_]+)\/([a-z_]+)$/.exec(parsed.pathname);
+      if (method === "POST" && serviceMatch) {
+        const body = JSON.parse(init.body), item = states.find((candidate) => candidate.entity_id === body.entity_id);
+        assert.ok(item, `unknown fake entity ${body.entity_id}`);
+        if (serviceMatch[2] === "turn_off") item.state = "off";
+        if (serviceMatch[2] === "turn_on") item.state = "on";
+        return reply([]);
+      }
+      return reply({ message: "not found" }, 404);
+    },
+  };
+  const source = fs.readFileSync(sourcePath, "utf8");
+  vm.runInNewContext(source, {
+    iolocal,
+    setTimeout: (work, delay = 0) => { if (delay < 2000) queueMicrotask(work); return delay; },
+    clearTimeout() {}, setInterval: () => 1, clearInterval() {},
+    Date, Math, JSON, Object, String, Number, Set, Map, Array, Boolean, RegExp, Error,
+  });
+  return { handlers, frames, requests, states, settingsValues };
+}
+
+async function waitFor(condition) {
+  const deadline = Date.now() + 2000;
+  while (!condition()) {
+    if (Date.now() > deadline) throw new Error("Hosted Home Control smoke check timed out");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+test("folder dashboard opens folders and keeps more than two folders navigable", async () => {
+  const app = harness("folders");
+  await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+  assert.ok(app.frames.some((frame) => frame.includes("Garage")), JSON.stringify(app.frames));
+  app.handlers.press();
+  assert.ok(app.frames.at(-1).includes("Garage"), JSON.stringify(app.frames.at(-1)));
+  assert.ok(app.frames.at(-1).includes("Back to dashboard"));
+});
+
+test("quick dashboard requires confirmation before sending All off", async () => {
+  const app = harness("quick");
+  await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+  app.handlers.turn(5);
+  assert.ok(app.frames.at(-1).includes("All off"));
+  app.handlers.press();
+  assert.ok(app.frames.at(-1).includes("CONFIRM ACTION"));
+  assert.equal(app.requests.filter((request) => request.method === "POST").length, 0);
+  app.handlers.turn(-1);
+  app.handlers.press();
+  await waitFor(() => app.requests.filter((request) => request.method === "POST").length === 2);
+  assert.deepEqual(app.requests.filter((request) => request.method === "POST").map((request) => request.body.entity_id).sort(), ["switch.garage", "switch.kitchen"]);
+});
+
+test("tiles dashboard renders two columns and scrolls beyond the first pair", async () => {
+  const app = harness("tiles");
+  await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+  assert.ok(app.frames.at(-1).includes("Garage"));
+  app.handlers.turn(2);
+  assert.ok(app.frames.at(-1).includes("House alarm"));
+});
+
+test("RPK contains the secret setting and no credential values", () => {
+  const entries = unzip(pack(fileURLToPath(appDir)));
+  const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
+  const source = entries.get("main.js").toString("utf8");
+  assert.equal(manifest.package, "local.haz.home-control");
+  assert.equal(manifest.settings.find((field) => field.key === "token")?.kind, "secret");
+  assert.equal(source.includes(fakeToken), false);
+  assert.equal(source.includes("__HOME_CONTROL_TOKEN__"), false);
+  assert.ok(source.includes('iolocal.settings.get("token")'));
+});
