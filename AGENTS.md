@@ -17,6 +17,8 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - Declare secrets with Lens `secret` settings and read them at runtime through `iolocal.settings.get()`.
 - Do not read a secret from disk during packaging or embed one in source, tests, logs or RPKs.
 - Use only fake credentials in tests. Inspect each release package before committing it.
+- Before every GitHub push, scan all changed files and every changed RPK for API keys, access tokens, passwords, private keys, Tailscale IP addresses and Tailscale DNS names. Treat matches as a stop condition until verified safe; do not push secrets.
+- Every app that needs credentials or other private setup values must include a README or equivalent user instructions explaining how to add them after download through the supported setup flow. Never put the real values in those instructions.
 - Keep local upstream checkouts and private development files outside this repository.
 
 ## Home Control
@@ -46,5 +48,6 @@ After packaging, inspect the archive contents and manifest, check that no secret
 - The user has authorised pushing updates to `https://github.com/hazvisions-netizen/IO-Local-RPKs`, branch `main`.
 - Use Git author name `HazAI` in this repository.
 - Before every push, check the working tree and diff, run the proportionate checks above, and confirm no private values or old credential-bearing package entered the commit.
+- Check that each credential-requiring app has clear post-download setup instructions before pushing it.
 - Update the guide or app notes with new lessons learned as part of the change.
 - Commit only repository files. Never force-push or overwrite remote work.
