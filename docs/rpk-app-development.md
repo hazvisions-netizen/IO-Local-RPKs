@@ -73,6 +73,10 @@ The settings choices are declared in the package. They cannot query an API to po
 
 Home-network `address` fields can reach the RFC1918 LAN ranges (10/8, 172.16/12, and 192.168/16) and supported private IPv6 ranges. A direct Tailscale `100.x` address is not treated as a private LAN address by the current Lens network policy. For an away connection, a phone can use a LAN address reached through a Tailscale subnet route, provided that route and the phone's Tailscale connection are configured.
 
+### Current Lens permission and sensor findings
+
+Lens currently offers hosted apps two user-controlled capability groups: calendar access and approved network destinations. It does not expose location, compass, gyroscope, accelerometer, or microphone APIs to RPKs. A Location Probe tested on a phone and glasses on 2026-12-30 reported `navigator`, `navigator.geolocation`, and `iolocal.location` as unavailable. Lens using a capability internally does not mean hosted apps can use it. Recheck this against the Lens build under test; new capabilities need explicit app declarations, user consent, and a documented RPK API.
+
 ## 6. Use the hosted app API
 
 The hosted screen is 540 × 220 pixels. The main calls are:
