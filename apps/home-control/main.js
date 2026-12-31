@@ -3,9 +3,10 @@
 // Credentials are supplied at runtime through Lens secret settings.
 const S = { page: "home", index: 0, switches: [], climates: [], alarms: [], readOnly: [], folderMap: {}, message: "Connecting to Home Assistant", busy: false,
   showPower: true, confirmActions: true, lastEvent: "Starting", lastAt: 0, logs: [], confirm: null, confirmTimer: undefined,
-  activeRoute: "", dashboard: "folders", homeName: "Home", code: "", codeChoice: 0, codeAction: null };
+  activeRoute: "", dashboard: "clean-folder-view", homeName: "Home", code: "", codeChoice: 0, codeAction: null, voiceMatches: [], mainClimate: null };
 let heatingTimer;
 let refreshTimer;
+let listening = false;
 
 const nameOf = (item) => String(item?.attributes?.friendly_name || item?.entity_id || "Unknown").slice(0, 48);
 const shortId = (id) => String(id || "").slice(0, 64);
@@ -40,7 +41,7 @@ function folderAssignments(value) {
       if (!name || !Array.isArray(entry?.items)) continue;
       for (const rawId of entry.items) {
         const id = typeof rawId === "string" ? rawId.trim().toLowerCase() : "";
-        if (validEntityId(id) && id.startsWith("switch.")) folders[id] = name.slice(0, 28);
+        if (validEntityId(id) && (toggleDomains.has(id.split(".")[0]) || actionDomains.has(id.split(".")[0]))) folders[id] = name.slice(0, 28);
       }
     }
     return folders;
@@ -50,7 +51,7 @@ function folderAssignments(value) {
     const split = pair.indexOf("=");
     if (split < 1) continue;
     const id = pair.slice(0, split).trim().toLowerCase(), name = pair.slice(split + 1).trim().slice(0, 28);
-    if (validEntityId(id) && id.startsWith("switch.") && name) folders[id] = name;
+    if (validEntityId(id) && (toggleDomains.has(id.split(".")[0]) || actionDomains.has(id.split(".")[0])) && name) folders[id] = name;
   }
   return folders;
 }
@@ -63,15 +64,18 @@ function configuration() {
   const folders = folderAssignments(iolocal.settings.get("switchFolders"));
   ids.push(...Object.keys(folders));
   const heating = String(iolocal.settings.get("heatingEntity") || "").trim().toLowerCase();
+  const aircons = settingIds(iolocal.settings.get("airconEntities"));
   const alarm = String(iolocal.settings.get("alarmEntity") || "").trim().toLowerCase();
   if (heating) ids.push(heating);
+  if (aircons.length > 2 || aircons.some((id) => !id.startsWith("climate."))) return { error: "Choose up to two climate entities for air conditioning" };
+  ids.push(...aircons);
   if (alarm) ids.push(alarm);
   const unique = [...new Set(ids)];
   if (unique.some((id) => !validEntityId(id))) return { error: "Check the comma-separated Home Assistant entity IDs in Lens setup" };
   if (heating && !heating.startsWith("climate.")) return { error: "Heating device must be a climate entity" };
   if (alarm && !alarm.startsWith("alarm_control_panel.")) return { error: "Alarm device must be an alarm_control_panel entity" };
   if (unique.length > 32) return { error: "Choose up to 32 Home Assistant entities" };
-  return { ids: unique, folders, heating, alarm };
+  return { ids: unique, folders, heating, aircons, climateIds: [...new Set([heating, ...aircons].filter(Boolean))], alarm };
 }
 
 function entityOffer(item) {
@@ -113,6 +117,25 @@ async function offerEntities() {
   } catch (error) {
     const setupMessage = String(error?.message || "");
     const message = error?.haAuth ? "Home Assistant rejected the token" : error?.haStatus ? `Home Assistant returned HTTP ${error.haStatus}` : /^(Add |Enter |Save setup)/.test(setupMessage) ? setupMessage : "Check address, token and network access";
+    if (typeof iolocal.settings.status === "function") iolocal.settings.status("devices", { text: message.slice(0, 40), tone: "warn" });
+    throw new Error(message);
+  }
+}
+
+async function offerAirconEntities() {
+  try {
+    setupReady();
+    const states = await ha("/api/states");
+    if (!Array.isArray(states)) throw new Error("Home Assistant returned an unexpected entity list");
+    const offered = states.map(entityOffer).filter((item) => item?.value.startsWith("climate.")).slice(0, entityOfferLimit);
+    if (typeof iolocal.settings.offer !== "function") throw new Error("This Lens build does not support app-filled device lists");
+    iolocal.settings.offer("airconEntities", offered);
+    const message = offered.length ? `${offered.length} climate devices found` : "No climate devices found";
+    if (typeof iolocal.settings.status === "function") iolocal.settings.status("devices", { text: message.slice(0, 40), tone: offered.length ? "ok" : "warn" });
+    return message;
+  } catch (error) {
+    const detail = String(error?.message || "");
+    const message = error?.haAuth ? "Home Assistant rejected the token" : error?.haStatus ? `Home Assistant returned HTTP ${error.haStatus}` : /^(Add |Enter |Save setup)/.test(detail) ? detail : "Check address, token and network access";
     if (typeof iolocal.settings.status === "function") iolocal.settings.status("devices", { text: message.slice(0, 40), tone: "warn" });
     throw new Error(message);
   }
@@ -203,7 +226,8 @@ function record(text) {
 async function refresh(quiet = false) {
   if (S.busy) { S.refreshAgain = true; return; }
   const config = configuration();
-  S.dashboard = String(iolocal.settings.get("dashboard") || "folders");
+  const savedDashboard = String(iolocal.settings.get("dashboard") || "clean-folder-view");
+  S.dashboard = savedDashboard === "room-first" ? "clean-folder-view" : savedDashboard;
   S.homeName = String(iolocal.settings.get("homeName") || "Home").trim().slice(0, 24) || "Home";
   if (config.error) {
     S.switches = []; S.climates = []; S.alarms = []; S.readOnly = [];
@@ -231,7 +255,8 @@ async function refresh(quiet = false) {
       const folder = (item) => S.folderMap[item.entity_id] || (item.entity_id.startsWith("switch.") ? "Switches" : "Controls");
       return folder(a).localeCompare(folder(b)) || nameOf(a).localeCompare(nameOf(b));
     });
-    S.climates = values.filter((x) => x?.entity_id === config.heating);
+    S.climates = values.filter((x) => config.climateIds.includes(x?.entity_id));
+    S.mainClimate = S.climates.find((x) => x.entity_id === config.heating) || null;
     S.alarms = values.filter((x) => x?.entity_id === config.alarm);
     S.readOnly = values.filter((x) => !S.switches.includes(x) && !S.climates.includes(x) && !S.alarms.includes(x));
     if (S.selectedClimate) S.selectedClimate = S.climates.find((x) => x.entity_id === S.selectedClimate.entity_id) || S.selectedClimate;
@@ -249,11 +274,14 @@ async function refresh(quiet = false) {
 function climateActions(item) {
   const a = item?.attributes || {}, mode = stateOf(item), modes = modesOf(item);
   const items = [];
-  if (mode === "off" && modes.includes("heat")) items.push({ kind: "climate", action: "enable-heat", label: "Enable heating" });
+  for (const hvacMode of modes) {
+    const normalized = String(hvacMode).toLowerCase();
+    if (/^[a-z_]{2,16}$/.test(normalized)) items.push({ kind: "climate", action: `mode:${normalized}`, label: `Set ${normalized.replaceAll("_", " ")}` });
+  }
   if (a.preset_mode === "eco" && Array.isArray(a.preset_modes) && a.preset_modes.includes("none")) items.push({ kind: "climate", action: "resume", label: "Resume heating" });
   items.push({ kind: "climate", action: "up", label: "Increase target by 1°" }, { kind: "climate", action: "down", label: "Decrease target by 1°" });
-  items.push({ kind: "climate", action: "power", label: mode === "off" ? "Turn climate on" : "Turn climate off" });
-  items.push({ kind: "refresh", label: "Refresh reading" }, { kind: "back", label: "Back to climate" });
+  if (mode !== "off") items.push({ kind: "climate", action: "power", label: "Turn climate off" });
+  items.push({ kind: "refresh", label: "Refresh reading" }, { kind: "back", label: "Back to dashboard" });
   return items;
 }
 
@@ -304,10 +332,9 @@ async function turnEverythingOff() {
 }
 
 function dashboardItems() {
-  const heating = S.climates[0];
   const alarm = S.alarms[0];
   const pins = [
-    heating ? { kind: "climate-open", item: heating, label: nameOf(heating), status: `${tempLabel(attr(heating, "current_temperature"))} / set ${tempLabel(targetOf(heating))}`, folder: "HEATING" } : { kind: "setup", label: "Choose in Lens", status: "SETUP", folder: "HEATING" },
+    S.climates.length ? { kind: "climates-open", label: "Heating + AC", status: `${S.climates.length} unit${S.climates.length === 1 ? "" : "s"}`, folder: "HEATING" } : { kind: "setup", label: "Choose heating", status: "SETUP", folder: "HEATING" },
     alarm ? { kind: "alarm-open", item: alarm, label: nameOf(alarm), status: stateOf(alarm).toUpperCase(), folder: "ALARM" } : { kind: "setup", label: "Choose in Lens", status: "SETUP", folder: "ALARM" },
   ];
   const folders = deviceFolders().map((folder) => ({
@@ -317,22 +344,17 @@ function dashboardItems() {
     folder: "FOLDER",
   }));
   const mode = S.dashboard;
+  const voice = { kind: "voice-search", label: "Voice search", status: "press to speak", folder: "APP" };
   const help = { kind: "refresh", label: "Refresh", status: "↻", folder: "APP" };
   const settings = { kind: "page", page: "settings", label: "More settings", status: "›", folder: "APP" };
-  if (["quick", "at-a-glance", "clean-list"].includes(mode)) return [...pins, ...folders, { kind: "all-off", label: "All off", status: "!", folder: "QUICK" }, help, settings];
-  const selectedPins = [heating && pins[0], alarm && pins[1]].filter(Boolean);
-  return [...folders, ...selectedPins, help, settings];
+  if (["quick", "at-a-glance", "clean-list"].includes(mode)) return [...pins, ...folders, { kind: "all-off", label: "All off", status: "!", folder: "QUICK" }, voice, help, settings];
+  const selectedPins = [S.climates.length && pins[0], alarm && pins[1]].filter(Boolean);
+  return [...folders, ...selectedPins, voice, help, settings];
 }
 
 function items() {
   if (S.page === "home") return dashboardItems();
-  if (S.page === "folder") {
-    return folderItems(S.selectedFolder);
-  }
-  if (S.page === "switches") return [...S.switches.map((item) => ({ kind: "switch", item, label: nameOf(item), status: S.showPower ? stateOf(item).toUpperCase() : "" })),
-    { kind: "refresh", label: "Refresh switches" }, { kind: "back", label: "Back to Home" }];
-  if (S.page === "climates") return [...S.climates.map((item) => ({ kind: "climate-open", item, label: nameOf(item), status: `${stateOf(item).toUpperCase()} · ${tempLabel(attr(item, "current_temperature"))}` })),
-    { kind: "refresh", label: "Refresh readings" }, { kind: "back", label: "Back to Home" }];
+  if (S.page === "climates") return [...S.climates.map((item) => ({ kind: "climate-open", item, label: nameOf(item), status: `${stateOf(item).toUpperCase()} / ${tempLabel(attr(item, "current_temperature"))}` })), { kind: "back", label: "Back to Home" }];
   if (S.page === "climate-detail") return climateActions(S.selectedClimate);
   if (S.page === "alarms") return [...S.alarms.map((item) => ({ kind: "alarm-open", item, label: nameOf(item), status: stateOf(item).toUpperCase() })),
     { kind: "refresh", label: "Refresh alarms" }, { kind: "back", label: "Back to Home" }];
@@ -357,53 +379,101 @@ function items() {
     { kind: "back", label: "Back to Settings" },
   ];
   if (S.page === "activity") return [...S.logs.map((label) => ({ kind: "info", label })), { kind: "back", label: "Back to Settings" }];
+  if (S.page === "voice-results") return [...S.voiceMatches, { kind: "back", label: "Back to Home" }];
   return [];
 }
 
 function title() {
   if (S.page === "home") return S.activeRoute ? "HOME · CONNECTED" : "HOME CONTROL";
-  return ({ home: "HOME CONTROL", switches: "SWITCHES", climates: "HEATING", "climate-detail": "CLIMATE CONTROL",
+  if (S.page === "folder") return String(S.selectedFolder?.name || "FOLDER").toUpperCase();
+  return ({ home: "HOME CONTROL", switches: "SWITCHES", climates: "HEATING + AIR CON", "climate-detail": nameOf(S.selectedClimate).toUpperCase(),
     alarms: "ALARMS", "alarm-detail": "ALARM CONTROL", confirm: "CONFIRM ACTION", settings: "SETTINGS",
     diagnostics: "INPUT DIAGNOSTICS", activity: "RECENT ACTIVITY", "alarm-code": "ALARM CODE" })[S.page] || "HOME CONTROL";
 }
 
-function drawNamedHeader(c, modeLabel) {
-  c.text(`HOME CONTROL · ${S.homeName}`.slice(0, 31), 20, 21, { size: 15, tone: "quiet" });
-  c.text(modeLabel, 516, 21, { size: 14, align: "right", tone: "peak" });
-  c.line(20, 39, 520, 39, { tone: "trace" });
+function startVoiceSearch() {
+  if (typeof iolocal.listen?.start !== "function") { S.message = "Speech search unavailable in this Lens session"; draw(); return; }
+  if (listening) return;
+  listening = true;
+  S.message = "Listening: say a room or control";
+  draw();
+  try {
+    const result = iolocal.listen.start();
+    if (result && typeof result.catch === "function") result.catch(() => {
+      listening = false; S.message = "Speech unavailable or permission denied"; draw();
+    });
+  } catch {
+    listening = false; S.message = "Speech unavailable or permission denied"; draw();
+  }
 }
 
-function drawRoomFirst(c, list) {
-  drawNamedHeader(c, "ROOM FIRST");
-  const folders = list.filter((item) => item.kind === "folder-open");
-  const start = Math.max(0, Math.min(S.index, Math.max(0, folders.length - 4)));
-  for (let row = 0; row < 4; row++) {
-    const item = folders[start + row], y = 60 + row * 32;
-    if (!item) continue;
-    const selected = list[S.index] === item;
-    if (selected) c.rect(18, y - 12, 180, 28, { width: 2, tone: "peak" });
-    c.text(item.label.slice(0, 16), 30, y + 5, { size: 16, tone: selected ? "text" : "quiet" });
-    c.text(item.status.slice(0, 12), 190, y + 5, { size: 12, align: "right", tone: selected ? "peak" : "quiet" });
+function findVoiceMatches(text) {
+  const query = String(text || "").toLowerCase().replace(/^(please\s+)?(open|find|show)\s+/, "").replace(/[^a-z0-9]+/g, " ").trim();
+  if (!query) return [];
+  const results = [];
+  for (const group of deviceFolders()) {
+    if (group.name.toLowerCase().includes(query) || query.includes(group.name.toLowerCase())) {
+      results.push({ kind: "voice-result", label: group.name, status: "Open folder", target: { kind: "folder", group } });
+    }
+    for (const item of group.devices) {
+      const label = nameOf(item);
+      if (label.toLowerCase().includes(query) || query.includes(label.toLowerCase())) {
+        results.push({ kind: "voice-result", label, status: `Open ${group.name}`, target: { kind: "folder-item", group, label } });
+      }
+    }
   }
-  c.line(210, 50, 210, 178, { tone: "trace" });
-  const selected = list[S.index];
-  c.text(selected?.kind === "folder-open" ? selected.label : selected?.folder || "CONTROLS", 228, 64, { size: 17, tone: "peak" });
-  if (selected?.kind === "folder-open") {
-    const devices = selected.group?.devices || [];
-    if (!devices.length) c.text("No devices in this room", 232, 105, { size: 15, tone: "quiet" });
-    devices.slice(0, 3).forEach((device, row) => {
-      c.text(nameOf(device).slice(0, 20), 232, 94 + row * 27, { size: 15, tone: "text" });
-      c.text(stateOf(device).toUpperCase().slice(0, 12), 510, 94 + row * 27, { size: 13, align: "right", tone: "quiet" });
-    });
-    c.text("Press to open room", 232, 174, { size: 13, tone: "quiet" });
-  } else if (selected) {
-    c.text(selected.label.slice(0, 28), 232, 104, { size: 17, tone: "text" });
-    c.text(selected.status.slice(0, 28), 232, 132, { size: 14, tone: "quiet" });
+  for (const item of S.climates) if (nameOf(item).toLowerCase().includes(query) || query.includes(nameOf(item).toLowerCase()) || /heating|heat/.test(query)) {
+    results.push({ kind: "voice-result", label: nameOf(item), status: "Open Heating", target: { kind: "climate", item } });
+  }
+  for (const item of S.alarms) if (nameOf(item).toLowerCase().includes(query) || query.includes(nameOf(item).toLowerCase()) || /alarm/.test(query)) {
+    results.push({ kind: "voice-result", label: nameOf(item), status: "Open Alarm", target: { kind: "alarm", item } });
+  }
+  return results.filter((item, index, all) => all.findIndex((candidate) => candidate.label === item.label && candidate.status === item.status) === index).slice(0, 12);
+}
+
+iolocal.on("listen", (event) => {
+  if (!listening) return;
+  if (event?.problem) {
+    listening = false;
+    try { iolocal.listen?.stop?.(); } catch {}
+    S.message = "Speech unavailable or permission denied"; draw(); return;
+  }
+  if (!event?.final) return;
+  listening = false;
+  try { iolocal.listen?.stop?.(); } catch {}
+  S.voiceMatches = findVoiceMatches(event?.text);
+  S.page = "voice-results"; S.index = 0;
+  S.message = S.voiceMatches.length ? "Choose a match to open" : "No matching room or control";
+  draw();
+});
+
+function homeTemperature() {
+  const temperature = attr(S.mainClimate, "current_temperature");
+  return typeof temperature === "number" && Number.isFinite(temperature) ? `${Math.round(temperature * 10) / 10}°` : "TEMP --";
+}
+
+function drawNamedHeader(c, modeLabel) {
+  c.text(`HOME CONTROL · ${S.homeName}`.slice(0, 31), 20, 19, { size: 14, tone: "quiet" });
+  c.text(homeTemperature(), 518, 19, { size: 15, align: "right", tone: "peak" });
+  c.text(String(modeLabel).slice(0, 30), 20, 38, { size: 12, tone: "text" });
+  c.line(20, 46, 520, 46, { tone: "trace" });
+}
+
+function drawCleanFolderView(c, list) {
+  drawNamedHeader(c, "CLEAN FOLDER VIEW");
+  const start = Math.max(0, Math.min(S.index - 1, list.length - 4));
+  for (let row = 0; row < 4; row++) {
+    const at = start + row, item = list[at];
+    if (!item) continue;
+    const y = 65 + row * 30, selected = at === S.index;
+    if (selected) c.rect(18, y - 13, 504, 26, { width: 2, tone: "peak" });
+    c.text(String(item.folder || (item.kind === "folder-open" ? "FOLDER" : "CONTROL")).slice(0, 12).toUpperCase(), 28, y + 4, { size: 12, tone: "quiet" });
+    c.text(String(item.label || "").slice(0, 24), 132, y + 4, { size: 16, tone: selected ? "text" : "quiet" });
+    c.text(String(item.status || "").slice(0, 17), 508, y + 4, { size: 12, align: "right", tone: selected ? "peak" : "quiet" });
   }
   c.line(20, 190, 520, 190, { tone: "trace" });
   c.text(String(S.busy ? "Contacting Home Assistant." : S.message).slice(0, 58), 270, 205, { size: 13, align: "center", tone: "quiet" });
 }
-
 function drawAtAGlance(c, list) {
   drawNamedHeader(c, "AT A GLANCE");
   for (let at = 0; at < 2; at++) {
@@ -426,7 +496,7 @@ function drawAtAGlance(c, list) {
 }
 
 function drawHome(c, list) {
-  if (S.dashboard === "room-first") { drawRoomFirst(c, list); return; }
+  if (S.dashboard === "clean-folder-view" || S.dashboard === "room-first") { drawCleanFolderView(c, list); return; }
   if (S.dashboard === "at-a-glance") { drawAtAGlance(c, list); return; }
   drawNamedHeader(c, S.dashboard.toUpperCase());
   if (S.dashboard === "clean-list") {
@@ -597,6 +667,10 @@ async function switchAction(item, expected) {
 
 function climatePlan(item, action) {
   const a = item?.attributes || {}, mode = stateOf(item), modes = modesOf(item), features = Number(a.supported_features) || 0;
+  if (action.startsWith("mode:")) {
+    const wanted = action.slice(5);
+    return modes.includes(wanted) ? { service: "set_hvac_mode", data: { hvac_mode: wanted }, check: (x) => stateOf(x) === wanted } : null;
+  }
   if (action === "power") {
     if (["unknown", "unavailable"].includes(mode)) return null;
     if (mode === "off") {
@@ -730,6 +804,19 @@ function pressCode() {
 
 function activate(item) {
   if (!item) return;
+  if (item.kind === "voice-search") { startVoiceSearch(); return; }
+  if (item.kind === "voice-result") {
+    const target = item.target;
+    if (target.kind === "folder" || target.kind === "folder-item") {
+      S.selectedFolder = target.group; S.page = "folder"; S.index = 0;
+      if (target.kind === "folder-item") {
+        const matchIndex = folderItems(target.group).findIndex((entry) => entry.label === target.label);
+        if (matchIndex >= 0) S.index = matchIndex;
+      }
+    } else if (target.kind === "climate") { S.selectedClimate = target.item; S.page = "climate-detail"; S.index = 0; syncHeatingRefresh(); }
+    else if (target.kind === "alarm") { S.selectedAlarm = target.item; S.page = "alarm-detail"; S.index = 0; }
+    draw(); return;
+  }
   if (item.kind === "page") { S.page = item.page; S.index = 0; draw(); return; }
   if (item.kind === "setup") { S.message = `Set ${item.folder.toLowerCase()} device in Lens → Apps → Home Control`; draw(); return; }
   if (item.kind === "entity") { S.message = `${nameOf(item.item)} is shown as read only`; draw(); return; }
@@ -808,8 +895,8 @@ iolocal.on("action", async (key) => {
   return await testConnection();
 });
 iolocal.on("resume", () => { draw(); syncPolling(); if (!S.busy) void refresh(true); });
-iolocal.on("pause", () => { clearInterval(refreshTimer); clearTimeout(S.confirmTimer); S.confirmTimer = undefined; S.code = ""; S.codeAction = null; });
-iolocal.on("stop", () => { clearInterval(refreshTimer); clearTimeout(heatingTimer); clearTimeout(S.confirmTimer); S.code = ""; S.codeAction = null; });
+iolocal.on("pause", () => { clearInterval(refreshTimer); clearTimeout(S.confirmTimer); S.confirmTimer = undefined; S.code = ""; S.codeAction = null; if (listening) { listening = false; try { iolocal.listen?.stop?.(); } catch {} } });
+iolocal.on("stop", () => { clearInterval(refreshTimer); clearTimeout(heatingTimer); clearTimeout(S.confirmTimer); S.code = ""; S.codeAction = null; if (listening) { listening = false; try { iolocal.listen?.stop?.(); } catch {} } });
 
 draw();
 syncPolling();

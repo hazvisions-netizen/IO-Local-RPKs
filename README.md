@@ -9,7 +9,7 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 - [RPK app development guide](docs/rpk-app-development.md) explains the package format, Lens setup forms, permissions, network access, security, testing and installation.
 - [Apps](Apps.md) lists the currently published apps with emulator screenshots.
 - [Home Control app](apps/home-control/README.md) is the current real app case study for Home Assistant.
-- [Home Control RPK 0.5.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.5.0.rpk) is the credential-free package for Lens.
+- [Home Control RPK 0.6.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.6.0.rpk) is the credential-free package for Lens.
 
 ## Apps
 
@@ -17,9 +17,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Home Control
 
-**Version:** 0.5.0 · Adds Room first, At a glance and Clean list alongside Folders, Tiles and Quick, plus a configurable home name.
+**Version:** 0.6.0 - Adds press-started speech navigation while keeping all six dashboard layouts and the configurable home name.
 
-**Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Choose entities from an app-filled Lens list and organise switches into folders.
+**Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Choose entities from an app-filled Lens list, organise switches into folders, and use speech text to navigate to a named room or control.
 
 ![Home Control dashboard preview](screenshots/apps/home-control-dashboard.png)
 
@@ -29,9 +29,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Version:** 0.5.0 · App-filled quick-airport picker, typed lookup and Crown switching, with Aviationstack or an optional user-run API Anything adapter.
+**Version:** 0.6.0 - Adds press-started voice airport search and a one-time nearest-airport lookup.
 
-**Aim:** Choose a common airport from Lens's app-filled quick picker or type an airport by name, city or IATA code, then browse its departures on the glasses.
+**Aim:** Choose or find an airport and browse its departures on the glasses, using Aviationstack or an optional user-run API Anything adapter.
 
 ![Flight Departures board preview](screenshots/apps/flight-departures-board.png)
 
@@ -39,11 +39,11 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Trains
 
-**Version:** 1.4.0 · Top-right Back button reopens origin selection, with visible menus and saved searches.
+**Version:** 1.5.0 · Top-right Back button reopens origin selection, with visible menus and saved searches.
 
-**Aim:** Search a UK station's live arrivals or direct departures to a destination, browse times, status and available platform information, and save favourite searches on the phone.
+**Aim:** Search a UK station's live arrivals or direct departures to a destination by typed or explicitly started speech query, browse times, status and available platform information, and save favourite searches on the phone.
 
-![Trains synthetic direct departures preview](screenshots/apps/trains-route-board.png)
+![Trains synthetic Crown menu preview](screenshots/apps/trains-route-board.png)
 
 [Trains setup and usage](apps/trains/README.md) · [App catalogue](Apps.md)
 
@@ -90,7 +90,7 @@ The same changelog says these permissions had not been tried on real glasses bef
 - Access raw microphone audio, contacts, photos or arbitrary files through the hosted-app API.
 - Use the full native RayNeo RApp API or draw a full-colour interface with unrestricted images.
 
-Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.5.0 offers Home Assistant entities during phone setup and keeps its runtime polling to selected items. Dynamic setup, address permissions and Tailscale behavior still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
+Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.6.0 offers Home Assistant entities during phone setup, keeps runtime polling to selected items, and requests only speech-text permission for explicit voice navigation. Voice selects a screen and never executes a device action. Dynamic setup, address permissions, Tailscale behavior and speech permissions still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
 
 ### Use your own home server as a data adapter
 

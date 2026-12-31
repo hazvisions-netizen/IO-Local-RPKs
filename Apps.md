@@ -4,36 +4,36 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Home Control
 
-**Version:** 0.5.0
+**Version:** 0.6.0
 
-**Aim:** View and control selected Home Assistant switches, heating and alarm functions. Organise switches into folders and choose from six glasses dashboard layouts.
+**Aim:** View and control selected Home Assistant switches, heating and alarm functions. Organise switches into folders, choose from six glasses dashboard layouts, and use voice to navigate to a named room or control.
 
 ![Home Control dashboard emulator preview](screenshots/apps/home-control-dashboard.png)
 
 - [Setup and usage](apps/home-control/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Home%20Control/home-control-0.5.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Home%20Control/home-control-0.6.0.rpk)
 
 ## Flight Departures
 
-**Version:** 0.5.0
+**Version:** 0.6.0
 
-**Aim:** Find an airport and browse its departure board on the glasses, using Aviationstack or an optional user-run API Anything adapter.
+**Aim:** Choose an airport, search by voice or request a one-time nearest-airport lookup, then browse its departures using Aviationstack or an optional user-run API Anything adapter.
 
 ![Flight Departures board emulator preview](screenshots/apps/flight-departures-board.png)
 
 - [Setup and usage](apps/flight-departures/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.5.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.6.0.rpk)
 
 ## Trains
 
-**Version:** 1.4.0
+**Version:** 1.5.0
 
-**Aim:** Search UK arrivals and destination-filtered departures, browse train times and available platforms, and save favourite searches.
+**Aim:** Search UK arrivals and destination-filtered departures by typed or explicitly started speech query, browse train times and available platforms, and save favourite searches.
 
-![Trains synthetic departures board emulator preview](screenshots/apps/trains-route-board.png)
+![Trains synthetic Crown menu emulator preview](screenshots/apps/trains-route-board.png)
 
 - [Setup and usage](apps/trains/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Trains/trains-1.4.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Trains/trains-1.5.0.rpk)
 
 ## Flappy IO
 

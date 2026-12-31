@@ -1,15 +1,51 @@
 "use strict";
 
 const AIRPORTS = [
-  { code: "LHR", name: "Heathrow" }, { code: "LGW", name: "Gatwick" },
-  { code: "MCO", name: "Orlando" }, { code: "MIA", name: "Miami" },
-  { code: "FLL", name: "Fort Lauderdale" }, { code: "TPA", name: "Tampa" },
-  { code: "JFK", name: "New York JFK" }, { code: "LGA", name: "New York LaGuardia" },
-  { code: "EWR", name: "Newark" },
+  { code: "LHR", name: "Heathrow", lat: 51.4700, lon: -0.4543 }, { code: "LGW", name: "Gatwick", lat: 51.1537, lon: -0.1821 },
+  { code: "MCO", name: "Orlando", lat: 28.4312, lon: -81.3081 }, { code: "MIA", name: "Miami", lat: 25.7959, lon: -80.2870 },
+  { code: "FLL", name: "Fort Lauderdale", lat: 26.0742, lon: -80.1506 }, { code: "TPA", name: "Tampa", lat: 27.9755, lon: -82.5332 },
+  { code: "JFK", name: "New York JFK", lat: 40.6413, lon: -73.7781 }, { code: "LGA", name: "New York LaGuardia", lat: 40.7769, lon: -73.8740 },
+  { code: "EWR", name: "Newark", lat: 40.6895, lon: -74.1745 },
 ];
 const AIRPORT_PICK_ITEMS = AIRPORTS.map(({ code, name }) => ({ value: code, label: name, detail: code }));
-const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack" };
+const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack", speedKmh: null };
+const MENU_ITEMS = ["Choose airport", "Voice search", "Find nearest airport", "Back"];
 let refreshTimer;
+
+function distanceKm(a, b) {
+  const rad = (degrees) => degrees * Math.PI / 180;
+  const dLat = rad(b.lat - a.latitude), dLon = rad(b.lon - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+async function voiceSearch() {
+  if (typeof iolocal.listen?.start !== "function") { S.message = "Speech search unavailable"; draw(); return; }
+  S.message = "Listening for an airport - nearby speech becomes text"; draw();
+  try {
+    const result = await iolocal.listen.start();
+    const query = String(typeof result === "string" ? result : result?.text || "").trim();
+    if (!query) { S.message = "No airport recognised - try again"; return; }
+    S.overrideAirport = query; S.resolvedQuery = ""; S.flights = []; S.page = "board";
+    await refresh();
+  } catch { S.message = "Speech unavailable or permission denied"; }
+  finally { try { if (typeof iolocal.listen?.stop === "function") await iolocal.listen.stop(); } catch {} draw(); }
+}
+
+async function findNearestAirport() {
+  if (typeof iolocal.location?.get !== "function") { S.message = "Location unavailable"; draw(); return; }
+  S.message = "Getting one location fix"; draw();
+  try {
+    const fix = await iolocal.location.get();
+    if (!Number.isFinite(fix?.latitude) || !Number.isFinite(fix?.longitude)) throw new Error("Location unavailable");
+    const nearest = AIRPORTS.map((airport) => ({ airport, km: distanceKm(fix, airport) })).sort((a, b) => a.km - b.km)[0];
+    S.overrideAirport = nearest.airport.code; S.airport = nearest.airport.code; S.airportName = nearest.airport.name;
+    S.resolvedQuery = nearest.airport.code; S.speedKmh = Number.isFinite(fix.speed) && fix.speed >= 0 ? Math.round(fix.speed * 3.6) : null;
+    S.message = `${nearest.airport.name} is nearest (${Math.round(nearest.km)} km)`;
+    await refresh();
+  } catch { S.message = "Location unavailable or permission denied"; }
+  finally { draw(); }
+}
 
 function selectedAirport() {
   const picked = iolocal.settings.get("airportPicker");
@@ -224,6 +260,16 @@ async function refresh() {
 function draw() {
   iolocal.draw((c) => {
     if (S.page === "airport-menu") {
+      c.text("AIRPORT OPTIONS", 18, 20, { size: 22, tone: "peak" });
+      if (S.menuIndex < MENU_ITEMS.length) {
+        MENU_ITEMS.forEach((item, index) => {
+          const y = 58 + index * 34, selected = index === S.menuIndex;
+          if (selected) c.brackets(14, y - 13, 512, 29, { tone: "trace" });
+          c.text(item, 26, y, { size: 18, tone: selected ? "text" : "quiet" });
+        });
+        c.text("Press to choose - location is one-time", 270, 207, { size: 14, align: "center", tone: "quiet" });
+        return;
+      }
       c.text("CHOOSE AIRPORT", 18, 20, { size: 22, tone: "peak" });
       const first = Math.max(0, Math.min(S.menuIndex - 2, AIRPORTS.length - 4));
       AIRPORTS.slice(first, first + 4).forEach((airport, index) => {
@@ -248,6 +294,7 @@ function draw() {
       c.text("Turn to choose - press to open board", 270, 207, { size: 14, align: "center", tone: "quiet" });
       return;
     }
+    if (S.speedKmh !== null) c.text(`${S.speedKmh} km/h`, 522, 35, { size: 13, align: "right", tone: "quiet" });
     c.text("FLIGHT", 22, 43, { size: 14, tone: "quiet" });
     c.text("DESTINATION", 146, 43, { size: 14, tone: "quiet" });
     c.text("TIME", 396, 43, { size: 14, tone: "quiet" });
@@ -282,7 +329,7 @@ function schedule() {
 
 iolocal.on("turn", (steps) => {
   if (S.page === "airport-menu") {
-    S.menuIndex = (S.menuIndex + Number(steps || 0) + AIRPORTS.length) % AIRPORTS.length;
+    S.menuIndex = (S.menuIndex + Number(steps || 0) + MENU_ITEMS.length + AIRPORTS.length) % (MENU_ITEMS.length + AIRPORTS.length);
     draw();
     return;
   }
@@ -305,7 +352,12 @@ iolocal.on("offer", (key) => {
 });
 iolocal.on("press", () => {
   if (S.page === "airport-menu") {
-    const airport = AIRPORTS[S.menuIndex];
+    if (S.menuIndex === 0) { S.page = "airport-menu"; S.menuIndex = MENU_ITEMS.length; draw(); return; }
+    if (S.menuIndex === 1) { S.page = "board"; voiceSearch(); return; }
+    if (S.menuIndex === 2) { S.page = "board"; findNearestAirport(); return; }
+    if (S.menuIndex === 3) { S.page = "board"; draw(); return; }
+    const airport = AIRPORTS[S.menuIndex - MENU_ITEMS.length];
+    if (!airport) { S.page = "board"; draw(); return; }
     S.overrideAirport = airport.code;
     S.airport = airport.code;
     S.airportName = airport.name;
@@ -327,7 +379,7 @@ iolocal.on("press", () => {
     refresh();
     return;
   }
-  S.menuIndex = Math.max(0, AIRPORTS.findIndex((airport) => airport.code === S.airport));
+  S.menuIndex = 0;
   S.page = "airport-menu";
   draw();
 });

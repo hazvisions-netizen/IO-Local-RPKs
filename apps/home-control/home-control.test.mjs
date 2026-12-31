@@ -22,7 +22,7 @@ function unzip(data) {
   return entries;
 }
 
-function harness(dashboard = "folders") {
+function harness(dashboard = "folders", listen = { start() {}, stop() {} }) {
   const handlers = {}, frames = [], requests = [], offers = [], statuses = [];
   let fetchFailure = null, apiRootStatus = 200;
   const states = [
@@ -47,6 +47,7 @@ function harness(dashboard = "folders") {
       status: (section, value) => statuses.push({ section, value: copy(value) }),
     },
     on(name, work) { handlers[name] = work; },
+    listen,
     draw(work) {
       const text = [];
       const c = { text: (value) => text.push(String(value)), line() {}, rect() {}, circle() {}, brackets() {} };
@@ -96,7 +97,7 @@ async function waitFor(condition) {
 
 test("folder dashboard opens folders and keeps more than two folders navigable", async () => {
   const app = harness("folders");
-  await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
   assert.ok(app.frames.some((frame) => frame.includes("Garage")), JSON.stringify(app.frames));
   assert.ok(app.frames.at(-1).includes("HOME CONTROL · Sample Home"), JSON.stringify(app.frames.at(-1)));
   assert.ok(app.frames.at(-1).includes("FOLDERS"));
@@ -105,9 +106,47 @@ test("folder dashboard opens folders and keeps more than two folders navigable",
   assert.ok(app.frames.at(-1).includes("Back to dashboard"));
 });
 
+test("voice search starts on explicit press, presents navigation matches, and sends no command", async () => {
+  let starts = 0, stops = 0;
+  const app = harness("folders", { start() { starts++; }, stop() { stops++; } });
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
+  assert.equal(starts, 0);
+  app.handlers.turn(5);
+  assert.ok(app.frames.at(-1).includes("Voice search"));
+  app.handlers.press();
+  assert.equal(starts, 1);
+  app.handlers.listen({ text: "Kitchen", final: false });
+  assert.equal(app.frames.at(-1).includes("Choose a match to open"), false);
+  app.handlers.listen({ text: "Kitchen", final: true });
+  assert.equal(stops, 1);
+  assert.ok(app.frames.at(-1).includes("Choose a match to open"));
+  assert.equal(app.requests.filter((request) => request.method === "POST").length, 0);
+  app.handlers.press();
+  assert.ok(app.frames.at(-1).includes("Back to dashboard"));
+  assert.equal(app.requests.filter((request) => request.method === "POST").length, 0);
+});
+
+test("voice search reports denied, problem and unavailable access", async () => {
+  const denied = harness("folders", { start() { throw new Error("denied"); }, stop() {} });
+  await waitFor(() => denied.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
+  denied.handlers.turn(5); denied.handlers.press();
+  assert.ok(denied.frames.at(-1).includes("Speech unavailable or permission denied"));
+
+  const problem = harness("folders", { start() {}, stop() {} });
+  await waitFor(() => problem.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
+  problem.handlers.turn(5); problem.handlers.press();
+  problem.handlers.listen({ problem: "permission denied" });
+  assert.ok(problem.frames.at(-1).includes("Speech unavailable or permission denied"));
+
+  const unavailable = harness("folders", {});
+  await waitFor(() => unavailable.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
+  unavailable.handlers.turn(5); unavailable.handlers.press();
+  assert.ok(unavailable.frames.at(-1).some((text) => text.includes("Speech search unavailable")));
+});
+
 test("quick dashboard requires confirmation before sending All off", async () => {
   const app = harness("quick");
-  await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
   app.handlers.turn(5);
   assert.ok(app.frames.at(-1).includes("All off"));
   app.handlers.press();
@@ -121,7 +160,7 @@ test("quick dashboard requires confirmation before sending All off", async () =>
 
 test("tiles dashboard renders two columns and scrolls beyond the first pair", async () => {
   const app = harness("tiles");
-  await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
   assert.ok(app.frames.at(-1).includes("Garage"));
   assert.ok(app.frames.at(-1).includes("TILES"));
   app.handlers.turn(2);
@@ -131,7 +170,7 @@ test("tiles dashboard renders two columns and scrolls beyond the first pair", as
 test("new dashboard concepts render the custom home name and selectable controls", async () => {
   for (const [mode, marker] of [["room-first", "ROOM FIRST"], ["at-a-glance", "AT A GLANCE"], ["clean-list", "CLEAN-LIST"]]) {
     const app = harness(mode);
-    await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+    await waitFor(() => app.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
     if (mode === "room-first") app.handlers.turn(3);
     const frame = app.frames.at(-1);
     assert.ok(frame.some((text) => text.includes("Sample Home")), JSON.stringify(frame));
@@ -142,8 +181,8 @@ test("new dashboard concepts render the custom home name and selectable controls
 
 test("nested settings and device menus provide working back navigation", async () => {
   const app = harness();
-  await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
-  app.handlers.turn(6);
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.startsWith("Updated via home"))));
+  app.handlers.turn(7);
   app.handlers.press();
   app.handlers.turn(5);
   assert.ok(app.frames.at(-1).includes("Back to Home"));
@@ -204,7 +243,8 @@ test("RPK contains the secret setting and no credential values", () => {
   const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
   const source = entries.get("main.js").toString("utf8");
   assert.equal(manifest.package, "local.haz.home-control");
-  assert.equal(manifest.version, "0.5.0");
+  assert.equal(manifest.version, "0.6.0");
+  assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
   assert.ok(manifest.settings.some((field) => field.key === "homeName" && field.kind === "text"));
   assert.deepEqual(manifest.settings.find((field) => field.key === "dashboard").options.map(({ value }) => value), ["folders", "tiles", "quick", "room-first", "at-a-glance", "clean-list"]);
   assert.equal(manifest.settings.find((field) => field.key === "token")?.kind, "secret");

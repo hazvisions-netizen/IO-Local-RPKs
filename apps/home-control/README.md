@@ -1,6 +1,6 @@
 # Home Control
 
-Hosted Home Assistant controls for io-local glasses through Lens. Release `0.5.0` keeps Folders, Tiles and Quick, and adds Room first, At a glance and Clean list. The home header can show a name you choose after “Home Control”.
+Hosted Home Assistant controls for io-local glasses through Lens. Release `0.6.0` keeps Folders, Tiles, Quick, Room first, At a glance and Clean list, and adds opt-in voice navigation. The home header can show a name you choose after "Home Control".
 
 ## Set it up in Lens
 
@@ -34,7 +34,13 @@ All six layouts use Crown scrolling across the complete item list, including whe
 
 ## Voice search status
 
-Home Control `0.5.0` does not request microphone or speech access, so voice search is not part of this release. The user's newer Lens changelog reports speech-text access behind its own switch, off by default; the upstream build table still says **Next build** even though its API guide now documents `iolocal.listen`. A future Home Control release can add voice search after checking the installed Lens API: start listening only from an explicit user press, explain that nearby speech is transcribed as text, handle permission denial, and stop promptly. The emulator does not simulate this permission.
+Home Control `0.6.0` requests only `iolocal.listen`. On the glasses, scroll to **Voice search** and press to start one transcription. Say a folder/device name, “heating”, or “alarm”; choose a result to open its screen. Speech never toggles a device, changes heating, arms/disarms the alarm, or confirms any action. Cancel and all device actions retain their existing confirmation flow.
+
+Lens may transcribe nearby speech while listening. The feature is opt-in in Lens and starts only after the explicit press; the app stops listening after a final transcript, a problem, app pause, or app stop. If permission is denied or unavailable, Home Control shows an error and normal Crown navigation remains available. Speech text is not intentionally saved.
+
+Location and compass heading do not help locate already selected Home Assistant entities. Head movement could add another navigation input, but Crown scrolling already works and nods can occur while walking; it would add interaction ambiguity without making controls safer. Home Control therefore does not request location, heading or motion. Head movement never confirms alarm, bulk, or device actions.
+
+The user reports installed Lens build `392923`. The supplied changelog identifies Lens `1.0 (202612302023)` and says it brings io-local firmware `261231.0412`; these identifiers are distinct. The upstream hosted-app guide and `where-am-i` example document speech, but the guide's build table still labels the APIs **Next build**. This discrepancy is unresolved; no permission behavior is claimed as verified on Lens or glasses. The emulator does not simulate this permission.
 
 ## Build and synthetic checks
 
@@ -43,7 +49,7 @@ From the repository root with Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.5.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.0.rpk"
 ```
 
 The tests use synthetic Home Assistant responses. They do not prove real Home Assistant connectivity, Lens dynamic setup callbacks, Tailscale routing, or physical glasses behavior.

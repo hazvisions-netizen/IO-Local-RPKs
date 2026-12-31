@@ -1,9 +1,9 @@
 {
   "package": "local.haz.flight-departures",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "name": "Flight Departures",
   "iolocalIcon": "navigation",
-  "permissions": [],
+  "permissions": ["iolocal.location", "iolocal.listen"],
   "networkHosts": ["api.aviationstack.com"],
   "settings": [
     {

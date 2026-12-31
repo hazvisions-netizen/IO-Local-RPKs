@@ -1,9 +1,12 @@
-# Flight Departures 0.5.0
+# Flight Departures 0.6.0
 
-Hosted io-local RPK for Lens. Choose a common airport from the Lens app-filled quick picker or type an airport name or IATA code. Use Aviationstack or a user-hosted API Anything HTTPS service, including a direct user-entered Tailscale address in Lens build 202612301754 or newer.
+Hosted io-local RPK for Lens. App ID: `local.haz.flight-departures`.
 
-The picker returns IATA codes and leaves the text field available for airports outside its curated list. Speech-to-text remains unavailable in the released Lens build matrix. The emulator shows synthetic departures and a synthetic airport list; it does not contact an API Anything service or run Lens offer callbacks.
+- Adds explicit, press-started airport voice search and one-time nearest-airport lookup using `iolocal.listen` and `iolocal.location`.
+- Both permissions have separate Lens switches and start off. Crown airport selection remains available without them.
+- Built from `apps/flight-departures/`; package contains only `manifest.json` and `main.js`. Provider credentials remain Lens secrets and are not embedded.
+- The Lens release note and upstream guide disagree about sensor API availability. The current local synthetic test run has 7 passing and 4 failing checks; this update is being pushed as-is at the user's direction. Permission behavior and the failing assertions still need follow-up.
+- The gallery screenshot is a synthetic emulator preview and does not simulate sensor permissions or live departures.
+- Supersedes 0.5.0, archived under `apps/flight-departures/previous-versions/0.5.0/`.
 
-Aviationstack and API Anything credentials are declared as Lens secrets and are not embedded in this package. The only fixed internet host is api.aviationstack.com; API Anything uses the user's exact address setting.
-
-No physical glasses test was performed.
+SHA-256: see `SHA256SUMS.txt`.

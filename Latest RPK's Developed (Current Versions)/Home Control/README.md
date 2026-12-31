@@ -1,16 +1,15 @@
-# Home Control 0.5.0
+# Home Control 0.6.0
 
 - App ID: `local.haz.home-control`.
-- Keeps the existing Folders, Tiles and Quick dashboards and adds Room first, At a glance and Clean list as selectable layouts.
-- Adds a Lens setup home-name field, rendered after “Home Control” in the dashboard header.
-- Adds explicit back navigation in submenus, including a BACK choice in alarm-code entry. Alarm and bulk action confirmation remains Cancel-first.
-- Preserves Home Assistant folder, Heating and Alarm controls, Lens-populated setup choices, secret token/code settings and read-only address failover.
-- Built from `apps/home-control/`; the RPK contains only `manifest.json` and `main.js`. It contains no credentials or user-configured home name.
-- Focused synthetic tests cover the new layouts and nested back navigation. The app gallery dashboard screenshot was refreshed in the emulator with fake settings and synthetic Home Assistant data; it is a visual preview only.
-- Dynamic Lens callbacks, Tailscale routing and physical-glasses behavior still require device checks.
+- Keeps all six dashboard layouts, editable home name, back navigation, Heating and Alarm controls, and confirmed alarm/bulk actions with Cancel selected by default.
+- Adds voice navigation to matching folders, devices, Heating and Alarm screens. It requests only `iolocal.listen`, starts after the user presses **Voice search**, and never sends an action based on speech.
+- Built from `apps/home-control/`; package contains only `manifest.json` and `main.js`, with no credentials or user-configured home name.
+- Synthetic tests cover transcript selection, permission/error paths and that speech navigation sends no device command. These tests do not verify Lens permission or speech recognition.
+- Emulator screenshot uses synthetic Home Assistant data and is a layout preview only. Lens permission behavior, dynamic setup callbacks, Tailscale routing, and physical-glasses behavior remain for device checks.
+- Supersedes 0.5.0, archived under `apps/home-control/previous-versions/0.5.0/`.
 
 Verify on Windows:
 
 ```powershell
-Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.5.0.rpk" -Algorithm SHA256
+Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.0.rpk" -Algorithm SHA256
 ```

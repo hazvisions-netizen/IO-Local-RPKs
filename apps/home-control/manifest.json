@@ -1,15 +1,15 @@
 {
   "package": "local.haz.home-control",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "name": "Home Control",
   "subtitle": "Choose the Home Assistant devices shown on your glasses",
   "iolocalIcon": "apps",
-  "permissions": [],
+  "permissions": ["iolocal.listen"],
   "networkHosts": [],
   "sections": [
     { "key": "server", "title": "Home Assistant", "icon": "home", "fields": ["homeAddress", "awayAddress", "testConnection"] },
     { "key": "access", "title": "Secure access", "icon": "lock", "fields": ["token", "alarmCode"] },
-    { "key": "devices", "title": "Choose devices", "icon": "folder", "fields": ["entities", "switchFolders", "heatingEntity", "alarmEntity"] },
+    { "key": "devices", "title": "Choose devices", "icon": "folder", "fields": ["entities", "switchFolders", "heatingEntity", "airconEntities", "alarmEntity"] },
     { "key": "layout", "title": "Glasses dashboard", "icon": "glasses", "fields": ["homeName", "dashboard", "every"] }
   ],
   "settings": [
@@ -49,21 +49,30 @@
     },
     {
       "key": "switchFolders",
-      "label": "Switches and folders",
+      "label": "Controls and folders",
       "kind": "groups",
       "from": "app",
       "list": "entities",
-      "group": "Switches",
-      "help": "Add, rename or remove folders, then assign selected switches to them."
+      "help": "Add, rename or remove folders, then assign selected switches, lights, fans or other supported controls."
     },
     {
       "key": "heatingEntity",
-      "label": "Heating device",
+      "label": "Main heating thermostat",
       "kind": "choice",
       "from": "app",
       "list": "entities",
       "group": "Climate",
       "help": "Optional. Choose one selected climate device for the dedicated Heating dashboard item."
+    },
+    {
+      "key": "airconEntities",
+      "label": "Air conditioning units",
+      "kind": "pick",
+      "from": "app",
+      "inline": true,
+      "group": "Climate",
+      "max": 2,
+      "help": "Choose up to two selected climate entities for the Heating and AC controls. Each unit has its own mode, power and temperature controls."
     },
     {
       "key": "alarmEntity",
@@ -85,7 +94,7 @@
       "label": "Home name",
       "kind": "text",
       "default": "Home",
-      "help": "Shown after Home Control in the glasses header, for example Haz Home."
+      "help": "Shown after Home Control in the glasses header, for example My Home."
     },
     {
       "key": "dashboard",
@@ -95,11 +104,11 @@
         { "value": "folders", "label": "Folders" },
         { "value": "tiles", "label": "Tiles" },
         { "value": "quick", "label": "Quick" },
-        { "value": "room-first", "label": "Room first" },
+        { "value": "clean-folder-view", "label": "Clean Folder View" },
         { "value": "at-a-glance", "label": "At a glance" },
         { "value": "clean-list", "label": "Clean list" }
       ],
-      "default": "folders"
+      "default": "clean-folder-view"
     },
     {
       "key": "every",

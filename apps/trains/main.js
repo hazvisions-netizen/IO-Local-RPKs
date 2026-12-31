@@ -20,8 +20,50 @@ const STATIONS = [
 ];
 const S = { rows: [], mode: "board", station: null, destination: null, cursor: 0, message: "Starting trains", loading: false, updated: "", matches: [], matchRole: "origin", overrides: {}, menu: [], previewOnly: false, activeQuery: "", lastBackTurn: 0 };
 const BACK_TURN_WINDOW_MS = 650;
-const MENU_ITEMS = ["Refresh", "Change origin", "Save current search", "Favourites", "Back"];
+const MENU_ITEMS = ["Refresh", "Voice search", "Change origin", "Save current search", "Favourites", "Back"];
 let refreshTimer;
+
+let listening = false, listenUnavailable = false;
+function stopListening() {
+  try {
+    const result = iolocal.listen?.stop?.();
+    if (result && typeof result.catch === "function") result.catch(() => {});
+  } catch {}
+}
+function voiceSearch() {
+  if (listenUnavailable || typeof iolocal.listen?.start !== "function" || typeof iolocal.on !== "function") {
+    S.message = "Speech search unavailable in this Lens session"; S.mode = "board"; draw(); return;
+  }
+  if (listening) return;
+  listening = true;
+  S.message = "Listening: say a station or route"; S.mode = "board"; draw();
+  try {
+    const result = iolocal.listen.start();
+    if (result && typeof result.catch === "function") result.catch(() => {
+      listening = false; S.message = "Speech unavailable or permission denied"; draw();
+    });
+  } catch {
+    listening = false; S.message = "Speech unavailable or permission denied"; draw();
+  }
+}
+
+try { iolocal.on("listen", (event) => {
+  if (!listening) return;
+  if (event?.problem) {
+    listening = false; S.message = "Speech unavailable or permission denied";
+    stopListening();
+    draw(); return;
+  }
+  const query = String(event?.text || "").trim();
+  if (!query) return;
+  S.message = event?.final ? "Search recognised" : "Hearing search…";
+  draw();
+  if (!event?.final) return;
+  listening = false;
+  stopListening();
+  S.activeQuery = query.slice(0, 100); S.overrides = {}; S.cursor = 0;
+  void getBoard();
+}); } catch { listenUnavailable = true; }
 
 function settings() {
   const typedQuery = String(iolocal.settings.get("search") || "").trim();
@@ -213,7 +255,7 @@ function draw() {
       const first = Math.max(0, Math.min(S.cursor - 2, S.rows.length - 4));
       S.rows.slice(first, first + 4).forEach((row, index) => { const n = first + index, y = 102 + index * 24; if (n === S.cursor) c.brackets(12, y - 11, 512, 22, { tone: "trace" }); c.text(row.time, 22, y, { size: 16, tone: "peak" }); c.text(row.place.slice(0, 29), 76, y, { size: 15 }); c.text(row.status.slice(0, 20), 360, y, { size: 13 }); c.text(row.platform, 518, y, { size: 14, align: "right" }); });
     }
-    c.text(S.cursor === -1 ? "Back selected - press Crown to choose another origin" : "Powered by National Rail Enquiries  |  Crown up to Back / press for menu", 270, 207, { size: 12, align: "center", tone: "quiet" });
+    c.text(listening ? "Listening for search - press Crown to stop" : S.cursor === -1 ? "Back selected - press Crown to choose another origin" : "Powered by National Rail Enquiries  |  Crown up to Back / press for menu", 270, 207, { size: 12, align: "center", tone: "quiet" });
   });
 }
 
@@ -223,8 +265,8 @@ iolocal.on("turn", (event) => {
     const now = Date.now();
     if (now - S.lastBackTurn <= BACK_TURN_WINDOW_MS) {
       S.lastBackTurn = 0;
-      if (S.mode === "favourites") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 3; }
-      else if (S.mode === "origin") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 1; }
+      if (S.mode === "favourites") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 4; }
+      else if (S.mode === "origin") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 2; }
       else { S.mode = "board"; S.cursor = 0; }
       draw(); return;
     }
@@ -242,6 +284,9 @@ iolocal.on("turn", (event) => {
   draw();
 });
 iolocal.on("press", async () => {
+  if (listening) {
+    listening = false; stopListening(); S.message = "Voice search cancelled"; draw(); return;
+  }
   if (S.station && S.cursor === -1 && (S.mode === "station" || S.mode === "route")) { openOriginPicker(); return; }
   if (S.mode === "origin") {
     const origin = S.matches[S.cursor];
@@ -256,6 +301,7 @@ iolocal.on("press", async () => {
   if (S.mode === "menu") {
     const action = S.menu[S.cursor];
     if (action === "Refresh") { S.mode = "board"; S.cursor = 0; getBoard(); return; }
+    if (action === "Voice search") { await voiceSearch(); return; }
     if (action === "Save current search") { await saveFavourite(); S.mode = "board"; draw(); return; }
     if (action === "Change origin") { openOriginPicker(); return; }
     if (action === "Favourites") { S.menu = [...await getFavourites(), "Back"]; S.cursor = 0; S.mode = "favourites"; draw(); return; }
@@ -263,7 +309,7 @@ iolocal.on("press", async () => {
   }
   if (S.mode === "favourites") {
     const selected = S.menu[S.cursor];
-    if (selected === "Back") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 3; draw(); return; }
+    if (selected === "Back") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 4; draw(); return; }
     if (selected) { S.activeQuery = selected; S.overrides = {}; S.cursor = 0; S.mode = "board"; getBoard(); return; }
     S.menu = ["Back"]; S.cursor = 0; draw(); return;
   }
@@ -273,5 +319,5 @@ iolocal.on("settings", () => { S.activeQuery = ""; S.overrides = {}; getBoard();
 iolocal.on("offer", (key) => key === "stations" ? offerStations() : Promise.reject(new Error("Unknown Trains setup list")));
 iolocal.on("action", (key) => key === "testConnection" ? testConnection() : Promise.reject(new Error("Unknown Trains setup action")));
 iolocal.on("resume", getBoard);
-iolocal.on("stop", () => { if (refreshTimer) clearInterval(refreshTimer); });
+iolocal.on("stop", () => { if (refreshTimer) clearInterval(refreshTimer); if (listening) { listening = false; stopListening(); } });
 if (typeof iolocal !== "undefined") { getBoard(); const cfg = settings(); if (!cfg.error) refreshTimer = setInterval(getBoard, cfg.seconds * 1000); }

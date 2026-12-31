@@ -1,6 +1,6 @@
 # Flight Departures
 
-Hosted RPK for Lens and io-local glasses. It reads departures for one selected airport and displays a scrollable list with flight number, destination, scheduled time and status. Gate and terminal appear when the provider includes them. Turn the Crown to scroll flights; press it to open the airport menu, then turn and press to switch airport.
+Hosted RPK for Lens and io-local glasses. Version `0.6.0` adds press-started speech search and a one-time location lookup for the nearest airport. It reads departures for one selected airport and displays a scrollable list with flight number, destination, scheduled time and status. Gate and terminal appear when the provider includes them. Turn the Crown to scroll flights; press it to open the airport menu.
 
 ## Data sources
 
@@ -46,7 +46,13 @@ AeroDataBox was also evaluated. Although its board endpoint and low-cost marketp
 5. Choose a refresh interval from 60 to 600 seconds. Each refresh uses one API request. Turn the Crown to scroll departures; press it to open the airport switcher. Switching airports loads that airport immediately.
 6. Approve only the provider address you configured in Lens network settings. `api.aviationstack.com` is the app's only fixed internet host; the home service uses a user-entered `address` setting. On build `202612301754`, that address may be your own direct Tailscale IP or `.ts.net` name; Lens requires the phone's Tailscale VPN and explicit approval for that exact destination.
 
-The Aviationstack key is sent as its documented `access_key` query parameter over HTTPS. API Anything's bearer token is sent in an `Authorization` header to the configured HTTPS home-service address. This release does not ask for microphone speech-text or location. The newer Lens changelog reports these as opt-in app permissions, while the upstream build matrix remains stale; no such capability is implemented or claimed here. Phone keyboard Dictation can fill the text setup field when the standard iPhone keyboard is available; this is not in-app speech capture or automatic location detection. The quick-airport picker is app-populated during Lens setup; it is a curated list, not a live airport search.
+The Aviationstack key is sent as its documented `access_key` query parameter over HTTPS. API Anything's bearer token is sent in an `Authorization` header to the configured HTTPS home-service address. The quick-airport picker is app-populated during Lens setup; it is a curated list, not a live airport search.
+
+## Voice and location (0.6.0)
+
+The glasses airport menu now has **Voice search** and **Find nearest airport**. Each starts only after the wearer selects the option and presses the Crown. Voice search sends the recognized text through the configured airport lookup. Location requests one fix to choose the nearest airport; it does not start a continuous location watcher. When Lens provides speed, the board displays it in km/h. Speech and location never confirm other actions.
+
+This release declares `iolocal.listen` and `iolocal.location`. Enable their separate switches on the app page in Lens if you want these features; both are off by default. If a permission is denied or unavailable, the app displays an error and airport selection by Crown or setup remains available. Nearby speech may be transcribed to text while listening. The app does not intentionally save the transcript or location. The user reports Lens build `392923`; the supplied changelog identifies Lens `1.0 (202612302023)` and io-local firmware `261231.0412`. The upstream API guide documents these calls but its build table still says **Next build**. Permission behavior has not been verified on Lens or physical glasses; the emulator does not simulate it.
 
 The installed app contains no sample or hardcoded live flights. If the provider returns no rows or omits gate/terminal values, the board says so or leaves those fields out. The local emulator has a separate, clearly labelled synthetic fixture so the screen layout can be inspected without a real API key or network request. Its quick-airport list is a static preview fixture; Lens loads the options by calling the app's `offer` handler.
 
@@ -57,7 +63,7 @@ From the repository root:
 ```powershell
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.5.0.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.6.0.rpk"
 ```
 
 The emulator uses synthetic departures for both sources. Its separate, session-only live option remains limited to Aviationstack; API Anything never contacts a configured home service in the emulator. It shows a synthetic quick-airport list but does not run the real `offer` callback. See [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate provider credentials, site terms, feed coverage, Lens network approval, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.
