@@ -1,6 +1,6 @@
 # Flight Departures
 
-Hosted RPK for Lens and io-local glasses. Version `0.7.0` adds Airportia as a third optional departure source and finishes opt-in speech search and one-time nearest-airport selection. It reads departures for one selected airport and displays a scrollable list with flight number, destination, scheduled time and status. Gate and terminal appear when the provider includes them. Turn the Crown to scroll flights; press it to open the airport menu.
+Hosted RPK for Lens and io-local glasses. Version `0.7.1` reuses Airportia's MCP session between refreshes, cutting steady-state board refreshes from two HTTP calls to one while retaining session-expiry recovery. It also provides opt-in speech search and one-time nearest-airport selection. The board shows a scrollable list with flight number, destination, scheduled time and status. Gate and terminal appear when the provider includes them. Turn the Crown to scroll flights; press it to open the airport menu.
 
 ## Data sources
 
@@ -36,7 +36,7 @@ API Anything is an adapter around the website's own request, not an official Hea
 
 ### Airportia source limits
 
-Airportia is an optional near-now board for users who do not want to configure a credentialed provider. The app makes the MCP `initialize` request and calls `airport_board` with the selected airport and `direction: "departures"`; it sends no credential. It maps returned flight number, destination, local scheduled time, status, terminal and gate when present. Airportia describes up to 20 flights around now and approximate 10-minute source refreshes, so this is not a full future timetable and rapid refreshes do not make the upstream data newer. Use normal personal refreshes only; do not automate bulk requests. Flight data may be incomplete or wrong, so confirm travel details with the airline or airport. [Airportia connector details and terms](https://www.airportia.com/about/ai/).
+Airportia is an optional near-now board for users who do not want to configure a credentialed provider. The app initializes MCP once, sends `notifications/initialized`, then calls `airport_board` with the selected airport and `direction: "departures"`; it sends no credential. It reuses the returned session ID for later calls and performs one fresh handshake if the server returns HTTP 404 for an expired session. It maps returned flight number, destination, local scheduled time, status, terminal and gate when present. Airportia describes up to 20 flights around now and approximate 10-minute source refreshes, so this is not a full future timetable and rapid refreshes do not make the upstream data newer. Use normal personal refreshes only; do not automate bulk requests. Flight data may be incomplete or wrong, so confirm travel details with the airline or airport. [Airportia connector details and terms](https://www.airportia.com/about/ai/).
 
 AeroDataBox was also evaluated. Although its board endpoint and low-cost marketplace tiers are attractive, its current provider notice says using its API to build competing products requires written permission. A departures-board app is too close to that stated restriction to recommend it.
 
@@ -46,12 +46,12 @@ AeroDataBox was also evaluated. Although its board endpoint and low-cost marketp
 2. Open **Glasses → Apps → Flight Departures → Set up**. The app uses Lens setup cards, available from Lens build `202612301754`.
 3. Choose one of the app-filled **Quick airport** entries or type an IATA code, airport name, or city. Clear the text field to use the picker; a typed value takes precedence. The picker includes Heathrow, Gatwick, Orlando, Miami, Fort Lauderdale, Tampa, JFK, LaGuardia and Newark. Typed names can still be resolved by Aviationstack; API Anything accepts these built-in names or IATA codes. Use the Crown airport menu to switch after the app starts.
 4. For Aviationstack, paste the key in **Aviationstack API key**. For API Anything, enter the HTTPS service address and bearer token, plus its site and operation IDs. Lens stores both provider credentials as app secrets; they are never placed in source or the RPK. Airportia needs no credential.
-5. Choose a refresh interval from 60 to 600 seconds. Each refresh uses one provider request, except the Airportia MCP handshake and tool call. Airportia's own data refreshes about every 10 minutes. Turn the Crown to scroll departures; press it to open the airport switcher. Switching airports loads that airport immediately. If an airport action overlaps a request already in flight, the app follows it with a refresh for the latest selection.
+5. Choose a refresh interval from 60 to 600 seconds. Each Aviationstack or API Anything refresh uses one request. Airportia's first refresh establishes its MCP session; later refreshes use one tool call until the session expires. Airportia's own data refreshes about every 10 minutes. Turn the Crown to scroll departures; press it to open the airport switcher. Switching airports loads that airport immediately. If an airport action overlaps a request already in flight, the app follows it with a refresh for the latest selection.
 6. Approve only the provider address you configured in Lens network settings. `api.aviationstack.com` and `www.airportia.com` are the app's fixed internet hosts; the home service uses a user-entered `address` setting. On build `202612301754`, that address may be your own direct Tailscale IP or `.ts.net` name; Lens requires the phone's Tailscale VPN and explicit approval for that exact destination.
 
 The Aviationstack key is sent as its documented `access_key` query parameter over HTTPS. API Anything's bearer token is sent in an `Authorization` header to the configured HTTPS home-service address. The quick-airport picker is app-populated during Lens setup; it is a curated list, not a live airport search.
 
-## Voice and location (0.7.0)
+## Voice and location (0.7.1)
 
 The glasses airport menu now has **Voice search** and **Find nearest airport**. Each starts only after the wearer selects the option and presses the Crown. Voice search sends the recognized text through the configured airport lookup. Location requests one fix to choose the nearest airport; it does not start a continuous location watcher. When Lens provides speed, the board displays it in km/h. Speech and location never confirm other actions.
 
@@ -66,7 +66,7 @@ From the repository root:
 ```powershell
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.7.0.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.7.1.rpk"
 ```
 
 The emulator uses synthetic departures for all three sources and does not contact Airportia, Aviationstack or a configured API Anything home service unless its separately documented Aviationstack live option is enabled. It shows a synthetic quick-airport list but does not run the real `offer` callback. See [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate provider credentials, Airportia availability or rate limits, feed coverage, Lens network approval, sensor permissions, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.

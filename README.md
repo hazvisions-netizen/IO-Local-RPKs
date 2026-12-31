@@ -9,7 +9,7 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 - [RPK app development guide](docs/rpk-app-development.md) explains the package format, Lens setup forms, permissions, network access, security, testing and installation.
 - [Apps](Apps.md) lists the currently published apps with emulator screenshots.
 - [Home Control app](apps/home-control/README.md) is the current real app case study for Home Assistant.
-- [Home Control RPK 0.6.3](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.6.3.rpk) is the credential-free package for Lens.
+- [Home Control RPK 0.6.4](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.6.4.rpk) is the credential-free package for Lens.
 
 ## Apps
 
@@ -17,11 +17,13 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Home Control
 
-**Version:** 0.6.3 - Adds Folder Wheel, with a larger centred choice and Crown scrolling that wraps around the list.
+**Version:** 0.6.4 - Removes the Folder Wheel guide line so it cannot cross folder labels; keeps the animated centred choice and inward arrows.
 
 **Aim:** View and control selected Home Assistant devices, a boiler thermostat, up to two air conditioners and alarm functions from the glasses. Organise supported controls into folders, see selected folder contents beside the folder list and the selected thermostat's current temperature in every header, and use explicitly started speech text to navigate.
 
 ![Home Control dashboard preview](screenshots/apps/home-control-dashboard.png)
+
+![Home Control Folder Wheel emulator preview](screenshots/apps/home-control-folder-wheel.png)
 
 ![Home Control heating screen preview](screenshots/apps/home-control-heating.png)
 
@@ -29,7 +31,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Version:** 0.7.0 - Adds Airportia's optional near-now departures and completes press-started voice search and one-time nearest-airport lookup.
+**Version:** 0.7.1 - Reuses the Airportia MCP session so routine refreshes make one tool call instead of repeating the handshake.
 
 **Aim:** Choose or find an airport and browse its departures on the glasses, using Aviationstack, Airportia's near-now board, or an optional user-run API Anything adapter.
 
@@ -39,7 +41,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Trains
 
-**Version:** 1.6.0 - Optional Transitous open timetable source alongside National Rail Darwin; retains typed and press-started speech searches.
+**Version:** 1.6.1 - Reuses the UK time formatter when mapping Transitous service rows.
 
 **Aim:** Search UK arrivals or direct departures using live National Rail Darwin or no-token Transitous open timetable data; type or explicitly start a speech query, browse times and available platform information, and save favourite searches on the phone.
 

@@ -7,6 +7,7 @@ const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
 
 function harness(search = "trains from Stratford to London Liverpool Street", listen = { start: () => {}, stop: () => {} }, denyListenRegistration = false, provider = "darwin", darwinToken = "fake-token") {
   const handlers = new Map(), requests = [], storage = new Map(), drawings = [];
+  let timeFormatterCreations = 0;
   const response = { previewOnly: true, trainServices: [
     { std: "08:12", etd: "On time", destination: [{ locationName: "London Liverpool Street" }], platform: "3" },
     { std: "08:27", etd: "08:31", destination: [{ locationName: "London Liverpool Street" }], platform: "2" },
@@ -35,9 +36,9 @@ function harness(search = "trains from Stratford to London Liverpool Street", li
     storage: { get: async (key) => storage.get(key) ?? null, set: async (key, value) => storage.set(key, value) },
     listen,
   };
-  const context = vm.createContext({ iolocal: api, URL, URLSearchParams, btoa: (value) => Buffer.from(value, "binary").toString("base64"), Date, setInterval: () => 1, clearInterval() {} });
+  const context = vm.createContext({ iolocal: api, URL, URLSearchParams, btoa: (value) => Buffer.from(value, "binary").toString("base64"), Date, Intl: { DateTimeFormat: function (...args) { timeFormatterCreations++; return new Intl.DateTimeFormat(...args); } }, setInterval: () => 1, clearInterval() {} });
   vm.runInContext(`${source}\nglobalThis.__app = { state: S, parseQuery, stationMatches, serviceRows, settings, transitousStops, transitousRows, transitousTime, getBoard };`, context);
-  return { ...context.__app, requests, storage, drawings, handlers };
+  return { ...context.__app, requests, storage, drawings, handlers, get timeFormatterCreations() { return timeFormatterCreations; } };
 }
 
 test("parses station and route searches and flags Stratford ambiguity", () => {
@@ -50,12 +51,12 @@ test("parses station and route searches and flags Stratford ambiguity", () => {
 test("manifest requests only speech text for user-started voice search", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
-  assert.equal(manifest.version, "1.6.0");
+  assert.equal(manifest.version, "1.6.1");
 });
 
 test("manifest keeps Darwin as default and declares Transitous without requiring a token", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
-  assert.equal(manifest.version, "1.6.0");
+  assert.equal(manifest.version, "1.6.1");
   assert.deepEqual(manifest.networkHosts, ["realtime.nationalrail.co.uk", "api.transitous.org"]);
   assert.equal(manifest.permissions.includes("iolocal.listen"), true);
   assert.equal(manifest.settings.find((setting) => setting.key === "provider").default, "darwin");
@@ -74,6 +75,7 @@ test("Transitous timestamps render in UK local time across daylight saving", () 
   const h = harness("LST");
   assert.equal(h.transitousTime("2026-07-01T08:14:00Z"), "09:14");
   assert.equal(h.transitousTime("2026-12-31T08:14:00Z"), "08:14");
+  assert.equal(h.timeFormatterCreations, 1);
 });
 
 test("Transitous uses current geocode and v6 stop-times endpoints, filters a route, and labels realtime per row", async () => {
@@ -86,7 +88,7 @@ test("Transitous uses current geocode and v6 stop-times endpoints, filters a rou
   assert.equal(boardUrl.searchParams.get("n"), "20");
   assert.equal(boardUrl.searchParams.get("arriveBy"), "false");
   assert.equal(boardUrl.searchParams.get("realtimeMode"), "REALTIME_ANNOTATION_ONLY");
-  assert.equal(h.requests[0].options.headers["User-Agent"], "Trains/1.6.0 (+https://github.com/hazvisions-netizen/IO-Local-RPKs)");
+  assert.equal(h.requests[0].options.headers["User-Agent"], "Trains/1.6.1 (+https://github.com/hazvisions-netizen/IO-Local-RPKs)");
   assert.equal(h.state.rows.length, 2);
   assert.equal(h.state.rows[0].time, "08:14");
   assert.equal(h.state.rows[0].status, "LIVE 08:14");

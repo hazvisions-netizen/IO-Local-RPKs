@@ -1,4 +1,4 @@
-# Trains 1.6.0
+# Trains 1.6.1
 
 Trains is an io-local hosted RPK for Lens. It shows UK train arrivals and destination-filtered departures on the 540 x 220 glasses display. Choose National Rail Darwin for its live board feed or Transitous for open timetable data without an API token. It is not a native RayNeo RApp.
 
@@ -29,7 +29,7 @@ Darwin is National Rail's GB-wide live train information source and provides arr
 
 Transitous uses the public MOTIS API at `https://api.transitous.org/api`, with `/v1/geocode` for stop-name search and `/v6/stoptimes` for the board. Its API is free, has no separate app token, and is explicitly best effort. Transitous' published policy permits use by open-source, non-commercial apps that publish the whole app under an OSI-approved licence, use a descriptive `User-Agent` with app name, version and contact URL, and visibly link to [Transitous sources](https://transitous.org/sources/). The app includes that attribution link here and uses the public project page in its request `User-Agent`. Transitous also uses OpenStreetMap data; see the [OpenStreetMap attribution guidance](https://www.openstreetmap.org/copyright). On the glasses, the footer identifies Transitous and open timetable data. Transitous logs request URLs, station queries, IP address and request time for up to two days under its [privacy policy](https://transitous.org/privacy/). Avoid entering sensitive text in searches.
 
-Trains `1.6.0` declares only `iolocal.listen` and starts it only after the user presses the explicit **Voice search** menu item. Lens may transcribe nearby speech while listening; use it in a suitable setting. Speech is not automatically saved; a user can intentionally save the active search as a favourite. The user-reported installed Lens build is `392923`; the supplied changelog identifies the Lens release as `1.0 (202612302023)` and says it brings io-local firmware `261231.0412`. These are separate identifiers. The upstream hosted-app guide and `where-am-i` example document the speech event flow and permission behavior, while its build table still says **Next build**. This mismatch is unresolved, and voice permission behavior has not been verified on Lens or physical glasses. iPhone keyboard Dictation remains an alternative.
+Trains `1.6.1` declares only `iolocal.listen` and starts it only after the user presses the explicit **Voice search** menu item. Lens may transcribe nearby speech while listening; use it in a suitable setting. Speech is not automatically saved; a user can intentionally save the active search as a favourite. The user-reported installed Lens build is `392923`; the supplied changelog identifies the Lens release as `1.0 (202612302023)` and says it brings io-local firmware `261231.0412`. These are separate identifiers. The upstream hosted-app guide and `where-am-i` example document the speech event flow and permission behavior, while its build table still says **Next build**. This mismatch is unresolved, and voice permission behavior has not been verified on Lens or physical glasses. iPhone keyboard Dictation remains an alternative.
 
 Location, compass heading, and head movement do not improve a station/route board, so Trains does not request those permissions. Continuous location or motion would add privacy and battery costs without helping the search. Head movement is not used to select or confirm anything.
 
@@ -40,5 +40,5 @@ Emulator responses are synthetic. Live access, provider terms and attribution, r
 ```powershell
 node --check apps/trains/main.js
 node --test apps/trains/trains.test.mjs
-node tools/pack-rpk.mjs apps/trains "Latest RPK's Developed (Current Versions)/Trains/trains-1.6.0.rpk"
+node tools/pack-rpk.mjs apps/trains "Latest RPK's Developed (Current Versions)/Trains/trains-1.6.1.rpk"
 ```

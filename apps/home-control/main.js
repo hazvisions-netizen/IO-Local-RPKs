@@ -7,6 +7,36 @@ const S = { page: "home", index: 0, switches: [], climates: [], alarms: [], read
 let heatingTimer;
 let refreshTimer;
 let listening = false;
+let wheelShift = 0;
+let wheelDirection = 0;
+let wheelTimers = [];
+
+function stopFolderWheelAnimation() {
+  for (const timer of wheelTimers) clearTimeout(timer);
+  wheelTimers = [];
+  wheelShift = 0;
+  wheelDirection = 0;
+}
+
+function animateFolderWheel(direction) {
+  stopFolderWheelAnimation();
+  wheelDirection = direction;
+  draw();
+  [0.25, 0.5, 0.75, 1].forEach((progress, frame) => {
+    const timer = setTimeout(() => {
+      if (wheelDirection !== direction) return;
+      wheelShift = -direction * progress;
+      draw();
+      if (frame === 3) {
+        wheelShift = 0;
+        wheelDirection = 0;
+        wheelTimers = [];
+        draw();
+      }
+    }, (frame + 1) * 40);
+    wheelTimers.push(timer);
+  });
+}
 
 const nameOf = (item) => String(item?.attributes?.friendly_name || item?.entity_id || "Unknown").slice(0, 48);
 const shortId = (id) => String(id || "").slice(0, 64);
@@ -530,19 +560,19 @@ function drawCleanFolderView(c, list) {
 function drawFolderWheel(c, list) {
   drawNamedHeader(c, "FOLDER WHEEL");
   const cx = 62, cy = 108, radius = 66;
-  const points = [-52, -26, 0, 26, 52].map((degrees) => {
-    const angle = degrees * Math.PI / 180;
-    return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
-  });
-  for (let at = 0; at < points.length - 1; at++) c.line(...points[at], ...points[at + 1], { tone: "trace", width: 1 });
+  const selected = list[S.index];
   for (let offset = -2; offset <= 2; offset++) {
-    const index = (S.index + offset + list.length) % list.length;
-    const item = list[index], [x, y] = points[offset + 2], distance = Math.abs(offset), selected = offset === 0;
-    if (selected) c.brackets(83, 87, 144, 34, { width: 2, tone: "peak" });
-    c.text(String(item.label || "").slice(0, 16), x, y, { size: selected ? 21 : distance === 1 ? 15 : 12, align: "center", tone: selected ? "text" : "quiet" });
+    const index = (S.index + offset - wheelDirection + list.length * 2) % list.length;
+    const item = list[index], slot = offset + wheelShift, angle = slot * 26 * Math.PI / 180;
+    const distance = Math.abs(slot), x = cx + radius * Math.cos(angle), y = cy + radius * Math.sin(angle);
+    const size = Math.max(12, Math.round(21 - distance * 6));
+    c.text(String(item.label || "").slice(0, 16), x, y, { size, align: "center", tone: distance < 0.5 ? "text" : "quiet" });
   }
+  const focusText = String(selected?.label || "").slice(0, 16), focusWidth = Math.min(150, focusText.length * 10.5);
+  c.text("→", Math.max(20, cx + radius - focusWidth / 2 - 12), cy, { size: 14, tone: "peak" });
+  c.text("←", Math.min(224, cx + radius + focusWidth / 2 + 12), cy, { size: 14, tone: "peak" });
   c.line(246, 50, 246, 180, { tone: "trace" });
-  const selected = list[S.index], kind = selected?.kind, rightX = 266;
+  const kind = selected?.kind, rightX = 266;
   c.text(kind === "folder-open" ? selected.label.toUpperCase() : String(selected?.folder || "HOME OPTIONS"), rightX, 58, { size: 15, tone: "peak" });
   if (kind === "folder-open") {
     c.text(`${selected.group.devices.length} device${selected.group.devices.length === 1 ? "" : "s"} · ${selected.group.active} on`, rightX, 78, { size: 13, tone: "text" });
@@ -808,7 +838,7 @@ async function climateAction(item, action, expected) {
 }
 
 function alarmNeedsCode(item, action) {
-  return Boolean(attr(item, "code_format") || attr(item, "code_arm_required")) && action !== "alarm_trigger";
+  return Boolean(attr(item, "code_format") || attr(item, "code_arm_required")) && action !== "alarm_trigger" && action !== "alarm_disarm";
 }
 
 async function alarmAction(item, action, code) {
@@ -951,6 +981,7 @@ iolocal.on("turn", (steps) => {
   const gap = S.lastAt ? Math.max(0, now - S.lastAt) : 0;
   S.lastAt = now;
   S.lastEvent = `turn ${steps > 0 ? "+" : ""}${steps}${gap ? ` · ${gap} ms` : ""}`;
+  const wheelPage = S.page === "home" && S.dashboard === "folder-wheel";
   if (S.page === "alarm-code") S.codeChoice = (S.codeChoice + Math.trunc(steps) % 13 + 13) % 13;
   else {
     const list = items(), direction = Math.sign(Math.trunc(steps));
@@ -965,12 +996,14 @@ iolocal.on("turn", (steps) => {
       S.index = next;
     }
   }
-  draw();
+  if (wheelPage && Math.abs(Math.trunc(steps)) === 1) animateFolderWheel(Math.sign(Math.trunc(steps)));
+  else draw();
 });
 
 iolocal.on("press", () => {
   S.lastEvent = "press";
   if (S.busy) return;
+  if (wheelDirection) stopFolderWheelAnimation();
   if (S.page === "alarm-code") { pressCode(); return; }
   const selected = items()[S.index];
   if (S.page === "confirm") {
@@ -981,7 +1014,7 @@ iolocal.on("press", () => {
   activate(selected);
 });
 
-iolocal.on("settings", () => { S.activeRoute = ""; S.index = 0; S.message = "Settings changed · refreshing"; syncPolling(); void refresh(true); });
+iolocal.on("settings", () => { stopFolderWheelAnimation(); S.activeRoute = ""; S.index = 0; S.message = "Settings changed · refreshing"; syncPolling(); void refresh(true); });
 iolocal.on("offer", async (key) => {
   if (key === "entities") return await offerEntities();
   if (key === "airconEntities") return await offerAirconEntities();
@@ -992,8 +1025,8 @@ iolocal.on("action", async (key) => {
   return await testConnection();
 });
 iolocal.on("resume", () => { draw(); syncPolling(); if (!S.busy) void refresh(true); });
-iolocal.on("pause", () => { clearInterval(refreshTimer); clearTimeout(S.confirmTimer); S.confirmTimer = undefined; S.code = ""; S.codeAction = null; if (listening) { listening = false; try { iolocal.listen?.stop?.(); } catch {} } });
-iolocal.on("stop", () => { clearInterval(refreshTimer); clearTimeout(heatingTimer); clearTimeout(S.confirmTimer); S.code = ""; S.codeAction = null; if (listening) { listening = false; try { iolocal.listen?.stop?.(); } catch {} } });
+iolocal.on("pause", () => { stopFolderWheelAnimation(); clearInterval(refreshTimer); clearTimeout(S.confirmTimer); S.confirmTimer = undefined; S.code = ""; S.codeAction = null; if (listening) { listening = false; try { iolocal.listen?.stop?.(); } catch {} } });
+iolocal.on("stop", () => { stopFolderWheelAnimation(); clearInterval(refreshTimer); clearTimeout(heatingTimer); clearTimeout(S.confirmTimer); S.code = ""; S.codeAction = null; if (listening) { listening = false; try { iolocal.listen?.stop?.(); } catch {} } });
 
 draw();
 syncPolling();

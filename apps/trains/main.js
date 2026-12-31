@@ -114,7 +114,7 @@ function offerStations() {
 }
 
 const TRANSITOUS_BASE = "https://api.transitous.org/api";
-const TRANSITOUS_USER_AGENT = "Trains/1.6.0 (+https://github.com/hazvisions-netizen/IO-Local-RPKs)";
+const TRANSITOUS_USER_AGENT = "Trains/1.6.1 (+https://github.com/hazvisions-netizen/IO-Local-RPKs)";
 function transitousHeaders() { return { Accept: "application/json", "User-Agent": TRANSITOUS_USER_AGENT }; }
 function transitousGeocodeUrl(query) {
   const q = new URLSearchParams({ text: query, type: "STOP", mode: "HIGH_SPEED_RAIL,LONG_DISTANCE,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN", numResults: "8", language: "en" });
@@ -236,11 +236,16 @@ function arrivalsUrl(station) {
 }
 function clean(value, limit = 30) { return String(value || "").replace(/[\r\n\t]/g, " ").trim().slice(0, limit); }
 function time(value) { const m = String(value || "").match(/(?:T| )(\d{2}:\d{2})/); return m ? m[1] : /^\d{2}:\d{2}/.test(String(value || "")) ? String(value).slice(0, 5) : "--:--"; }
+let transitousTimeFormatter, transitousTimeFormatterUnavailable = false;
 function transitousTime(value) {
   if (/^\d{2}:\d{2}/.test(String(value || ""))) return time(value);
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return "--:--";
-  try { return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date); }
+  if (!transitousTimeFormatter && !transitousTimeFormatterUnavailable) {
+    try { transitousTimeFormatter = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); }
+    catch { transitousTimeFormatterUnavailable = true; }
+  }
+  try { return transitousTimeFormatter ? transitousTimeFormatter.format(date) : time(value); }
   catch { return time(value); }
 }
 function serviceRows(board, arrivals = false) {

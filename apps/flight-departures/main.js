@@ -12,6 +12,9 @@ const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matc
 const MENU_ITEMS = ["Choose airport", "Voice search", "Find nearest airport", "Back"];
 let refreshTimer;
 let finishListening;
+let airportiaSession = "";
+let airportiaInitialized = false;
+let airportiaRequestId = 1;
 
 iolocal.on("listen", (event) => {
   if (!finishListening) return;
@@ -205,14 +208,31 @@ function mcpPayload(raw) {
   try { return JSON.parse(content); } catch { return { text: content }; }
 }
 
-async function airportiaBoard(airport) {
+async function airportiaBoard(airport, allowSessionRestart = true) {
   const endpoint = "https://www.airportia.com/mcp";
   const headers = { Accept: "application/json, text/event-stream", "Content-Type": "application/json", "MCP-Protocol-Version": "2025-03-26" };
-  const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.7.0" } } }) });
-  if (!init.ok) throw new Error(`Airportia connection failed (${init.status})`);
-  const session = init.headers?.get?.("mcp-session-id");
-  const callHeaders = { ...headers, ...(session ? { "Mcp-Session-Id": session } : {}) };
-  const response = await iolocal.fetch(endpoint, { method: "POST", headers: callHeaders, body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "airport_board", arguments: { airport, direction: "departures" } } }) });
+  if (!airportiaInitialized) {
+    const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.7.1" } } }) });
+    if (!init.ok) throw new Error(`Airportia connection failed (${init.status})`);
+    mcpPayload(await init.text());
+    const session = init.headers?.get?.("mcp-session-id") || "";
+    const initialized = await iolocal.fetch(endpoint, {
+      method: "POST",
+      headers: { ...headers, ...(session ? { "Mcp-Session-Id": session } : {}) },
+      body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }),
+    });
+    if (!initialized.ok) throw new Error(`Airportia setup failed (${initialized.status})`);
+    airportiaSession = session;
+    airportiaInitialized = true;
+    airportiaRequestId = 1;
+  }
+  const callHeaders = { ...headers, ...(airportiaSession ? { "Mcp-Session-Id": airportiaSession } : {}) };
+  const response = await iolocal.fetch(endpoint, { method: "POST", headers: callHeaders, body: JSON.stringify({ jsonrpc: "2.0", id: ++airportiaRequestId, method: "tools/call", params: { name: "airport_board", arguments: { airport, direction: "departures" } } }) });
+  if (response.status === 404 && airportiaSession && allowSessionRestart) {
+    airportiaSession = "";
+    airportiaInitialized = false;
+    return airportiaBoard(airport, false);
+  }
   if (!response.ok) throw new Error(`Airportia board failed (${response.status})`);
   return mcpPayload(await response.text());
 }
