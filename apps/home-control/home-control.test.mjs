@@ -161,7 +161,9 @@ test("Clean Folder View is the default and scrolls through Heating, Alarm, folde
   assert.equal(app.frames.at(-1).includes("FOLDER"), false);
   assert.ok(app.frames.at(-1).some((text) => text.includes("Garage")));
   assert.ok(app.frames.at(-1).some((text) => text.includes("1 device")));
+  assert.equal(app.frames.at(-1).filter((text) => text === "→").length, 1);
   app.handlers.turn(3);
+  assert.equal(app.frames.at(-1).filter((text) => text === "→").length, 1);
   assert.ok(app.frames.at(-1).some((text) => text.includes("Heating + AC")));
   assert.ok(app.frames.at(-1).some((text) => text.includes("Hall heating")));
   app.handlers.turn(1);
@@ -306,7 +308,7 @@ test("RPK contains the secret setting and no credential values", () => {
   const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
   const source = entries.get("main.js").toString("utf8");
   assert.equal(manifest.package, "local.haz.home-control");
-  assert.equal(manifest.version, "0.6.1");
+  assert.equal(manifest.version, "0.6.2");
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
   assert.ok(manifest.settings.some((field) => field.key === "homeName" && field.kind === "text"));
   assert.deepEqual(manifest.settings.find((field) => field.key === "dashboard").options.map(({ value }) => value), ["folders", "tiles", "quick", "clean-folder-view", "at-a-glance", "clean-list"]);

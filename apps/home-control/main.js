@@ -487,6 +487,7 @@ function drawCleanFolderView(c, list) {
     const y = 58 + row * 31, selected = at === S.index;
     if (selected) c.brackets(18, y - 14, 202, 28, { width: 2, tone: "peak" });
     c.text(String(item.label || "").slice(0, 18), 31, y, { size: 17, tone: "text" });
+    if (selected) c.text("→", 185, y, { size: 21, tone: "peak" });
   }
   c.line(231, 39, 231, 181, { tone: "trace" });
   const selected = list[S.index];

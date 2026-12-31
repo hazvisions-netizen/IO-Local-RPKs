@@ -1,6 +1,6 @@
 {
   "package": "local.haz.home-control",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "name": "Home Control",
   "subtitle": "Choose the Home Assistant devices shown on your glasses",
   "iolocalIcon": "apps",

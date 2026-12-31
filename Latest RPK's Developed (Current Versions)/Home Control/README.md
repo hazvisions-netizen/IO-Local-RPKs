@@ -1,4 +1,4 @@
-# Home Control 0.6.1
+# Home Control 0.6.2
 
 - App ID: `local.haz.home-control`.
 - Keeps all six dashboard layouts, makes the scrollable split Clean Folder View the default (folders/options left, selected folder contents or control details right), shows the folder name on folder screens and the main thermostat temperature in every header, and preserves confirmed alarm/bulk actions with Cancel selected by default.
@@ -9,10 +9,11 @@
 - Synthetic tests cover transcript selection, permission/error paths and that speech navigation sends no device command. These tests do not verify Lens permission or speech recognition.
 - Emulator screenshot uses synthetic Home Assistant data and is a layout preview only. Lens permission behavior, dynamic setup callbacks, Tailscale routing, and physical-glasses behavior remain for device checks.
 - The folder preview now removes the redundant dashboard subtitle, gives the selected folder more space for device names, shows per-device on/off/unavailable state contrast, and adds Crown action guidance inside folders. The footer reports connection state and last update time.
-- Supersedes 0.6.0, archived under `apps/home-control/previous-versions/0.6.0/`.
+- Adds a right-pointing arrow beside the selected folder or option in the split dashboard.
+- Supersedes 0.6.1, archived under `apps/home-control/previous-versions/0.6.1/`.
 
 Verify on Windows:
 
 ```powershell
-Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.1.rpk" -Algorithm SHA256
+Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.2.rpk" -Algorithm SHA256
 ```
