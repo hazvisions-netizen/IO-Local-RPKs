@@ -127,7 +127,8 @@ async function offerAirconEntities() {
     setupReady();
     const states = await ha("/api/states");
     if (!Array.isArray(states)) throw new Error("Home Assistant returned an unexpected entity list");
-    const offered = states.map(entityOffer).filter((item) => item?.value.startsWith("climate.")).slice(0, entityOfferLimit);
+    const mainHeating = String(iolocal.settings.get("heatingEntity") || "").trim().toLowerCase();
+    const offered = states.map(entityOffer).filter((item) => item?.value.startsWith("climate.") && item.value !== mainHeating).slice(0, entityOfferLimit);
     if (typeof iolocal.settings.offer !== "function") throw new Error("This Lens build does not support app-filled device lists");
     iolocal.settings.offer("airconEntities", offered);
     const message = offered.length ? `${offered.length} climate devices found` : "No climate devices found";
@@ -230,7 +231,7 @@ async function refresh(quiet = false) {
   S.dashboard = savedDashboard === "room-first" ? "clean-folder-view" : savedDashboard;
   S.homeName = String(iolocal.settings.get("homeName") || "Home").trim().slice(0, 24) || "Home";
   if (config.error) {
-    S.switches = []; S.climates = []; S.alarms = []; S.readOnly = [];
+    S.switches = []; S.climates = []; S.mainClimate = null; S.alarms = []; S.readOnly = [];
     S.message = config.error; draw(); return;
   }
   S.busy = true;
@@ -276,11 +277,10 @@ function climateActions(item) {
   const items = [];
   for (const hvacMode of modes) {
     const normalized = String(hvacMode).toLowerCase();
-    if (/^[a-z_]{2,16}$/.test(normalized)) items.push({ kind: "climate", action: `mode:${normalized}`, label: `Set ${normalized.replaceAll("_", " ")}` });
+    if (normalized !== "off" && /^[a-z_]{2,16}$/.test(normalized)) items.push({ kind: "climate", action: `mode:${normalized}`, label: `Set ${normalized.replaceAll("_", " ")}` });
   }
   if (a.preset_mode === "eco" && Array.isArray(a.preset_modes) && a.preset_modes.includes("none")) items.push({ kind: "climate", action: "resume", label: "Resume heating" });
-  items.push({ kind: "climate", action: "up", label: "Increase target by 1°" }, { kind: "climate", action: "down", label: "Decrease target by 1°" });
-  if (mode !== "off") items.push({ kind: "climate", action: "power", label: "Turn climate off" });
+  if (mode !== "off") items.push({ kind: "climate", action: "up", label: "Increase target by 1°" }, { kind: "climate", action: "down", label: "Decrease target by 1°" }, { kind: "climate", action: "power", label: "Turn climate off" });
   items.push({ kind: "refresh", label: "Refresh reading" }, { kind: "back", label: "Back to dashboard" });
   return items;
 }
@@ -340,7 +340,7 @@ function dashboardItems() {
   const folders = deviceFolders().map((folder) => ({
     kind: "folder-open", group: folder,
     label: folder.name,
-    status: `${folder.devices.length} devices · ${folder.active} on`,
+    status: `${folder.devices.length} device${folder.devices.length === 1 ? "" : "s"} · ${folder.active} on`,
     folder: "FOLDER",
   }));
   const mode = S.dashboard;
@@ -354,6 +354,7 @@ function dashboardItems() {
 
 function items() {
   if (S.page === "home") return dashboardItems();
+  if (S.page === "folder") return folderItems(S.selectedFolder);
   if (S.page === "climates") return [...S.climates.map((item) => ({ kind: "climate-open", item, label: nameOf(item), status: `${stateOf(item).toUpperCase()} / ${tempLabel(attr(item, "current_temperature"))}` })), { kind: "back", label: "Back to Home" }];
   if (S.page === "climate-detail") return climateActions(S.selectedClimate);
   if (S.page === "alarms") return [...S.alarms.map((item) => ({ kind: "alarm-open", item, label: nameOf(item), status: stateOf(item).toUpperCase() })),
@@ -465,14 +466,41 @@ function drawCleanFolderView(c, list) {
   for (let row = 0; row < 4; row++) {
     const at = start + row, item = list[at];
     if (!item) continue;
-    const y = 65 + row * 30, selected = at === S.index;
-    if (selected) c.rect(18, y - 13, 504, 26, { width: 2, tone: "peak" });
-    c.text(String(item.folder || (item.kind === "folder-open" ? "FOLDER" : "CONTROL")).slice(0, 12).toUpperCase(), 28, y + 4, { size: 12, tone: "quiet" });
-    c.text(String(item.label || "").slice(0, 24), 132, y + 4, { size: 16, tone: selected ? "text" : "quiet" });
-    c.text(String(item.status || "").slice(0, 17), 508, y + 4, { size: 12, align: "right", tone: selected ? "peak" : "quiet" });
+    const y = 70 + row * 31, selected = at === S.index;
+    if (selected) c.rect(18, y - 15, 224, 30, { width: 2, tone: "peak" });
+    c.text(String(item.folder || (item.kind === "folder-open" ? "FOLDER" : "CONTROL")).slice(0, 12).toUpperCase(), 27, y - 4, { size: 11, tone: "quiet" });
+    c.text(String(item.label || "").slice(0, 16), 27, y + 11, { size: 15, tone: selected ? "text" : "quiet" });
+  }
+  c.line(254, 58, 254, 181, { tone: "trace" });
+  const selected = list[S.index];
+  const kind = selected?.kind;
+  c.text(selected?.kind === "folder-open" ? selected.label.toUpperCase() : String(selected?.folder || "HOME OPTIONS"), 273, 68, { size: 15, tone: "peak" });
+  if (kind === "folder-open") {
+    c.text(`${selected.group.devices.length} device${selected.group.devices.length === 1 ? "" : "s"} · ${selected.group.active} on`, 273, 88, { size: 13, tone: "quiet" });
+    selected.group.devices.slice(0, 3).forEach((device, row) => {
+      const y = 111 + row * 22;
+      c.text(nameOf(device).slice(0, 18), 273, y, { size: 14, tone: "text" });
+      c.text(stateOf(device).toUpperCase().slice(0, 10), 515, y, { size: 12, align: "right", tone: stateOf(device) === "on" ? "peak" : "quiet" });
+    });
+    if (selected.group.devices.length > 3) c.text(`+${selected.group.devices.length - 3} more`, 273, 175, { size: 12, tone: "quiet" });
+  } else if (kind === "climates-open") {
+    c.text("Main heating and air con", 273, 88, { size: 13, tone: "quiet" });
+    S.climates.slice(0, 3).forEach((climate, row) => {
+      const y = 111 + row * 22;
+      c.text(nameOf(climate).slice(0, 18), 273, y, { size: 14, tone: "text" });
+      c.text(tempLabel(attr(climate, "current_temperature")), 515, y, { size: 13, align: "right", tone: "peak" });
+    });
+  } else if (kind === "alarm-open") {
+    c.text("Alarm panel", 273, 92, { size: 13, tone: "quiet" });
+    c.text(String(selected.status || "Not selected").slice(0, 20), 273, 119, { size: 16, tone: "text" });
+    c.text("Press to open alarm controls", 273, 149, { size: 12, tone: "quiet" });
+  } else {
+    c.text(String(selected?.label || "Select a room").slice(0, 24), 273, 101, { size: 16, tone: "text" });
+    c.text(String(selected?.status || "Crown to browse options").slice(0, 30), 273, 126, { size: 13, tone: "quiet" });
+    c.text("Press to open", 273, 153, { size: 12, tone: "quiet" });
   }
   c.line(20, 190, 520, 190, { tone: "trace" });
-  c.text(String(S.busy ? "Contacting Home Assistant." : S.message).slice(0, 58), 270, 205, { size: 13, align: "center", tone: "quiet" });
+  c.text(`${S.index + 1}/${list.length} · ${String(S.busy ? "Contacting Home Assistant" : S.message).slice(0, 42)}`, 270, 205, { size: 12, align: "center", tone: "quiet" });
 }
 function drawAtAGlance(c, list) {
   drawNamedHeader(c, "AT A GLANCE");
@@ -536,12 +564,12 @@ function drawHome(c, list) {
       c.text(String(item.label || "").slice(0, 21), x + 12, y + 36, { size: 17, tone: selected ? "text" : "quiet" });
       if (item.status) c.text(String(item.status).slice(0, 20), x + 12, y + 52, { size: 14, tone: selected ? "peak" : "quiet" });
     }
-    c.text("YOUR FOLDERS", 404, 46, { size: 14, align: "center", tone: "quiet" });
+    c.text("YOUR FOLDERS", 404, 60, { size: 14, align: "center", tone: "quiet" });
     const start = Math.max(2, Math.min(S.index - 1, Math.max(2, list.length - 4)));
     for (let row = 0; row < 4; row++) {
       const at = start + row, item = list[at];
       if (!item) continue;
-      const y = 63 + row * 31, selected = at === S.index;
+      const y = 75 + row * 29, selected = at === S.index;
       if (selected) c.rect(280, y - 13, 240, 27, { width: 2, tone: "peak" });
       c.text(String(item.label || "").slice(0, 16), 291, y, { size: 17, tone: selected ? "text" : "quiet" });
       if (item.status) c.text(String(item.status).slice(0, 11), 511, y, { size: 14, align: "right", tone: selected ? "peak" : "quiet" });
@@ -569,8 +597,7 @@ function draw() {
   const list = items();
   iolocal.draw((c) => {
     if (S.page !== "home") {
-      c.text(title(), 270, 22, { size: 22, align: "center", tone: "peak" });
-      c.line(30, 42, 510, 42, { tone: "trace" });
+      drawNamedHeader(c, title());
     }
     if (S.page === "alarm-code") {
       const choice = S.codeChoice;
@@ -611,19 +638,19 @@ function climateSignature(item) {
 
 function queueConfirm(label, action, page) {
   clearTimeout(S.confirmTimer);
-  S.confirm = { label, action, page };
+  S.confirm = { label, action, page, index: S.index };
   S.page = "confirm";
   S.index = 1;
   S.confirmTimer = setTimeout(() => {
     if (S.page !== "confirm") return;
-    S.page = page; S.confirm = null; S.index = 0; S.message = "Confirmation expired · no action sent"; draw();
+    S.page = page; S.index = S.confirm?.index || 0; S.confirm = null; S.message = "Confirmation expired · no action sent"; draw();
   }, 15000);
   draw();
 }
 
 function submitAction(label, action, page, forceConfirm = false) {
   if (S.confirmActions || forceConfirm) { queueConfirm(label, action, page); return; }
-  S.confirm = { label, action, page };
+  S.confirm = { label, action, page, index: S.index };
   void runConfirmed();
 }
 
@@ -752,11 +779,13 @@ async function runConfirmed() {
     S.busy = false;
     await refresh(true);
     S.page = pending.page;
-    S.index = 0;
+    S.index = pending.index || 0;
     S.message = actionMessage;
     S.logs.unshift(`${new Date().toLocaleTimeString()} · ${actionMessage}`);
     S.logs.length = Math.min(S.logs.length, 8);
   } catch (error) {
+    S.page = pending.page;
+    S.index = pending.index || 0;
     S.message = String(error?.message || "Home Assistant action failed").slice(0, 64);
     S.code = "";
     S.codeAction = null;
@@ -821,12 +850,13 @@ function activate(item) {
   if (item.kind === "setup") { S.message = `Set ${item.folder.toLowerCase()} device in Lens → Apps → Home Control`; draw(); return; }
   if (item.kind === "entity") { S.message = `${nameOf(item.item)} is shown as read only`; draw(); return; }
   if (item.kind === "folder-open") { S.selectedFolder = item.group; S.page = "folder"; S.index = 0; draw(); return; }
+  if (item.kind === "climates-open") { S.page = "climates"; S.index = 0; draw(); return; }
   if (item.kind === "all-off") {
     submitAction("turn off all supported devices", turnEverythingOff, "home");
     return;
   }
   if (item.kind === "back") {
-    S.page = S.page === "climate-detail" ? "climates" : S.page === "alarm-detail" ? "alarms" : S.page === "diagnostics" || S.page === "activity" ? "settings" : "home";
+    S.page = S.page === "diagnostics" || S.page === "activity" ? "settings" : "home";
     S.index = 0; draw(); return;
   }
   if (item.kind === "refresh") { void refresh(); return; }
@@ -836,21 +866,21 @@ function activate(item) {
   if (item.kind === "activity") { S.page = "activity"; S.index = 0; draw(); return; }
   if (item.kind === "switch") {
     const expected = switchSignature(item.item);
-    submitAction(`control ${nameOf(item.item)}`, async () => { await switchAction(item.item, expected); return `${nameOf(item.item)} confirmed`; }, "home");
+    submitAction(`control ${nameOf(item.item)}`, async () => { await switchAction(item.item, expected); return `${nameOf(item.item)} confirmed`; }, S.page);
     return;
   }
   if (item.kind === "climate-open") { S.selectedClimate = item.item; S.page = "climate-detail"; S.index = 0; S.message = `${stateOf(item.item).toUpperCase()} · room ${tempLabel(attr(item.item, "current_temperature"))}`; syncHeatingRefresh(); draw(); return; }
   if (item.kind === "alarm-open") { S.selectedAlarm = item.item; S.page = "alarm-detail"; S.index = 0; draw(); return; }
   if (item.kind === "climate") {
     const selected = S.selectedClimate, expected = climateSignature(selected);
-    submitAction(`${item.label} · ${nameOf(selected)}`, async () => { await climateAction(selected, item.action, expected); return `${nameOf(selected)} updated`; }, "climate-detail");
+    submitAction(`${item.label} · ${nameOf(selected)}`, async () => { await climateAction(selected, item.action, expected); return `${nameOf(selected)} updated`; }, S.page);
     return;
   }
   if (item.kind === "alarm") {
     const selected = S.selectedAlarm;
     const savedCode = String(iolocal.settings.get("alarmCode") || "");
     if (alarmNeedsCode(selected, item.action) && !savedCode) { openCode(selected, item.action); return; }
-    submitAction(`${item.label} · ${nameOf(selected)}`, async () => { const result = await alarmAction(selected, item.action, savedCode); return `Alarm ${stateOf(result)}`; }, "home", true);
+    submitAction(`${item.label} · ${nameOf(selected)}`, async () => { const result = await alarmAction(selected, item.action, savedCode); return `Alarm ${stateOf(result)}`; }, S.page, true);
   }
 }
 
@@ -880,15 +910,16 @@ iolocal.on("press", () => {
   if (S.page === "confirm") {
     if (S.index === 0) { void runConfirmed(); return; }
     clearTimeout(S.confirmTimer); S.confirmTimer = undefined;
-    S.page = S.confirm?.page || "home"; S.confirm = null; S.index = 0; S.message = "Action cancelled"; draw(); return;
+    S.page = S.confirm?.page || "home"; S.index = S.confirm?.index || 0; S.confirm = null; S.message = "Action cancelled"; draw(); return;
   }
   activate(selected);
 });
 
 iolocal.on("settings", () => { S.activeRoute = ""; S.index = 0; S.message = "Settings changed · refreshing"; syncPolling(); void refresh(true); });
 iolocal.on("offer", async (key) => {
-  if (key !== "entities") return "Choose Home Assistant devices";
-  return await offerEntities();
+  if (key === "entities") return await offerEntities();
+  if (key === "airconEntities") return await offerAirconEntities();
+  throw new Error("Unknown Home Control device list");
 });
 iolocal.on("action", async (key) => {
   if (key !== "testConnection") throw new Error("Unknown Home Control setup action");

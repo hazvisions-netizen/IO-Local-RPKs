@@ -1,10 +1,10 @@
 {
   "package": "local.haz.flight-departures",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "name": "Flight Departures",
   "iolocalIcon": "navigation",
   "permissions": ["iolocal.location", "iolocal.listen"],
-  "networkHosts": ["api.aviationstack.com"],
+  "networkHosts": ["api.aviationstack.com", "www.airportia.com"],
   "settings": [
     {
       "key": "source",
@@ -12,6 +12,7 @@
       "kind": "choice",
       "options": [
         { "value": "aviationstack", "label": "Aviationstack" },
+        { "value": "airportia", "label": "Airportia (near-now board)" },
         { "value": "api-anything", "label": "Home server (API Anything)" }
       ],
       "default": "aviationstack",

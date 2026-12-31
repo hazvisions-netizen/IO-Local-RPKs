@@ -6,7 +6,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 **Version:** 0.6.0
 
-**Aim:** View and control selected Home Assistant switches, heating and alarm functions. Organise switches into folders, choose from six glasses dashboard layouts, and use voice to navigate to a named room or control.
+**Aim:** View and control selected Home Assistant devices, a boiler thermostat, up to two air conditioners and an alarm. Organise supported controls into folders, use the split Clean Folder View by default to see selected room contents beside the folder list, and navigate by voice after an explicit press.
 
 ![Home Control dashboard emulator preview](screenshots/apps/home-control-dashboard.png)
 
@@ -26,7 +26,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Trains
 
-**Version:** 1.5.0
+**Version:** 1.7.0
 
 **Aim:** Search UK arrivals and destination-filtered departures by typed or explicitly started speech query, browse train times and available platforms, and save favourite searches.
 
@@ -44,4 +44,4 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![Flappy IO title screen emulator preview](screenshots/apps/flappy-io-title.png)
 
 - [Setup and controls](apps/flappy-wings/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flappy%20IO/flappy-io-1.5.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flappy%20IO/flappy-io-1.7.0.rpk)

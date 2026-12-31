@@ -23,6 +23,11 @@ function setup(overrides = {}) {
       if (new URL(url).pathname === "/v1/airports") return { ok: true, status: 200, json: async () => ({ data: [
         { airport_name: "London Heathrow Airport", city_name: "London", country_name: "United Kingdom", iata_code: "LHR" },
       ] }) };
+      if (new URL(url).pathname === "/mcp") {
+        const body = JSON.parse(init.body);
+        const payload = body.method === "initialize" ? { jsonrpc: "2.0", id: 1, result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: { name: "Airportia", version: "test" } } } : { jsonrpc: "2.0", id: 2, result: { content: [{ type: "text", text: JSON.stringify({ flights: [{ flight_number: "BA117", destination: "New York JFK", scheduled_time: "10:30", status: "Boarding", terminal: "5", gate: "B12" }] }) }] } };
+        return { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify(payload) };
+      }
       if (new URL(url).pathname.startsWith("/v1/call/")) return { ok: true, status: 200, json: async () => ({ ok: true, class: "ok", data: [
         { flightNumber: "BA117", destination: "New York JFK", scheduledTime: "2026-12-31T10:30:00", status: "Boarding", terminal: "5", gate: "B12" },
       ] }) };
@@ -34,14 +39,14 @@ function setup(overrides = {}) {
     listen: overrides.listen,
     location: overrides.location,
   };
-  const sandbox = { iolocal, URL, URLSearchParams, setInterval: () => 1, clearInterval() {}, Date, console };
+  const sandbox = { iolocal, URL, URLSearchParams, setInterval: () => 1, clearInterval() {}, setTimeout, clearTimeout, Date, console };
   vm.runInNewContext(source, sandbox);
   return { handlers, frames, requests, offered, statuses };
 }
 
 test("manifest declares Aviationstack host and stores both provider credentials as secrets", () => {
-  assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com"]);
-  assert.equal(manifest.version, "0.6.0");
+  assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com", "www.airportia.com"]);
+  assert.equal(manifest.version, "0.7.0");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.listen"]);
   assert.equal(manifest.settings.find((setting) => setting.key === "apiKey")?.kind, "secret");
   assert.equal(manifest.settings.find((setting) => setting.key === "airport")?.kind, "text");
@@ -55,9 +60,25 @@ test("manifest declares Aviationstack host and stores both provider credentials 
   assert.equal(manifest.settings.find((setting) => setting.key === "apiAnythingAddress")?.kind, "address");
 });
 
+test("Airportia uses MCP airport_board without a credential and maps near-now departures", async () => {
+  const app = setup({ source: "airportia", airport: "LHR", apiKey: "" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(app.requests.length, 2);
+  assert.equal(new URL(app.requests[0].url).hostname, "www.airportia.com");
+  assert.equal(JSON.parse(app.requests[0].init.body).method, "initialize");
+  const call = JSON.parse(app.requests[1].init.body);
+  assert.equal(call.method, "tools/call");
+  assert.equal(call.params.name, "airport_board");
+  assert.deepEqual(call.params.arguments, { airport: "Heathrow", direction: "departures" });
+  assert.equal(app.requests[1].init.headers.Authorization, undefined);
+  const rendered = app.frames.at(-1).flat().join(" ");
+  assert.match(rendered, /AIRPORTIA \/ NEAR-NOW/);
+  assert.match(rendered, /BA117/);
+});
+
 test("voice search starts only after explicit menu selection and stops after transcription", async () => {
   let starts = 0, stops = 0;
-  const app = setup({ airport: "LHR", listen: { start: async () => { starts++; return { text: "JFK" }; }, stop: async () => { stops++; } } });
+  const app = setup({ airport: "LHR", listen: { start: async () => { starts++; setTimeout(() => app.handlers.listen({ text: "JFK" }), 10); }, stop: async () => { stops++; } } });
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(starts, 0);
   app.handlers.press();
@@ -67,6 +88,17 @@ test("voice search starts only after explicit menu selection and stops after tra
   assert.equal(starts, 1);
   assert.equal(stops, 1);
   assert.equal(new URL(app.requests.at(-1).url).searchParams.get("iataCode"), "JFK");
+});
+
+test("voice search waits for the listen event and reports empty or failed transcription", async () => {
+  const noWords = setup({ airport: "LHR", listen: { start: async () => { setTimeout(() => noWords.handlers.listen({ text: "   " }), 5); }, stop: async () => {} } });
+  await new Promise((resolve) => setTimeout(resolve, 0)); noWords.handlers.press(); noWords.handlers.turn(1); noWords.handlers.press();
+  await new Promise((resolve) => setTimeout(resolve, 15));
+  assert.match(noWords.frames.at(-1).flat().join(" "), /No speech heard/);
+  const denied = setup({ airport: "LHR", listen: { start: async () => { throw new Error("permission denied"); }, stop: async () => {} } });
+  await new Promise((resolve) => setTimeout(resolve, 0)); denied.handlers.press(); denied.handlers.turn(1); denied.handlers.press();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.match(denied.frames.at(-1).flat().join(" "), /permission denied/);
 });
 
 test("nearest airport uses one location fix and exposes speed without starting a watcher", async () => {

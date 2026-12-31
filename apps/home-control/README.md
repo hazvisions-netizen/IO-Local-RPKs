@@ -1,6 +1,6 @@
 # Home Control
 
-Hosted Home Assistant controls for io-local glasses through Lens. Release `0.6.0` keeps Folders, Tiles, Quick, Room first, At a glance and Clean list, and adds opt-in voice navigation. The home header can show a name you choose after "Home Control".
+Hosted Home Assistant controls for io-local glasses through Lens. Release `0.6.0` keeps Folders, Tiles, Quick, Clean Folder View, At a glance and Clean list, and adds opt-in voice navigation. Clean Folder View is the default. The header can show a name you choose after "Home Control" and the current temperature from your main heating thermostat.
 
 ## Set it up in Lens
 
@@ -10,8 +10,8 @@ Open **Glasses > Apps > Home Control > Set up**.
 2. Optionally enter an away address. Lens build `202612301754` accepts user-entered Tailscale IPv4, IPv6 and `.ts.net` targets. Keep Tailscale connected on the iPhone and enable the exact address for Home Control in Lens.
 3. Tap **Test Home Assistant connection**. Lens reports whether the enabled home and away addresses answer. A failed test can mean the address is not enabled, the iPhone cannot reach it, or the token was rejected.
 4. Tap **Devices to show** to load the Home Assistant entity list. Lens groups it by device type; tick the devices you want. The app offers supported entity IDs and friendly names from Home Assistant. If the list is empty, check the address, Lens network permission and token.
-5. In **Switches and folders**, add, rename or remove folders and assign selected switch entities. Switches may be left outside a folder.
-6. Choose one selected climate entity for **Heating** and one selected alarm panel for **Alarm**. These are dedicated dashboard items.
+5. In **Controls and folders**, add, rename or remove folders and assign selected switches, lights, fans and other supported controls. Controls you leave unassigned appear under their normal device group.
+6. Choose your boiler thermostat under **Main heating thermostat**, up to two other climate devices under **Air conditioning units**, and one selected alarm panel under **Alarm**. The thermostat supplies the header temperature; all selected climate devices appear in Heating + AC.
 7. Under **Glasses dashboard**, enter a home name (for example, “My Home”), select one of the six layouts and save.
 
 The app reads Home Assistant's state list only when you ask Lens to load devices. While running, it polls only selected entities plus the chosen Heating and Alarm entities. It does not save the full entity inventory. If access is denied or a request fails, setup displays a short status and error. Unavailable selected entities remain visible as unavailable on the glasses.
@@ -25,12 +25,14 @@ The user enters and enables each exact address in Lens. For an away address over
 - **Folders** shows a scrollable folder and control list.
 - **Tiles** shows a scrollable two-column dashboard.
 - **Quick** pins Heating and Alarm beside folders and confirmed **All off**.
-- **Room first** keeps room navigation on the left and shows a summary of the selected room or control on the right.
+- **Clean Folder View** is the default split screen: Crown-scroll the folders and options on the left, and see the selected room's devices or the selected control's details on the right. Crown through every folder, Heating + AC, Alarm, Voice search, Refresh and More settings; it does not stop at the first screenful.
 - **At a glance** highlights Heating and Alarm above room summaries.
 - **Clean list** uses a single scrollable list for dedicated controls and rooms.
 - Every submenu includes a Back item. Alarm code entry has a BACK choice. Alarm and bulk actions require confirmation, with Cancel selected by default.
 
-All six layouts use Crown scrolling across the complete item list, including when there are many folders. The home heading shows `Home Control · <your name>`.
+All six layouts use Crown scrolling across the complete item list, including when there are many folders. Inside a folder, its name appears in the header and its devices remain selectable. Device and climate actions return to the same control screen after completion, so you can change the state again; use the visible Back item to leave. The home heading shows `Home Control · <your name>` and the main thermostat's current temperature (or `TEMP --` when it is unavailable).
+
+Heating + AC opens one list containing the main boiler thermostat and up to two air conditioners. Choose a unit to see its supported HVAC modes, target temperature controls and power action. After changing a setting, the app stays on that unit. Back returns directly to the home dashboard.
 
 ## Voice search status
 

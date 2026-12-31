@@ -11,6 +11,13 @@ const AIRPORT_PICK_ITEMS = AIRPORTS.map(({ code, name }) => ({ value: code, labe
 const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack", speedKmh: null };
 const MENU_ITEMS = ["Choose airport", "Voice search", "Find nearest airport", "Back"];
 let refreshTimer;
+let finishListening;
+
+iolocal.on("listen", (event) => {
+  if (!finishListening) return;
+  if (event?.problem) finishListening(new Error(String(event.problem)));
+  else if (typeof event?.text === "string") finishListening(null, event.text.trim());
+});
 
 function distanceKm(a, b) {
   const rad = (degrees) => degrees * Math.PI / 180;
@@ -20,16 +27,21 @@ function distanceKm(a, b) {
 }
 
 async function voiceSearch() {
-  if (typeof iolocal.listen?.start !== "function") { S.message = "Speech search unavailable"; draw(); return; }
-  S.message = "Listening for an airport - nearby speech becomes text"; draw();
+  if (typeof iolocal.listen?.start !== "function" || typeof iolocal.listen?.stop !== "function") { S.message = "Speech search unavailable"; draw(); return; }
+  S.page = "board"; S.message = "Listening - say an airport, then wait"; draw();
+  let timeout;
   try {
-    const result = await iolocal.listen.start();
-    const query = String(typeof result === "string" ? result : result?.text || "").trim();
+    const transcript = new Promise((resolve, reject) => {
+      finishListening = (error, text) => { finishListening = null; clearTimeout(timeout); error ? reject(error) : resolve(text); };
+      timeout = setTimeout(() => finishListening?.(new Error("Speech timed out")), 20000);
+    });
+    await iolocal.listen.start();
+    const query = await transcript;
     if (!query) { S.message = "No airport recognised - try again"; return; }
     S.overrideAirport = query; S.resolvedQuery = ""; S.flights = []; S.page = "board";
     await refresh();
-  } catch { S.message = "Speech unavailable or permission denied"; }
-  finally { try { if (typeof iolocal.listen?.stop === "function") await iolocal.listen.stop(); } catch {} draw(); }
+  } catch (error) { S.message = String(error?.message || "Speech unavailable or permission denied").includes("timed out") ? "No speech heard - try again" : "Speech unavailable or permission denied"; }
+  finally { finishListening = null; clearTimeout(timeout); try { await iolocal.listen.stop(); } catch {} draw(); }
 }
 
 async function findNearestAirport() {
@@ -59,7 +71,7 @@ function config() {
   const apiKey = String(iolocal.settings.get("apiKey") || "").trim();
   const seconds = Number(iolocal.settings.get("refreshSeconds") || 300);
   if (missing.length) return { error: `Complete Lens setup: ${missing.join(", ")}` };
-  if (!new Set(["aviationstack", "api-anything"]).has(source)) return { error: "Choose a supported departure data source in Lens setup" };
+  if (!new Set(["aviationstack", "airportia", "api-anything"]).has(source)) return { error: "Choose a supported departure data source in Lens setup" };
   if (airport.length < 2 || airport.length > 64) return { error: "Enter an airport name, city, or three-letter IATA code in Lens setup" };
   if (!Number.isFinite(seconds) || seconds < 60 || seconds > 600) return { error: "Set refresh between 60 and 600 seconds" };
   if (!iolocal.fetch) return { error: "Network requests are unavailable in this Lens session" };
@@ -67,6 +79,7 @@ function config() {
     if (!apiKey) return { error: "Add an Aviationstack API key in Lens setup" };
     return { source, airport, apiKey, seconds };
   }
+  if (source === "airportia") return { source, airport, seconds };
   const address = String(iolocal.settings.get("apiAnythingAddress") || "").trim();
   const token = String(iolocal.settings.get("apiAnythingToken") || "").trim();
   const site = String(iolocal.settings.get("apiAnythingSite") || "").trim();
@@ -172,6 +185,45 @@ async function getJson(url, options = {}) {
   return body;
 }
 
+function mcpPayload(raw) {
+  const text = String(raw || "");
+  let payload;
+  if (text.trimStart().startsWith("data:")) {
+    const data = text.split(/\r?\n/).filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).filter(Boolean).at(-1);
+    payload = data ? JSON.parse(data) : {};
+  } else payload = JSON.parse(text);
+  if (payload.error) throw new Error(clean(payload.error.message, "Airportia request failed"));
+  const result = payload.result || payload;
+  if (result.isError) throw new Error("Airportia could not return this board");
+  const structured = result.structuredContent || result.data;
+  if (structured) return structured;
+  const content = Array.isArray(result.content) ? result.content.find((item) => item.type === "text")?.text : "";
+  if (!content) return result;
+  try { return JSON.parse(content); } catch { return { text: content }; }
+}
+
+async function airportiaBoard(airport) {
+  const endpoint = "https://www.airportia.com/mcp";
+  const headers = { Accept: "application/json, text/event-stream", "Content-Type": "application/json", "MCP-Protocol-Version": "2025-03-26" };
+  const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.6.0" } } }) });
+  if (!init.ok) throw new Error(`Airportia connection failed (${init.status})`);
+  const session = init.headers?.get?.("mcp-session-id");
+  const callHeaders = { ...headers, ...(session ? { "Mcp-Session-Id": session } : {}) };
+  const response = await iolocal.fetch(endpoint, { method: "POST", headers: callHeaders, body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "airport_board", arguments: { airport, direction: "departures" } } }) });
+  if (!response.ok) throw new Error(`Airportia board failed (${response.status})`);
+  return mcpPayload(await response.text());
+}
+
+function airportiaRows(body) {
+  const rows = body?.flights || body?.departures || body?.data || body?.results || [];
+  if (Array.isArray(rows)) return rows.map((item) => ({
+    type: "departure", flight: { iataNumber: item.flight_number || item.flightNumber || item.flight || item.number },
+    departure: { scheduledTime: item.scheduled_time || item.scheduledTime || item.scheduled || item.time, terminal: item.terminal, gate: item.gate },
+    arrival: { airport: item.destination || item.destination_name || item.to }, status: item.status || item.flight_status,
+  }));
+  return [];
+}
+
 function airportCode(query) {
   const value = String(query || "").trim();
   if (/^[A-Za-z]{3}$/.test(value)) return value.toUpperCase();
@@ -234,6 +286,11 @@ async function refresh() {
       if (!code) throw new Error("API Anything needs an IATA code or one of the listed airport names");
       S.airport = code;
       S.airportName = AIRPORTS.find((item) => item.code === code)?.name || S.airportName;
+    } else if (settings.source === "airportia") {
+      const selected = S.overrideAirport || settings.airport;
+      const code = airportCode(selected);
+      S.airport = code || selected;
+      S.airportName = AIRPORTS.find((item) => item.code === code)?.name || selected;
     } else {
       const airport = await resolveAirport({ ...settings, airport: S.overrideAirport || settings.airport });
       if (!airport) return;
@@ -243,8 +300,9 @@ async function refresh() {
     S.page = "board";
     const body = settings.source === "api-anything"
       ? await getJson(apiAnythingEndpoint(settings), { method: "POST", token: settings.token, body: { args: { [settings.airportArg]: S.airport } }, provider: "API Anything" })
+      : settings.source === "airportia" ? await airportiaBoard(S.airportName || S.airport)
       : await getJson(endpoint({ ...settings, airport: S.airport }));
-    S.flights = flightRows(Array.isArray(body?.data) ? body.data : body?.data?.rows || body?.data?.results || []);
+    S.flights = settings.source === "airportia" ? flightRows(airportiaRows(body)) : flightRows(Array.isArray(body?.data) ? body.data : body?.data?.rows || body?.data?.results || []);
     S.previewOnly = body?.previewOnly === true;
     S.selected = Math.min(S.selected, Math.max(0, S.flights.length - 1));
     S.updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -282,7 +340,7 @@ function draw() {
     }
     c.text(`${S.airport || "AIRPORT"}  DEPARTURES`, 18, 18, { size: 22, tone: "peak" });
     if (S.previewOnly) c.text("SYNTHETIC DEMO / NOT LIVE", 522, 19, { size: 12, align: "right", tone: "quiet" });
-    else c.text(S.source === "api-anything" ? "API ANYTHING" : "AVIATIONSTACK", 522, 19, { size: 12, align: "right", tone: "quiet" });
+    else c.text(S.source === "api-anything" ? "API ANYTHING" : S.source === "airportia" ? "AIRPORTIA / NEAR-NOW" : "AVIATIONSTACK", 522, 19, { size: 12, align: "right", tone: "quiet" });
     if (S.page === "choose-airport") {
       c.text("CHOOSE AIRPORT", 22, 49, { size: 15, tone: "quiet" });
       const first = Math.max(0, Math.min(S.selected - 2, S.matches.length - 4));

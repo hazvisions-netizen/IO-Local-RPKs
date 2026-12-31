@@ -34,3 +34,14 @@ test("Trains preview uses station fixtures and never Home Control entities", () 
   assert.equal(stations.some((station) => station.value.startsWith("switch.") || station.value.startsWith("light.") || station.value.startsWith("climate.") || station.value.startsWith("alarm_")), false);
   assert.equal(dynamicOptionsFor("local.haz.home-control", { key: "stations", kind: "pick" }), null);
 });
+
+test("Home Control preview defaults to Clean Folder View and includes separate synthetic AC choices", () => {
+  const source = fs.readFileSync(new URL("./emulator.js", import.meta.url), "utf8");
+  assert.match(source, /dashboard: "clean-folder-view"/);
+  const aircons = dynamicOptionsFor("local.haz.home-control", { key: "airconEntities", kind: "pick", group: "Climate" });
+  assert.deepEqual(JSON.parse(JSON.stringify(aircons.map(({ value }) => value))), ["climate.ac_lounge", "climate.ac_bedroom"]);
+  assert.equal(dynamicOptionsFor("local.haz.flight-departures", { key: "airconEntities", kind: "pick" }), null);
+  const worker = workerBootstrap({ package: "local.haz.home-control", name: "Preview", version: "0.6.0", settings: [] }, { airconEntities: ["climate.ac_lounge", "climate.ac_bedroom"] });
+  assert.match(worker, /climate\.ac_lounge/);
+  assert.match(worker, /climate\.ac_bedroom/);
+});

@@ -62,7 +62,7 @@
       "from": "app",
       "list": "entities",
       "group": "Climate",
-      "help": "Optional. Choose one selected climate device for the dedicated Heating dashboard item."
+      "help": "Choose the main boiler thermostat. Its current temperature is shown in the header."
     },
     {
       "key": "airconEntities",

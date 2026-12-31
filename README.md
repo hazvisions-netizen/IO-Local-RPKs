@@ -17,9 +17,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Home Control
 
-**Version:** 0.6.0 - Adds press-started speech navigation while keeping all six dashboard layouts and the configurable home name.
+**Version:** 0.6.0 - Restores the split Clean Folder View as the default, fixes folder screens and action return behavior, adds up to two AC controls alongside the boiler thermostat, and keeps press-started speech navigation.
 
-**Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Choose entities from an app-filled Lens list, organise switches into folders, and use speech text to navigate to a named room or control.
+**Aim:** View and control selected Home Assistant devices, a boiler thermostat, up to two air conditioners and alarm functions from the glasses. Organise supported controls into folders, see room contents beside the folder list and the selected thermostat's current temperature in every header, and use explicitly started speech text to navigate.
 
 ![Home Control dashboard preview](screenshots/apps/home-control-dashboard.png)
 
@@ -39,7 +39,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Trains
 
-**Version:** 1.5.0 · Top-right Back button reopens origin selection, with visible menus and saved searches.
+**Version:** 1.6.0 - 30 FPS scrolling, quicker falls and a small boost for a quick second flap.
 
 **Aim:** Search a UK station's live arrivals or direct departures to a destination by typed or explicitly started speech query, browse times, status and available platform information, and save favourite searches on the phone.
 
@@ -49,7 +49,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flappy IO
 
-**Version:** 1.5.0 · Faster, smoother gameplay, stronger jumps and a small boost for a quick second flap.
+**Version:** 1.7.0 - 10 FPS draw target, quicker falls and a small boost for a quick second flap.
 
 **Aim:** Fly through the gaps on the glasses display, score by passing pipes and beat the best score saved on the phone.
 

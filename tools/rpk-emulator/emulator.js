@@ -17,6 +17,8 @@ const homeControlEntities = [
   { value: "switch.hallway", label: "Hallway plug", group: "Switches" },
   { value: "light.kitchen", label: "Kitchen light", group: "Lights" },
   { value: "climate.hall", label: "Hall heating", group: "Climate" },
+  { value: "climate.ac_lounge", label: "Lounge air con", group: "Climate" },
+  { value: "climate.ac_bedroom", label: "Bedroom air con", group: "Climate" },
   { value: "alarm_control_panel.house", label: "House alarm", group: "Alarms" },
 ];
 const flightAirportOptions = [
@@ -40,6 +42,7 @@ const trainsStationOptions = [
 function dynamicOptionsFor(packageId, field) {
   if (packageId === "local.haz.flight-departures" && field.key === "airportPicker") return flightAirportOptions;
   if (packageId === "local.haz.trains" && (field.key === "stations" || field.list === "stations")) return trainsStationOptions;
+  if (packageId === "local.haz.home-control" && field.key === "airconEntities") return homeControlEntities.filter((item) => item.group === "Climate" && item.value !== "climate.hall");
   return null;
 }
 
@@ -111,17 +114,18 @@ function homeControlDemo(manifest) {
   return {
     homeAddress: "http://ha.example.test:8123",
     token: "preview-only-fake-token",
-    entities: ["switch.kitchen", "switch.lounge", "switch.desk", "switch.garden", "switch.hallway", "light.kitchen", "climate.hall", "alarm_control_panel.house"],
+    entities: ["switch.kitchen", "switch.lounge", "switch.desk", "switch.garden", "switch.hallway", "light.kitchen", "climate.hall", "climate.ac_lounge", "climate.ac_bedroom", "alarm_control_panel.house"],
     switchFolders: [
-      { name: "Kitchen", items: ["switch.kitchen"] },
+      { name: "Kitchen", items: ["switch.kitchen", "light.kitchen"] },
       { name: "Living room", items: ["switch.lounge"] },
       { name: "Office", items: ["switch.desk"] },
       { name: "Outside", items: ["switch.garden"] },
       { name: "Hallway", items: ["switch.hallway"] },
     ],
     heatingEntity: "climate.hall",
+    airconEntities: ["climate.ac_lounge", "climate.ac_bedroom"],
     alarmEntity: "alarm_control_panel.house",
-    dashboard: "folders",
+    dashboard: "clean-folder-view",
     every: 15,
   };
 }
@@ -162,8 +166,9 @@ function addDynamicSetting(field, value, wrap) {
     if (options) {
       const input = document.createElement("select");
       const isTrains = loaded?.manifest.package === "local.haz.trains";
-      if (isTrains) { input.multiple = true; input.size = 6; }
-      const empty = document.createElement("option"); empty.value = ""; empty.textContent = isTrains ? "Choose stations for preview" : "Select a synthetic preview airport"; input.append(empty);
+      const isHomeAircon = loaded?.manifest.package === "local.haz.home-control" && field.key === "airconEntities";
+      if (isTrains || isHomeAircon) { input.multiple = true; input.size = 3; }
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = isTrains ? "Choose stations for preview" : isHomeAircon ? "Choose synthetic air conditioners" : "Select a synthetic preview airport"; input.append(empty);
       for (const item of options) {
         const option = document.createElement("option"); option.value = item.value; option.textContent = `${item.label} · ${item.value}`; input.append(option);
       }
@@ -173,7 +178,9 @@ function addDynamicSetting(field, value, wrap) {
       input.addEventListener("change", () => { currentSettings[field.key] = [...input.selectedOptions].map((option) => option.value).filter(Boolean); });
       note.textContent = loaded?.manifest.package === "local.haz.trains"
         ? "Synthetic preview station list only. Lens populates the live list through the Trains app offer handler."
-        : "Synthetic preview list matching the app's common airports. Lens runs the app's offer handler in setup.";
+        : isHomeAircon
+          ? "Synthetic preview air conditioners only. Lens fills this list from Home Assistant when the app's offer handler runs in setup."
+          : "Synthetic preview list matching the app's common airports. Lens runs the app's offer handler in setup.";
       wrap.append(input, note);
       return true;
     }
@@ -434,6 +441,8 @@ const sampleStates = [
   {entity_id:"switch.hallway",state:"on",attributes:{friendly_name:"Hallway plug"}},
   {entity_id:"light.kitchen",state:"on",attributes:{friendly_name:"Kitchen light"}},
   {entity_id:"climate.hall",state:"heat",attributes:{friendly_name:"Hall heating",hvac_modes:["off","heat"],supported_features:1,current_temperature:20,temperature:21,min_temp:10,max_temp:30,target_temp_step:1}},
+  {entity_id:"climate.ac_lounge",state:"off",attributes:{friendly_name:"Lounge air con",hvac_modes:["off","cool","heat","dry","fan_only","auto"],supported_features:1,current_temperature:22,temperature:22,min_temp:16,max_temp:30,target_temp_step:1}},
+  {entity_id:"climate.ac_bedroom",state:"off",attributes:{friendly_name:"Bedroom air con",hvac_modes:["off","cool","heat","dry","fan_only","auto"],supported_features:1,current_temperature:21,temperature:21,min_temp:16,max_temp:30,target_temp_step:1}},
   {entity_id:"alarm_control_panel.house",state:"armed_home",attributes:{friendly_name:"House alarm",supported_features:15}}
 ];
 const aviationLive = preview.manifest.package === "local.haz.flight-departures" && preview.settings.source === "aviationstack" && preview.aviationLiveOptIn;

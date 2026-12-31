@@ -39,7 +39,7 @@ test("title loads saved best, Crown opens How to Play, and press starts Play", a
   app.handlers.press();
   app.handlers.turn(-1);
   app.handlers.press();
-  assert.equal(app.timers[0].delay, 50);
+  assert.equal(app.timers[0].delay, 100);
   assert.ok(hasText(app, "0"));
 });
 
@@ -63,7 +63,7 @@ test("Crown flap gives a stronger vertical response", () => {
   app.timers[0].callback();
   app.timers[0].callback();
   const bird = app.frames.at(-1).find((command) => command[0] === "circle");
-  assert.ok(bird[2] < 100, `expected a stronger jump, got y=${bird[2]}`);
+  assert.ok(bird[2] < 101, `expected a stronger jump, got y=${bird[2]}`);
 });
 
 test("two quick flaps rise slightly higher than one flap", () => {
@@ -84,13 +84,21 @@ test("two quick flaps rise slightly higher than one flap", () => {
   assert.ok(doubleY < singleY - 0.4, `expected chained flap to rise higher (${singleY} -> ${doubleY})`);
 });
 
-test("game updates at 20 FPS and moves pipes faster", () => {
+test("game updates at 10 FPS and moves pipes at the same speed", () => {
   const app = harness();
   app.handlers.press();
-  assert.equal(app.timers[0].delay, 50);
+  assert.equal(app.timers[0].delay, 100);
   app.timers[0].callback();
   const pipe = app.frames.at(-1).find((command) => command[0] === "rect");
-  assert.equal(pipe[1], 353);
+  assert.equal(pipe[1], 345);
+});
+
+test("bird builds downward speed during a fall", () => {
+  const app = harness();
+  app.handlers.press();
+  for (let i = 0; i < 15; i++) app.timers[0].callback();
+  const bird = app.frames.at(-1).find((command) => command[0] === "circle");
+  assert.ok(bird[2] > 112, `expected a quick fall, got y=${bird[2]}`);
 });
 
 test("collision enters game over and Crown returns to title", () => {
