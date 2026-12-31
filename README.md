@@ -65,6 +65,10 @@ This is a changing snapshot, checked against the upstream [hosted-app guide](htt
 
 Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.4.0 offers Home Assistant entities during phone setup and keeps its runtime polling to selected items. Dynamic setup, address permissions and Tailscale behavior still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
 
+### Use your own home server as a data adapter
+
+When a direct API is costly, limited or unavailable, an app can optionally read from a small adapter running on the user's own home server. Tools such as [API Anything](https://github.com/goodnight000/api-anything) can fetch an allowed source and return only the fields the app needs. Configure the app with a user-entered Lens `address` and keep the adapter's bearer token in a Lens `secret`; use HTTPS and a narrowly scoped read-only operation. Respect the source's terms and access rules. This can reduce dependence on paid API plans, but it does not guarantee free, stable or permitted access. Keep direct API support as an option when it is useful, and document the server setup for users who choose the adapter.
+
 ## Build and check Home Control
 
 Use Node.js 22.18 or newer:
