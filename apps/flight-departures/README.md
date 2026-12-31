@@ -4,24 +4,26 @@ Hosted RPK for Lens and io-local glasses. It reads the current departure board f
 
 ## Aviation data source
 
-This app uses Aviationstack's `GET /v1/timetable` endpoint on `api.aviationstack.com`. APILayer describes this endpoint as a live airport board and its published response includes scheduled/estimated/actual times, status, destination, and optional terminal/gate values. Coverage is advertised as global, with 10,000+ airports; actual per-airport data completeness is provider-dependent. Current status updates are described as delayed by as little as 30–60 seconds. See [Aviationstack pricing](https://aviationstack.com/pricing/), [APILayer's endpoint comparison](https://blog.apilayer.com/flights-timetable-or-flightsfuture-which-aviationstack-endpoint-do-you-actually-need/), and [Aviationstack coverage summary](https://aviationstack.com/devtools/).
+This app uses Aviationstack's `GET /v1/timetable` endpoint on `api.aviationstack.com`. APILayer describes this endpoint as a live airport board and its published response includes scheduled/estimated/actual times, status, destination, and optional terminal/gate values. Coverage is advertised as global, with 10,000+ airports; actual per-airport data completeness is provider-dependent. See [Aviationstack pricing](https://aviationstack.com/pricing/), [APILayer endpoint access](https://docs.apilayer.com/aviationstack/docs/api-documentation), and [rate limits](https://aviationstack.com/api-glossary).
 
-Current published pricing: Free is personal/non-commercial and allows 100 requests per month. Basic is $49.99/month (or $44.99/month billed yearly), with 10,000 monthly requests and schedule/future-flight features. The public material reviewed does not state a clear per-second limit. This app calls only the live timetable endpoint; it does not use future schedules. A 5-minute interval consumes about 288 requests in 24 hours of continuous use, so the free quota is suitable only for occasional manual use or very limited sessions. Use a paid plan if your intended use needs more calls or a plan that explicitly includes the endpoint. Check your account's current endpoint entitlement before relying on it.
+An API key is required. Aviationstack's Free plan is personal/non-commercial and allows 100 requests/month, but the current endpoint table lists `/v1/timetable` as Basic and above. Basic is listed at $49.99/month or $44.99/month billed yearly, with 10,000 requests/month. The timetable endpoint has a 60-second request interval on Free and 10 seconds on paid plans, but the departure-board endpoint itself is not included in Free. For a name search, `/airports?search=...` resolves an airport to its IATA code; the search/autocomplete feature is on paid plans. A name lookup costs an extra request when the app starts. A five-minute live refresh interval uses about 288 timetable requests in a day of continuous use, so the Basic monthly quota is best suited to intermittent use.
+
+There is no suitable no-key free source for this full departure-board feature. Open ADS-B services such as adsb.lol provide live aircraft position and transponder fields, but not dependable scheduled airport departures, passenger statuses, gates or terminals. OpenSky also says it does not provide commercial schedules, delays or cancellations. Those sources cannot replace the requested board fields. See [adsb.lol's API scope and limits](https://www.adsb.lol/docs/open-data/free-adsb-api) and [OpenSky's API limitations](https://openskynetwork.github.io/opensky-api/).
 
 AeroDataBox was also evaluated. Although its board endpoint and low-cost marketplace tiers are attractive, its current provider notice says using its API to build competing products requires written permission. A departures-board app is too close to that stated restriction to recommend it.
 
 ## Configure in Lens
 
-1. Create an Aviationstack account and copy the API key from its dashboard.
+1. Choose an Aviationstack plan that includes the timetable endpoint, then copy the API key from its dashboard.
 2. Open **Glasses → Apps → Flight Departures → Set up**.
-3. Enter the airport's three-letter IATA code, such as `LHR` or `JFK`.
+3. Enter an IATA code, airport name, or city. For example, use `LHR`, `Heathrow`, or `London`. If Lens shows the standard iPhone keyboard, use its Dictation button to speak the airport name into this text field. For ambiguous names, choose the matching airport on the glasses.
 4. Paste the API key in **Aviationstack API key**. Lens stores it as an app secret; it is never placed in the source or RPK.
 5. Choose a refresh interval from 60 to 600 seconds. Each refresh uses one API request. Press the Crown to refresh immediately or turn it to scroll.
 6. Allow the single declared host, `api.aviationstack.com`, when Lens asks.
 
-The API key is sent to Aviationstack as its documented `access_key` query parameter over HTTPS. No location, motion, or microphone capability is requested. Airport input is ordinary text because dynamic Lens entity/location pickers are not assumed to exist.
+The API key is sent to Aviationstack as its documented `access_key` query parameter over HTTPS. The RPK cannot access a microphone or determine your current location in the present Lens hosted-app API. Phone keyboard Dictation can fill the text setup field when the standard iPhone keyboard is available; this is not an in-app microphone permission or automatic location detection. Airport results are fetched by the app; Lens setup itself has no dynamic airport picker.
 
-The board contains only data returned by the live API. The app does not include sample or hardcoded live flights. If the provider returns no rows or omits gate/terminal values, the board says so or leaves those fields out.
+The installed app contains no sample or hardcoded live flights. If the provider returns no rows or omits gate/terminal values, the board says so or leaves those fields out. The local emulator has a separate, clearly labelled synthetic fixture so the screen layout can be inspected without a real API key or network request.
 
 ## Build and inspect
 
@@ -30,7 +32,7 @@ From the repository root:
 ```powershell
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.1.0.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.2.0.rpk"
 ```
 
-Synthetic tests do not validate Aviationstack credentials, provider coverage, Lens network approval, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.
+The emulator defaults to synthetic departures. Its separate, session-only opt-in can exercise real Aviationstack requests; see [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate Aviationstack credentials, provider coverage, Lens network approval, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.

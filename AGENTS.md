@@ -18,6 +18,9 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - `tools/rpk-emulator/`: standalone local browser emulator for hosted RPKs. Its `README.md` has the run instructions, controls, and limits.
 - `Latest RPK's Developed (Current Versions)/<App>/`: only the latest reviewed `.rpk` for that app, plus its checksum and concise release notes. Remove the superseded package from this folder when replacing it; archive it under `apps/<app>/previous-versions/<version>/` first.
 - Keep only current source files at the root of `apps/<app>/`. The packer must exclude `previous-versions/` so archived packages and snapshots never get bundled into a new RPK.
+- Keep `Apps.md` as the catalogue of currently published apps. Link it from the root `README.md` with the visible label **Apps**; list each current app, version, app instructions, latest RPK and emulator screenshot.
+- When an app is created or its visible glasses UI changes, run it in `tools/rpk-emulator/` with synthetic preview data and save a representative glasses-screen screenshot as `screenshots/apps/<app>.png`. Refresh that image when its app version or layout changes. Keep `screenshots/emulator-overview.png` as the general emulator example.
+- Screenshots must use fake settings and synthetic services only. Check screenshots for real names, addresses, entity inventories, API keys and other personal or secret data before pushing. Label screenshots as emulator previews; they do not prove physical-glasses behavior.
 
 ## Security
 

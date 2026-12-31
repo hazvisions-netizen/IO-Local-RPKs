@@ -16,7 +16,10 @@ function setup(overrides = {}) {
     draw(fn) { const calls = []; fn({ text: (...args) => calls.push(["text", ...args]), line() {}, brackets() {} }); frames.push(calls); },
     async fetch(url, init) {
       requests.push({ url, init });
-      return { ok: true, status: 200, json: async () => ({ data: [
+      if (new URL(url).pathname === "/v1/airports") return { ok: true, status: 200, json: async () => ({ data: [
+        { airport_name: "London Heathrow Airport", city_name: "London", country_name: "United Kingdom", iata_code: "LHR" },
+      ] }) };
+      return { ok: true, status: 200, json: async () => ({ ...(settings.demoPreview ? { previewOnly: true } : {}), data: [
         { type: "departure", status: "delayed", departure: { scheduledTime: "2026-12-30T10:30:00", terminal: "5", gate: "B12" }, arrival: { iataCode: "JFK" }, flight: { iataNumber: "BA117" } },
         { type: "arrival", status: "landed", departure: {}, arrival: {}, flight: { iataNumber: "XX1" } },
       ] }) };
@@ -31,6 +34,18 @@ test("manifest declares only Aviationstack host and stores its key as a secret",
   assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com"]);
   assert.equal(manifest.settings.find((setting) => setting.key === "apiKey")?.kind, "secret");
   assert.equal(manifest.settings.find((setting) => setting.key === "airport")?.kind, "text");
+});
+
+test("airport setup accepts a name, resolves it, then requests departures by IATA code", async () => {
+  const app = setup({ airport: "London Heathrow" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(app.requests.length, 2);
+  const lookup = new URL(app.requests[0].url);
+  assert.equal(lookup.pathname, "/v1/airports");
+  assert.equal(lookup.searchParams.get("search"), "London Heathrow");
+  const board = new URL(app.requests[1].url);
+  assert.equal(board.pathname, "/v1/timetable");
+  assert.equal(board.searchParams.get("iataCode"), "LHR");
 });
 
 test("requests live departures and renders provider response without arrivals", async () => {
@@ -60,4 +75,11 @@ test("turn scrolls selected departure and press refreshes", async () => {
   app.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(app.requests.length, before + 1);
+});
+
+test("marks emulator-only fixture data as synthetic", async () => {
+  const app = setup({ demoPreview: true });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const rendered = app.frames.at(-1).flat().join(" ");
+  assert.match(rendered, /SYNTHETIC DEMO \/ NOT LIVE/);
 });

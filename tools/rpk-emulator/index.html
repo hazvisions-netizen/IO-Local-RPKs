@@ -66,7 +66,7 @@
 </head>
 <body>
   <main class="shell">
-    <header><div><div class="eyebrow">IO-Local · Lens hosted apps</div><h1>RPK preview</h1></div><div class="badge">LOCAL ONLY · NETWORK BLOCKED</div></header>
+    <header><div><div class="eyebrow">IO-Local · Lens hosted apps</div><h1>RPK preview</h1></div><div class="badge">LOCAL ONLY · LIVE FLIGHTS OPT IN</div></header>
     <div class="layout">
       <section class="card" aria-label="Glasses display">
         <div class="card-head"><div class="card-title" id="screen-title">540 × 220 glasses display</div><div class="subtle" id="app-version">Load an RPK to begin</div></div>
@@ -100,7 +100,7 @@
             <div style="height:10px"></div><button id="run-settings" class="primary" disabled>Run with these preview settings</button>
           </div>
         </section>
-        <div class="notice"><strong>Safe preview.</strong> Runs the loaded app in a worker and blocks live network requests. Secret fields get fake demo values only. App state is temporary and cleared when the page closes. Lens permissions, Bluetooth, firmware drawing and device behavior are not emulated.</div>
+        <div class="notice"><strong>Safe preview.</strong> Requests are blocked by default. Flight Departures can opt in to HTTPS requests for only api.aviationstack.com; its key remains in page memory and is cleared when the page reloads or closes. Other apps get fake secrets and synthetic services. Lens permissions, Bluetooth, firmware drawing and device behavior are not emulated.</div>
       </aside>
     </div>
   </main>

@@ -7,6 +7,7 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 ## Start here
 
 - [RPK app development guide](docs/rpk-app-development.md) explains the package format, Lens setup forms, permissions, network access, security, testing and installation.
+- [Apps](Apps.md) lists the currently published apps with emulator screenshots.
 - [Home Control app](apps/home-control/README.md) is the current real app case study for Home Assistant.
 - [Home Control RPK 0.2.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.2.0.rpk) is the credential-free package for Lens.
 
@@ -26,12 +27,15 @@ The test uses fake Home Assistant data and a fake token. The checked-in RPK cont
 
 Run `node tools/rpk-emulator/server.mjs` and open `http://127.0.0.1:4173` to load a compatible RPK. It shows a glasses screen and an approximate Lens iPhone setup form. See the [RPK emulator guide](tools/rpk-emulator/README.md) for controls, security behavior, and limitations.
 
+![IO-Local RPK emulator overview](screenshots/emulator-overview.png)
+
 ## Repository layout
 
 ```text
 apps/       Current hosted app source, instructions/tests, and each app's previous-versions archive
 docs/       General guides and dated lessons learned
 Latest RPK's Developed (Current Versions)/<App>/  Only the latest reviewed RPK, checksum, and release notes
+screenshots/  Emulator overview and current app preview screenshots
 tools/      Packaging helpers and the standalone RPK emulator
 ```
 

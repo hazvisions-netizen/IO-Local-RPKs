@@ -22,7 +22,7 @@ Then open `http://127.0.0.1:4174`.
 
 1. Click **Load Home Control example**, or choose a compatible `.rpk` file with **Choose a local RPK file** and click **Load selected RPK**.
 2. Review the app name, package ID, version and manifest-generated setup fields.
-3. Change the preview settings if useful. Secret fields are fake, read-only values.
+3. Change the preview settings if useful. Secret fields are fake, read-only values by default.
 4. Click **Run with these preview settings**.
 5. Use the Crown buttons or the keyboard arrows to move; use **Press**, Enter or Space to select. Click **Run / Restart** or **Stop app** as needed.
 6. Click **Save PNG** to export the current glasses screen.
@@ -32,10 +32,12 @@ The emulator accepts ZIP-based RPKs with root-level `manifest.json` and `main.js
 ## Security and limits
 
 - The server binds to `127.0.0.1` only.
-- App scripts run in a browser worker. Live network requests are blocked. Home Control receives synthetic Home Assistant replies; unsupported requests fail.
-- Secret fields use fake values. Never enter a real token in this emulator.
+- App scripts run in a browser worker. Requests are blocked by default. Home Control receives synthetic Home Assistant replies, and Flight Departures receives clearly labelled synthetic airport and departure records; unsupported requests fail.
+- Flight Departures has an explicit **Enable live Aviationstack requests for this session** switch. When enabled, enter a real Aviationstack key to send HTTPS GET requests only to `api.aviationstack.com/v1/airports` and `/v1/timetable`. The local server relays these requests without writing or logging the key, rejects other hosts, paths, methods, and redirects, and the page clears the key when reloaded or closed. The key is still sent to Aviationstack in the documented `access_key` query parameter.
+- Keep live mode off to use the synthetic fixture without making external requests. Do not use this opt-in for other RPKs.
 - The iPhone setup form is an approximation of Lens's manifest-generated form.
-- This does not emulate Lens permissions, GPS, sensors, microphone, Bluetooth, iOS behavior, or glasses firmware. It cannot prove real Home Assistant connectivity or device behavior.
+- The synthetic Flight Departures records are only for reviewing the glasses layout and scrolling. They are fictional examples, not live flights.
+- This does not emulate Lens permissions, GPS, sensors, microphone, Bluetooth, iOS behavior, or glasses firmware. A live Aviationstack response can verify the provider request path, but cannot prove Lens network approval or physical glasses behavior.
 - Confirm permissions, network access, and rendering in Lens and on the glasses before treating an app as working.
 
 For Home Control-specific setup, see [the Home Control guide](../../apps/home-control/README.md).

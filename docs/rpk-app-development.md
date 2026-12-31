@@ -138,6 +138,8 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 - Bulk off should use explicit `turn_off` calls for devices currently on and should sit behind a confirmation step. Do not retry a write automatically when its result is unclear.
 - A public third-party API plan may separate current live data from future schedules and may impose monthly quotas even when no per-second limit is published. Check the exact endpoint entitlement, terms, quota and coverage before committing an app to a provider; secret settings protect credentials in the RPK but do not change provider licensing or quota rules.
 - `networkHosts` should contain only the external hostname needed by a hosted app. Keep API keys in Lens `secret` settings and avoid logging full request URLs when the provider authenticates with a query parameter.
+- Keep emulator network access blocked by default. If a future emulator mode adds real upstream requests, scope it to an explicit per-app host allowlist, keep credentials temporary and in memory only, and clearly show the destination before the user opts in. Synthetic provider fixtures should be visibly labelled and remain outside the released RPK.
+- Phone keyboard dictation into a manifest `text` setting is distinct from an RPK microphone API. Do not claim in-app speech recognition or location-based airport detection unless the installed Lens build exposes and documents those capabilities.
 
 ## Preparing a GitHub Pages site
 

@@ -85,6 +85,17 @@ async function readBody(request) {
   return Buffer.concat(parts, size);
 }
 
+async function readSmallJson(request) {
+  const parts = []; let size = 0;
+  for await (const part of request) {
+    size += part.length;
+    if (size > 16 * 1024) throw new Error("Live request is too large");
+    parts.push(part);
+  }
+  try { return JSON.parse(Buffer.concat(parts).toString("utf8")); }
+  catch { throw new Error("Live request was not valid JSON"); }
+}
+
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, `http://127.0.0.1:${port}`);
   if (request.headers.origin && request.headers.origin !== `http://127.0.0.1:${port}`) {
@@ -94,6 +105,22 @@ const server = http.createServer(async (request, response) => {
   if (request.method === "POST" && url.pathname === "/load-rpk") {
     try { respondJson(response, 200, extractApp(await readBody(request))); }
     catch (error) { respondJson(response, 400, { error: String(error?.message || "Could not read RPK") }); }
+    return;
+  }
+  if (request.method === "POST" && url.pathname === "/aviationstack") {
+    try {
+      const body = await readSmallJson(request);
+      const target = new URL(body.url);
+      if (body.method !== "GET" || target.protocol !== "https:" || target.hostname !== "api.aviationstack.com" || !["/v1/airports", "/v1/timetable"].includes(target.pathname) || target.username || target.password || target.port) {
+        throw new Error("Only Aviationstack HTTPS airport and timetable GET requests are allowed");
+      }
+      const upstream = await fetch(target, { method: "GET", redirect: "error", signal: AbortSignal.timeout(15000), headers: { Accept: "application/json" } });
+      const text = await upstream.text();
+      if (text.length > 1024 * 1024) throw new Error("Aviationstack response exceeds 1 MB");
+      response.writeHead(upstream.status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }).end(text);
+    } catch (error) {
+      respondJson(response, 502, { error: String(error?.message || "Aviationstack request failed") });
+    }
     return;
   }
   if (request.method === "GET" && url.pathname === "/home-control-example.rpk") {
