@@ -71,15 +71,15 @@ When a direct API is costly, limited or unavailable, an app can optionally read 
 
 ## Build and check Home Control
 
-Use Node.js 22.18 or newer:
+These commands are for developers changing Home Control. Run them from this repository folder with Node.js 22.18 or newer. The first checks JavaScript syntax, the second runs offline tests with fake Home Assistant data, and the third packages the current source into a local RPK for inspection or installation. It does not replace the published RPK in the latest releases folder.
 
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.4.0.rpk"
+node tools/pack-rpk.mjs apps/home-control build/home-control-check.rpk
 ```
 
-The test uses fake Home Assistant data and a fake token. The checked-in RPK contains secret field declarations only; enter real credentials in the Lens setup form on your iPhone.
+The tests do not connect to your Home Assistant or verify Lens and glasses behavior. The package contains secret field declarations, not credentials; enter your real details through the Lens setup form on your iPhone.
 
 ## RPK emulator
 
