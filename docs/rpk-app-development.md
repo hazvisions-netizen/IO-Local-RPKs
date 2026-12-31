@@ -110,6 +110,7 @@ Use the upstream [hosted-app guide](https://github.com/nelssec/io-local/blob/mai
 ## 7. Make controls safe and predictable
 
 - Read a device's current state before acting. If the state is unknown, unavailable, or changed since selection, refresh and ask the user to choose again.
+- Give every submenu or detail screen a clear, reachable route back to its parent or main menu. Use an interaction the installed Lens build supports, such as a Back item, a documented gesture, or Crown navigation. Show a short hint, keep Back separate from ordinary selection, and verify it remains reachable after scrolling long lists.
 - Use an explicit desired action such as `turn_on` or `turn_off` instead of a blind toggle when the current state is known.
 - Ask for confirmation before alarm and other consequential actions. Make Cancel the default choice and expire confirmation after a short period.
 - If a command request loses its response, its result is unknown. Do not send it again automatically; refresh the device state and explain what happened.
