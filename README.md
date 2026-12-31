@@ -59,9 +59,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ## Current Capabilities and Limitations
 
-This is a changing snapshot, checked against the upstream [hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md#which-build-has-what) on 31 December 2026. That guide's build matrix says the features below through Tailscale access first appear in Lens build `202612301754`. Check the Lens build installed on your iPhone before relying on them.
+This is a changing snapshot. The upstream [hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) and Lens release notes currently disagree about the newest sensor APIs. The user reports running Lens build `392923`. The supplied changelog entry is Lens `1.0 (202612302023)` and says it brings io-local firmware `261231.0412`; keep these identifiers separate. Earlier build `202612301754` remains the upstream-documented first build for dynamic setup and Tailscale addresses, not the current installed build.
 
-### Available in Lens build 202612301754
+### First documented in Lens build 202612301754
 
 - Run JavaScript inside Lens on the iPhone and draw a monochrome 540 × 220 glasses screen.
 - Respond to Crown turns and presses, app lifecycle events, and settings changes.
@@ -72,10 +72,21 @@ This is a changing snapshot, checked against the upstream [hosted-app guide](htt
 - Reach user-entered home LAN and Tailscale addresses through an `address` field, including private IPs and `.ts.net` names. Lens requires the exact destination to be enabled for that app.
 - Use the documented hosted `iolocal` APIs and a limited subset of `rapp` exports.
 
-### Not available in that released build, or still restricted
+### Newly announced opt-in capabilities
+
+The changelog for the reported newer Lens release says apps can ask for location, heading, words and head movement. Each capability has its own app-page switch and starts off. The upstream guide's API reference documents the permission names `iolocal.location`, `iolocal.location.coarse`, `iolocal.heading`, `iolocal.listen` and `iolocal.motion`, but its build matrix still says **Next build**. Treat the release note as evidence that the permission controls have shipped, record this upstream documentation mismatch, and confirm the exact Lens/firmware combination before relying on behavior.
+
+- Location can provide exact position, speed and course, or coarse position without speed/course.
+- Heading provides the direction the wearer faces.
+- Listening returns speech as text, not raw microphone audio. The current guide says `iolocal.listen.start()` must be called from a user `press` handler; tell users nearby speech may be transcribed.
+- Motion can provide nod/glance events and head-motion samples. Stop raw motion when it is not needed and never use a nod for an irreversible action.
+- The changelog also lists `URL`, `URLSearchParams`, `btoa` and `atob` as available.
+
+The same changelog says these permissions had not been tried on real glasses before that release. No app or emulator check here proves sensor behavior on physical glasses. Declare only needed permissions, handle denied/unavailable cases, and test the exact installed build before release.
+
+### Still restricted
 
 - Run independently on the glasses; Lens on the iPhone must be connected.
-- Use the newly documented location/GPS, compass heading, speech-to-text listening, motion sensor, nod or glance APIs: upstream marks these as **Next build**, not as part of `202612301754`. Recheck the build matrix before use.
 - Access raw microphone audio, contacts, photos or arbitrary files through the hosted-app API.
 - Use the full native RayNeo RApp API or draw a full-colour interface with unrestricted images.
 

@@ -27,7 +27,7 @@ The phone setup station list contains common stations from the app's built-in di
 
 Darwin is National Rail's GB-wide live train information source and provides arrival/departure predictions, cancellations, delays and platform where available. The Public LDB JSON API supports arrivals boards and destination-filtered departures. It is available through Rail Data Marketplace under the National Rail Enquiries licence/Open Government Licence terms and requires registration. National Rail's separate Real Time Journey Planner supports point-to-point/multi-leg planning, but is a licensed, cost-recovery SOAP feed; its self-service transition is still described as in progress in current National Rail documentation. This app does not claim to provide that planner.
 
-The released Lens build does not include the hosted-RPK listening API; the upstream build matrix lists it as **Next build**. Hands-free glasses search is therefore not implemented. Use iPhone keyboard Dictation in the search field for voice input.
+Trains `1.4.0` does not declare `iolocal.listen`, so hands-free glasses search is not implemented in this release. A newer user-provided Lens changelog says apps can request speech text behind an off-by-default switch; the upstream build table still labels the API **Next build**. A future release can use it only after checking the installed Lens build, starting listening from an explicit press, explaining that nearby speech becomes text, handling denial, and stopping promptly. Use iPhone keyboard Dictation in the search field for this version.
 
 Emulator responses are synthetic. Live access, route semantics, Lens authorization, iPhone Dictation, Crown input and display timing still need checking in Lens and on physical glasses.
 

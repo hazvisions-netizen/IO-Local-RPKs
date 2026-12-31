@@ -34,7 +34,7 @@ All six layouts use Crown scrolling across the complete item list, including whe
 
 ## Voice search status
 
-Home Control `0.5.0` does not request microphone or speech access. Upstream documents speech-text listening as a **Next build** capability, so it must not be used until the hosted-app build matrix lists it as released and the installed Lens version is confirmed. Lens needs to ship and expose its documented listening permission/API before voice search can be added safely. The emulator cannot verify this capability.
+Home Control `0.5.0` does not request microphone or speech access, so voice search is not part of this release. The user's newer Lens changelog reports speech-text access behind its own switch, off by default; the upstream build table still says **Next build** even though its API guide now documents `iolocal.listen`. A future Home Control release can add voice search after checking the installed Lens API: start listening only from an explicit user press, explain that nearby speech is transcribed as text, handle permission denial, and stop promptly. The emulator does not simulate this permission.
 
 ## Build and synthetic checks
 
