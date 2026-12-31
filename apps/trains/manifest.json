@@ -1,17 +1,49 @@
 {
   "package": "local.haz.trains",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Trains",
+  "subtitle": "Choose UK stations and check your National Rail connection",
   "iolocalIcon": "navigation",
   "permissions": [],
   "networkHosts": ["realtime.nationalrail.co.uk"],
+  "sections": [
+    { "key": "search", "title": "Choose a journey", "icon": "navigation", "fields": ["search", "stations", "originStation", "destinationStation"] },
+    { "key": "access", "title": "National Rail access", "icon": "lock", "fields": ["darwinToken", "testConnection"] },
+    { "key": "display", "title": "Glasses board", "icon": "glasses", "fields": ["refreshSeconds"] }
+  ],
   "settings": [
     {
       "key": "search",
       "label": "Station or route search",
       "kind": "text",
-      "required": true,
-      "help": "Enter a station name or CRS code, or a route such as trains from Stratford to London Liverpool Street. Use iPhone keyboard Dictation to speak into this field."
+      "help": "Optional. Enter a station or CRS code, or a route such as trains from Stratford to London Liverpool Street. This takes priority over station choices below. Use iPhone keyboard Dictation here."
+    },
+    {
+      "key": "stations",
+      "label": "Choose stations for this app",
+      "kind": "pick",
+      "from": "app",
+      "inline": true,
+      "max": 32,
+      "help": "Load the common station list, then select stations for the origin and destination fields."
+    },
+    {
+      "key": "originStation",
+      "label": "Origin or arrivals station",
+      "kind": "choice",
+      "from": "app",
+      "list": "stations",
+      "group": "Stations",
+      "help": "Choose a station for its arrivals board, or combine it with a destination for direct departures."
+    },
+    {
+      "key": "destinationStation",
+      "label": "Destination for direct departures",
+      "kind": "choice",
+      "from": "app",
+      "list": "stations",
+      "group": "Stations",
+      "help": "Optional. Used with an origin station to show destination-filtered departures."
     },
     {
       "key": "darwinToken",
@@ -19,6 +51,11 @@
       "kind": "secret",
       "required": true,
       "help": "Subscribe to the Live Departure Boards Public Version in Rail Data Marketplace, then enter its token. Kept in Lens secure settings and sent only to National Rail."
+    },
+    {
+      "key": "testConnection",
+      "label": "Test National Rail connection",
+      "kind": "action"
     },
     {
       "key": "refreshSeconds",

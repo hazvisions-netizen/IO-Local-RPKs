@@ -22,10 +22,14 @@ const S = { rows: [], mode: "board", station: null, destination: null, cursor: 0
 let refreshTimer;
 
 function settings() {
-  const query = String(iolocal.settings.get("search") || "").trim();
+  const typedQuery = String(iolocal.settings.get("search") || "").trim();
+  const origin = String(iolocal.settings.get("originStation") || "").trim().toUpperCase();
+  const destination = String(iolocal.settings.get("destinationStation") || "").trim().toUpperCase();
+  const query = typedQuery || (origin && destination ? `trains from ${origin} to ${destination}` : origin);
   const token = String(iolocal.settings.get("darwinToken") || "").trim();
   const seconds = Number(iolocal.settings.get("refreshSeconds") || 120);
-  if (!query) return { error: "Set a station or route in Lens on your iPhone" };
+  if (destination && !origin && !typedQuery) return { error: "Choose an origin station as well" };
+  if (!query) return { error: "Choose a station or enter a search in Lens setup" };
   if (!token) return { error: "Add your Darwin token in Lens setup" };
   if (!Number.isFinite(seconds) || seconds < 60 || seconds > 600) return { error: "Set refresh between 60 and 600 seconds" };
   if (!iolocal.fetch) return { error: "Network requests are unavailable in this Lens session" };
@@ -44,6 +48,54 @@ function parseQuery(query) {
   const route = String(query).match(/^(?:trains?\s+)?from\s+(.+?)\s+to\s+(.+?)$/i);
   if (!route) return { kind: "station", from: query };
   return { kind: "route", from: route[1].trim(), to: route[2].trim() };
+}
+
+function offeredStations() {
+  const seen = new Set();
+  return STATIONS.filter(([code]) => {
+    if (seen.has(code)) return false;
+    seen.add(code);
+    return true;
+  }).map(([code, name]) => ({ value: code, label: name, detail: code, group: "Stations", icon: "navigation" }));
+}
+
+function offerStations() {
+  if (typeof iolocal.settings.offer !== "function") throw new Error("Update Lens to use station choices");
+  const items = offeredStations();
+  iolocal.settings.offer("stations", items);
+  if (typeof iolocal.settings.status === "function") iolocal.settings.status("search", { text: `${items.length} stations ready`, tone: "ok" });
+  return `${items.length} stations ready`;
+}
+
+async function testConnection() {
+  const cfg = settings();
+  if (cfg.error) throw new Error(cfg.error);
+  if (typeof iolocal.settings.status === "function") iolocal.settings.status("access", { text: "Checking National Rail", tone: "off" });
+  try {
+    const parsed = parseQuery(cfg.query);
+    const fromMatches = stationMatches(parsed.from);
+    if (!fromMatches.length) throw new Error(`No local match for ${parsed.from}. Enter its 3-letter CRS code`);
+    if (fromMatches.length > 1) throw new Error(`Choose a station for ${parsed.from} in Lens setup`);
+    const from = fromMatches[0];
+    let destination = null;
+    if (parsed.kind === "route") {
+      const toMatches = stationMatches(parsed.to);
+      if (!toMatches.length) throw new Error(`No local match for ${parsed.to}. Enter its 3-letter CRS code`);
+      if (toMatches.length > 1) throw new Error(`Choose a destination for ${parsed.to} in Lens setup`);
+      destination = toMatches[0];
+    }
+    const url = destination ? boardUrl(from, destination) : arrivalsUrl(from);
+    const response = await iolocal.fetch(url, { method: "GET", headers: { Accept: "application/json", Authorization: `Basic ${btoa(`${cfg.token}:`)}` } });
+    if (response.status === 401 || response.status === 403) throw new Error("Darwin rejected the token");
+    if (!response.ok) throw new Error(`National Rail returned HTTP ${response.status}`);
+    await response.json();
+    if (typeof iolocal.settings.status === "function") iolocal.settings.status("access", { text: "National Rail connected", tone: "ok" });
+    return "National Rail connection successful";
+  } catch (error) {
+    const message = clean(error?.message || "Could not reach National Rail", 40);
+    if (typeof iolocal.settings.status === "function") iolocal.settings.status("access", { text: message, tone: "warn" });
+    throw new Error(message);
+  }
 }
 
 function resolve(input, role) {
@@ -166,6 +218,8 @@ iolocal.on("press", async () => {
   S.menu = ["Refresh", "Save current search", "Favourites", "Back"]; S.cursor = 0; S.mode = "menu"; draw();
 });
 iolocal.on("settings", () => { S.activeQuery = ""; S.overrides = {}; getBoard(); });
+iolocal.on("offer", (key) => key === "stations" ? offerStations() : Promise.reject(new Error("Unknown Trains setup list")));
+iolocal.on("action", (key) => key === "testConnection" ? testConnection() : Promise.reject(new Error("Unknown Trains setup action")));
 iolocal.on("resume", getBoard);
 iolocal.on("stop", () => { if (refreshTimer) clearInterval(refreshTimer); });
 if (typeof iolocal !== "undefined") { getBoard(); const cfg = settings(); if (!cfg.error) refreshTimer = setInterval(getBoard, cfg.seconds * 1000); }

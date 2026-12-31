@@ -34,14 +34,14 @@ The emulator shows sample data where appropriate. Live service access, Lens perm
 
 ## Trains
 
-**Version:** 1.0.0 - Live National Rail arrivals and destination-filtered direct departures, with Crown scrolling and saved searches.
+**Version:** 1.1.0 - App-filled station choices, setup connection check, live boards and saved searches.
 
 **Aim:** Search a UK station's live arrivals or direct departures to a destination, browse times, status and available platform information, and save favourite searches on the phone.
 
 ![Trains synthetic direct departures preview](screenshots/apps/trains-route-board.png)
 
 - [App setup and usage](apps/trains/README.md)
-- [Download Trains 1.0.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Trains/trains-1.0.0.rpk)
+- [Download Trains 1.1.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Trains/trains-1.1.0.rpk)
 
 Station name search includes common stations; a three-letter CRS code works for other National Rail stations. The route mode lists direct destination-filtered departures and does not plan multi-leg journeys. Voice text entry uses iPhone keyboard Dictation; the hosted RPK has no microphone API.
 ## Flappy IO
