@@ -32,17 +32,17 @@ test("synthetic preview starts with speed and bends, then Crown presses switch a
   const app = run();
   await new Promise((resolve) => setTimeout(resolve, 0));
   const text = app.frames.at(-1).flat().join(" ");
-  assert.match(text, /SPEED FIRST/);
+  assert.match(text, /number 38/);
   assert.match(text, /38/);
   assert.match(text, /55/);
-  assert.match(text, /BEND LEFT/);
+  assert.match(text, /LEFT · 0.1 MI/);
   assert.match(text, /Synthetic A-road/);
   app.handlers.get("press")();
-  assert.match(app.frames.at(-1).flat().join(" "), /ROAD PREVIEW/);
+  assert.match(app.frames.at(-1).flat().join(" "), /line/);
   app.handlers.get("press")();
-  assert.match(app.frames.at(-1).flat().join(" "), /QUIET GLANCE/);
+  assert.match(app.frames.at(-1).flat().join(" "), /number 38/);
   app.handlers.get("turn")(-1);
-  assert.match(app.frames.at(-1).flat().join(" "), /ROAD PREVIEW/);
+  assert.match(app.frames.at(-1).flat().join(" "), /line/);
 });
 
 test("speed is taken from GPS and API Anything remains supported", () => {

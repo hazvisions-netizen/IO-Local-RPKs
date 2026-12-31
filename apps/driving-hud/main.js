@@ -112,83 +112,63 @@ function projectRoad(fix) {
     return { x: Math.max(45, Math.min(495, 270 + point.lateral * scale)), y: Math.max(92, Math.min(206, 204 - Math.sqrt(Math.max(0, point.forward)) * 6)), forward: point.forward };
   });
 }
-function drawTriangle(c, x, y, size = 12) {
-  c.line(x, y - size, x - size * 0.72, y + size, { width: 3, tone: "text" });
-  c.line(x - size * 0.72, y + size, x + size * 0.72, y + size, { width: 3, tone: "text" });
-  c.line(x + size * 0.72, y + size, x, y - size, { width: 3, tone: "text" });
+
+function drawChevron(c,x,y,size=13) {
+  c.line(x-size,y+size*.35,x,y-size*.45,{width:4,tone:"text"});
+  c.line(x,y-size*.45,x+size,y+size*.35,{width:4,tone:"text"});
+  c.line(x-size*.48,y+size*.2,x,y-size*.6,{width:3,tone:"quiet"});
+  c.line(x,y-size*.6,x+size*.48,y+size*.2,{width:3,tone:"quiet"});
 }
-function drawHeader(c) {
-  c.text(MODES[S.mode], 18, 18, { size: 16, tone: "quiet" });
-  if (!S.preview && S.fix?.course != null) c.text((S.fix.gps ? "GPS " : "COMPASS ") + Math.round(S.fix.course) % 360 + "°", 270, 18, { size: 16, align: "center", tone: "text" });
-  if (!S.preview && S.fix?.course != null) c.text((S.fix.gps ? "GPS " : "COMPASS ") + Math.round(S.fix.course) % 360 + "°", 270, 18, { size: 16, align: "center", tone: "text" });
-  c.text(`${S.mode + 1}/3`, 522, 18, { size: 16, align: "right", tone: "quiet" });
-  c.line(18, 34, 522, 34, { width: 2, tone: "quiet" });
+function drawLimit(c,cx,cy,r,size) {
+  c.circle(cx,cy,r,{width:3,tone:"text"});
+  c.number(limitText(),cx-36,cy-size*.52,{height:size,tone:"text"});
 }
-function speedText() { return Number.isFinite(S.speedMph) ? String(Math.max(0, Math.round(S.speedMph))) : "--"; }
+function drawManoeuvre(c,x,y,compact=false) {
+  if (!S.bend || S.bend.distanceM>1000) return;
+  const left=S.bend.direction==="LEFT", d=compact?10:14;
+  c.line(x+(left?d:-d),y-5,x,y-5,{width:3,tone:"peak"});
+  c.line(x,y-5,x,y+6,{width:3,tone:"peak"});
+  c.line(x+(left?d:-d),y-5,x+(left?d*.55:-d*.55),y-10,{width:3,tone:"peak"});
+  c.line(x+(left?d:-d),y-5,x+(left?d*.55:-d*.55),y,{width:3,tone:"peak"});
+  c.text((S.bend.severity==="SHARP"?"SHARP ":"")+S.bend.direction+" · "+bendDistance(),x+23,y+1,{size:compact?15:18,tone:"peak"});
+}
+function drawHeader(c) {}
+function speedText() { return Number.isFinite(S.speedMph) ? String(Math.max(0, Math.round(S.speedMph))).padStart(2,"0") : "--"; }
 function limitText() { return Number.isFinite(S.limitMph) ? String(Math.round(S.limitMph)) : "--"; }
-function bendLabel() { return S.bend ? `${S.bend.severity} ${S.bend.direction}  ${S.bend.distanceM} M` : "NO SHARP BEND AHEAD"; }
-function bendDistance() { return S.bend ? `${Math.max(0.1, S.bend.distanceM / 1609.344).toFixed(1)} MI` : ""; }
-
+function bendDistance() { return Math.max(0.1,S.bend.distanceM/1609.344).toFixed(1)+" MI"; }
 function drawSpeedCard(c) {
-  c.number(speedText(), 34, 55, { height: 108, tone: "text" });
-  c.text("MPH", 43, 178, { size: 19, tone: "quiet" });
-  c.circle(445, 116, 47, { width: 3, tone: "text" });
-  c.number(limitText(), 414, 94, { height: 44, tone: "peak" });
-  c.text("LIMIT", 445, 174, { size: 16, align: "center", tone: "quiet" });
-  if (S.bend && S.bend.distanceM <= 900) {
-    c.icon(S.bend.direction === "LEFT" ? "left" : "right", 245, 56, { size: 30, tone: "peak" });
-    c.text(`${S.bend.severity} ${S.bend.direction}`, 271, 53, { size: 19, tone: "peak" });
-    c.text(`${bendDistance()} AHEAD`, 271, 77, { size: 16, tone: "quiet" });
-  }
-  if (S.roadName) c.text(S.roadName, 300, 201, { size: 16, align: "center", tone: "quiet" });
+  c.number(speedText(),24,42,{height:112,tone:"text"});
+  c.text("MPH",92,174,{size:17,align:"center",tone:"quiet"});
+  const over=Number.isFinite(S.speedMph)&&Number.isFinite(S.limitMph)&&S.speedMph>S.limitMph;
+  drawLimit(c,455,110,43,Number(limitText())>=100?34:41);
+  c.text(Number.isFinite(S.limitMph)?"LIMIT":"NO LIMIT DATA",455,169,{size:14,align:"center",tone:over?"peak":"quiet"});
+  drawManoeuvre(c,252,92);
+  if(S.roadName)c.text(S.roadName,252,193,{size:14,align:"center",tone:"quiet"});
 }
-
 function drawRoadCard(c) {
-  const points = S.fix?.course != null ? projectRoad(S.fix) : [];
-  if (points.length >= 2) {
-    for (let index = 1; index < points.length; index++) {
-      const nearWidth = 12 + 96 / (1 + points[index - 1].forward / 45);
-      const farWidth = 12 + 96 / (1 + points[index].forward / 45);
-      c.line(points[index - 1].x - nearWidth, points[index - 1].y, points[index].x - farWidth, points[index].y, { width: 3, tone: "trace" });
-      c.line(points[index - 1].x + nearWidth, points[index - 1].y, points[index].x + farWidth, points[index].y, { width: 3, tone: "trace" });
-      if (index % 2 === 0) c.line(points[index - 1].x, points[index - 1].y, points[index].x, points[index].y, { width: 3, tone: "text" });
+  const points=S.fix?.course!=null?projectRoad(S.fix):[];
+  c.text(speedText()+" MPH",18,25,{size:17,tone:"text"});
+  c.text(limitText(),522,25,{size:19,align:"right",tone:"text"});
+  if(points.length>=2) {
+    for(let i=1;i<points.length;i++) {
+      const a=points[i-1],b=points[i],wa=12+96/(1+a.forward/45),wb=12+96/(1+b.forward/45);
+      c.line(a.x-wa,a.y,b.x-wb,b.y,{width:3,tone:"trace"});
+      c.line(a.x+wa,a.y,b.x+wb,b.y,{width:3,tone:"trace"});
+      if(i%3===0)c.line(a.x,a.y,b.x,b.y,{width:2,tone:"quiet"});
     }
-    drawTriangle(c, 232, 190, 10);
-    if (S.bend) {
-      const mark = points.reduce((best, point) => Math.abs(point.forward - S.bend.distanceM) < Math.abs(best.forward - S.bend.distanceM) ? point : best, points[0]);
-      const edgeX = Math.max(63, Math.min(477, mark.x - 24));
-      c.icon(S.bend.direction === "LEFT" ? "left" : "right", edgeX, mark.y, { size: 34, tone: "peak" });
-    }
-  } else {
-    c.text("ROAD PREVIEW NEEDS LIVE DATA", 270, 111, { size: 19, align: "center", tone: "quiet" });
-    c.text(S.message.slice(0, 42), 270, 140, { size: 16, align: "center", tone: "quiet" });
-    drawTriangle(c, 270, 190, 10);
-  }
-  c.text(`${speedText()} MPH`, 18, 53, { size: 19, tone: "text" });
-  c.text(`${limitText()} LIMIT`, 522, 53, { size: 19, align: "right", tone: "text" });
-  if (S.bend) c.text(`${S.bend.severity} ${S.bend.direction}  ${bendDistance()}`, 270, 78, { size: 16, align: "center", tone: "peak" });
+    drawChevron(c,270,195);
+  } else c.text(S.fix?.course==null?"WAITING FOR HEADING":"ROAD SHAPE UNAVAILABLE",270,155,{size:17,align:"center",tone:"quiet"});
+  drawManoeuvre(c,205,55,true);
+  if(S.roadName)c.text(S.roadName,270,207,{size:13,align:"center",tone:"quiet"});
 }
-
 function drawQuietCard(c) {
-  c.number(speedText(), 38, 54, { height: 98, tone: "text" });
-  c.text("MPH", 47, 169, { size: 19, tone: "quiet" });
-  c.circle(458, 82, 39, { width: 3, tone: "text" });
-  c.number(limitText(), 433, 60, { height: 44, tone: "peak" });
-  if (S.bend && S.bend.distanceM <= 650) {
-    c.icon(S.bend.direction === "LEFT" ? "left" : "right", 257, 133, { size: 34, tone: "peak" });
-    c.text(`${S.bend.severity} ${S.bend.direction}`, 285, 127, { size: 19, tone: "peak" });
-    c.text(`${bendDistance()} AHEAD`, 285, 153, { size: 16, tone: "quiet" });
-  }
-  if (S.roadName) c.text(S.roadName, 270, 202, { size: 16, align: "center", tone: "quiet" });
+  c.number(speedText(),32,52,{height:102,tone:"text"});
+  c.text("MPH",98,174,{size:16,align:"center",tone:"quiet"});
+  drawLimit(c,456,103,38,Number(limitText())>=100?30:36);
+  drawManoeuvre(c,190,166,true);
 }
-
 function draw() {
-  iolocal.draw((c) => {
-    drawHeader(c);
-    if (S.mode === 0) drawSpeedCard(c);
-    else if (S.mode === 1) drawRoadCard(c);
-    else drawQuietCard(c);
-  });
+  iolocal.draw(c=>{ if(!S.preview && S.fix?.course!=null) c.text((S.fix.gps?"GPS ":"COMPASS ")+(Math.round(S.fix.course)%360)+"°",270,18,{size:15,align:"center",tone:"quiet"}); if(S.mode===0)drawSpeedCard(c);else if(S.mode===1)drawRoadCard(c);else drawQuietCard(c); });
 }
 
 function parseSnapshot(body) {
