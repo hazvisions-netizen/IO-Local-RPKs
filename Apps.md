@@ -46,13 +46,13 @@ The emulator shows sample data where appropriate. Live service access, Lens perm
 Station name search includes common stations; a three-letter CRS code works for other National Rail stations. The route mode lists direct destination-filtered departures and does not plan multi-leg journeys. Voice text entry uses iPhone keyboard Dictation; the hosted RPK has no microphone API.
 ## Flappy IO
 
-**Version:** 1.0.0 · A monochrome flap game with Crown pause/menu control and a saved best score.
+**Version:** 1.1.0 - Faster pipe movement, Crown pause/menu control and a saved best score.
 
 **Aim:** Fly through the gaps on the 540 × 220 glasses display, score by passing pipes, and try to beat the best score saved on the phone.
 
 ![Flappy IO title screen emulator preview](screenshots/apps/flappy-io-title.png)
 
 - [App setup and controls](apps/flappy-wings/README.md)
-- [Download Flappy IO 1.0.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Flappy%20IO/flappy-io-1.0.0.rpk)
+- [Download Flappy IO 1.1.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Flappy%20IO/flappy-io-1.1.0.rpk)
 
 This is an emulator preview using synthetic game state; Crown input, timing and rendering need testing on Lens and physical glasses.
