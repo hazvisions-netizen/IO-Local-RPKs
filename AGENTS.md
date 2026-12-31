@@ -46,13 +46,19 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 ## Home Control
 
 - Preserve package ID `local.haz.home-control` for updates; increase the version for a release.
-- The manifest declares separate home and away addresses, token and alarm-code secrets, selected entity IDs, control folders, a boiler thermostat, up to two air conditioners, Alarm, refresh interval, optional home name and six dashboard choices. Home Control `0.6.0` defaults to the scrollable split Clean Folder View (folders/options left, selected room devices or control details right), shows the main thermostat's current temperature and folder names in headers, and keeps folder/device actions on their current screen. It fills entity lists on demand with Lens `offer` callbacks, provides a connection test action, and requests only `iolocal.listen` for press-started screen navigation. Speech must never trigger an HA write or replace alarm/bulk confirmation. Dynamic Lens callbacks, speech permissions, and physical-glasses rendering still need device checks.
+- The manifest declares separate home and away addresses, token and alarm-code secrets, selected entity IDs, control folders, a boiler thermostat, up to two air conditioners, Alarm, refresh interval, optional home name and six dashboard choices. Home Control `0.6.1` defaults to the scrollable split Clean Folder View (folders/options left, selected folder devices or control details right), shows the main thermostat's current temperature and folder names in headers, and keeps folder/device actions on their current screen. It fills entity lists on demand with Lens `offer` callbacks, provides a connection test action, and requests only `iolocal.listen` for press-started screen navigation. Speech must never trigger an HA write or replace alarm/bulk confirmation. Dynamic Lens callbacks, speech permissions, and physical-glasses rendering still need device checks.
 - Lens setup forms can ask the running app to populate `pick` and `groups` values dynamically using `from: "app"` and `iolocal.settings.offer()`. For Home Assistant device selection, use this flow when the installed Lens build supports it; retain a clear fallback/error state if the app cannot reach Home Assistant. Do not claim this is already implemented in the current Home Control release unless that app is updated and tested.
 - Home Assistant route failover is for reads. Never retry a write automatically when its response is ambiguous.
 - Confirm alarm and bulk actions. Keep Cancel as the default selection.
 - The Clean Folder View should include folders, Heating + AC, Alarm and app/settings items in one scrollable root list; crown scrolling must reach every item even when there are many folders. Folder screens must render their devices and a Back item. After a control action, return to that same screen so the user can repeat or reverse the action manually.
 - Lens build `202612301754` is the upstream-documented first build for user-entered Tailscale `address` targets (`100.64.0.0/10`, `fd7a:115c:a1e0::/48` or `.ts.net`), not the user's current reported Lens build. Confirm the phone's Tailscale VPN is active and the exact address is enabled in Lens. Tailscale values must stay user-entered; do not bake them into the manifest or package.
 - The RPK emulator runs only on `127.0.0.1`, executes loaded apps in an isolated worker and blocks live network access. Secret values must stay fake and non-editable. Keep the Home Assistant fixture generic and clearly label Lens/firmware limits.
+
+## Flight Departures
+
+- Flight Departures `0.7.0` supports Aviationstack, optional user-run API Anything, and Airportia's free read-only MCP board. Airportia provides up to 20 departures around now, refreshes data about every 10 minutes, is rate limited, and forbids automated bulk use. Keep calls to normal user refreshes; the emulator and local tests must use synthetic data.
+- `iolocal.listen` and `iolocal.location` are opt-in and start only after explicit menu selection. Speech uses one `listen` event and stops promptly; location requests one fix only. Keep denied, unavailable, empty and timeout messages visible while old flight rows remain on screen. If a provider refresh is already busy when the selected airport changes, queue a follow-up refresh for the latest selection.
+- Keep the build matrix mismatch documented: current upstream docs still call sensor APIs **Next build**, while the user reports Lens build `392923`, Lens release `1.0 (202612302023)`, and io-local firmware `261231.0412`. These are distinct identifiers; synthetic validation is not Lens or glasses validation.
 
 ## Build and validation
 
@@ -61,13 +67,13 @@ From the repository root, using Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.1.rpk"
 node --check apps/trains/main.js
 node --test apps/trains/trains.test.mjs
 node tools/pack-rpk.mjs apps/trains "Latest RPK's Developed (Current Versions)/Trains/trains-1.6.0.rpk"
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.6.0.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.7.0.rpk"
 node --check tools/rpk-emulator/server.mjs
 node --check tools/rpk-emulator/emulator.js
 ```

@@ -36,7 +36,7 @@ function harness(search = "trains from Stratford to London Liverpool Street", li
     listen,
   };
   const context = vm.createContext({ iolocal: api, URL, URLSearchParams, btoa: (value) => Buffer.from(value, "binary").toString("base64"), Date, setInterval: () => 1, clearInterval() {} });
-  vm.runInContext(`${source}\nglobalThis.__app = { state: S, parseQuery, stationMatches, serviceRows, settings, transitousStops, transitousRows, getBoard };`, context);
+  vm.runInContext(`${source}\nglobalThis.__app = { state: S, parseQuery, stationMatches, serviceRows, settings, transitousStops, transitousRows, transitousTime, getBoard };`, context);
   return { ...context.__app, requests, storage, drawings, handlers };
 }
 
@@ -68,6 +68,12 @@ test("Transitous can run without a Darwin token while Darwin still requires it",
   assert.equal(transitous.settings().token, "");
   const darwin = harness("LST", { start() {}, stop() {} }, false, "darwin", "");
   assert.match(darwin.settings().error, /Darwin token/);
+});
+
+test("Transitous timestamps render in UK local time across daylight saving", () => {
+  const h = harness("LST");
+  assert.equal(h.transitousTime("2026-07-01T08:14:00Z"), "09:14");
+  assert.equal(h.transitousTime("2026-12-31T08:14:00Z"), "08:14");
 });
 
 test("Transitous uses current geocode and v6 stop-times endpoints, filters a route, and labels realtime per row", async () => {

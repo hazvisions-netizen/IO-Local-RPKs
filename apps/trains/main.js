@@ -158,9 +158,9 @@ function transitousRows(body, arrivals, destination) {
     const actual = item?.realTime === true;
     const cancelled = item?.cancelled === true || item?.tripCancelled === true;
     let status = cancelled ? "CANCELLED" : actual ? "LIVE" : "TIMETABLE";
-    if (!cancelled && actual && scheduled && predicted && time(scheduled) !== time(predicted)) status = `LIVE ${time(predicted)}`;
+    if (!cancelled && actual && scheduled && predicted && transitousTime(scheduled) !== transitousTime(predicted)) status = `LIVE ${transitousTime(predicted)}`;
     const endpoint = arrivals ? item?.tripFrom?.name : item?.headsign || item?.tripTo?.name;
-    return { time: time(actual && predicted ? predicted : scheduled || predicted), place: clean(endpoint || "Service details unavailable"), status, platform: clean(place.platformCode || place.platform || "-", 8) };
+    return { time: transitousTime(actual && predicted ? predicted : scheduled || predicted), place: clean(endpoint || "Service details unavailable"), status, platform: clean(place.platformCode || place.platform || "-", 8) };
   }).filter((item) => item.time !== "--:--");
 }
 
@@ -236,6 +236,13 @@ function arrivalsUrl(station) {
 }
 function clean(value, limit = 30) { return String(value || "").replace(/[\r\n\t]/g, " ").trim().slice(0, limit); }
 function time(value) { const m = String(value || "").match(/(?:T| )(\d{2}:\d{2})/); return m ? m[1] : /^\d{2}:\d{2}/.test(String(value || "")) ? String(value).slice(0, 5) : "--:--"; }
+function transitousTime(value) {
+  if (/^\d{2}:\d{2}/.test(String(value || ""))) return time(value);
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "--:--";
+  try { return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date); }
+  catch { return time(value); }
+}
 function serviceRows(board, arrivals = false) {
   const raw = board?.trainServices || board?.services || [];
   return raw.map((item) => {

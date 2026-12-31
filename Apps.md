@@ -17,12 +17,12 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 **Version:** 0.6.1
 
-**Aim:** Choose an airport, search by voice or request a one-time nearest-airport lookup, then browse its departures using Aviationstack or an optional user-run API Anything adapter.
+**Aim:** Choose or find an airport and browse its departures using Aviationstack, Airportia's near-now board, or an optional user-run API Anything adapter.
 
 ![Flight Departures board emulator preview](screenshots/apps/flight-departures-board.png)
 
 - [Setup and usage](apps/flight-departures/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.6.1.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.7.0.rpk)
 
 ## Trains
 

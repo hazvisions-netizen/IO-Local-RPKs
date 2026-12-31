@@ -29,9 +29,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Version:** 0.6.1 - Adds press-started voice airport search and a one-time nearest-airport lookup.
+**Version:** 0.7.0 - Adds Airportia's optional near-now departures and completes press-started voice search and one-time nearest-airport lookup.
 
-**Aim:** Choose or find an airport and browse its departures on the glasses, using Aviationstack or an optional user-run API Anything adapter.
+**Aim:** Choose or find an airport and browse its departures on the glasses, using Aviationstack, Airportia's near-now board, or an optional user-run API Anything adapter.
 
 ![Flight Departures board preview](screenshots/apps/flight-departures-board.png)
 

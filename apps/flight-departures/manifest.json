@@ -16,7 +16,7 @@
         { "value": "api-anything", "label": "Home server (API Anything)" }
       ],
       "default": "aviationstack",
-      "help": "Choose Aviationstack or your own HTTPS API Anything service. The home-server option needs API Anything configured to return departure rows."
+      "help": "Choose Aviationstack, Airportia's credential-free near-now board, or your own HTTPS API Anything service. Airportia is rate limited and does not provide a full future timetable."
     },
     {
       "key": "airport",

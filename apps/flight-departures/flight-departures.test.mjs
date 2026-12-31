@@ -51,10 +51,11 @@ async function settle(app) {
   }
 }
 
-test("manifest declares Aviationstack host and stores both provider credentials as secrets", () => {
+test("manifest declares provider hosts, source choices and required credential secrets", () => {
   assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com", "www.airportia.com"]);
   assert.equal(manifest.version, "0.7.0");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.listen"]);
+  assert.deepEqual(manifest.settings.find((setting) => setting.key === "source")?.options.map((option) => option.value), ["aviationstack", "airportia", "api-anything"]);
   assert.equal(manifest.settings.find((setting) => setting.key === "apiKey")?.kind, "secret");
   assert.equal(manifest.settings.find((setting) => setting.key === "airport")?.kind, "text");
   assert.equal(manifest.settings.find((setting) => setting.key === "airport")?.required, undefined);
