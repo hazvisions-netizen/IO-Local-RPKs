@@ -33,6 +33,27 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 [Flight Departures setup and usage](apps/flight-departures/README.md) · [App catalogue](Apps.md)
 
+## Current Capabilities and Limitations
+
+This is a snapshot of the hosted-app API, which is evolving. Check the [current io-local hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) against the Lens build you are using; capabilities and restrictions may change.
+
+### RPKs can
+
+- Run JavaScript inside Lens on the iPhone and draw a monochrome 540 × 220 glasses screen.
+- Respond to Crown turns and presses, app lifecycle events, and settings changes.
+- Use Lens-generated setup forms for text, secrets, numbers, switches, choices and device addresses.
+- Keep app preferences in per-app storage and make network requests to destinations the user has enabled in Lens.
+- Use the documented hosted `iolocal` APIs and a limited subset of `rapp` exports.
+
+### RPKs currently cannot
+
+- Run independently on the glasses; Lens on the iPhone must be connected.
+- Access the microphone, location/GPS, compass, gyro, contacts, photos or arbitrary files through the hosted-app API.
+- Build setup pickers dynamically from a service such as Home Assistant; manifest choices are fixed.
+- Use the full native RayNeo RApp API or draw a full-colour interface with unrestricted images.
+
+Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; local-device addresses follow separate Lens checks. The emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
+
 ## Build and check Home Control
 
 Use Node.js 22.18 or newer:
