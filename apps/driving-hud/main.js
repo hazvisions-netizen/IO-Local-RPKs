@@ -92,7 +92,7 @@ function projectRoad(fix) {
     .sort((a, b) => a.forward - b.forward);
   return projected.map((point) => {
     const scale = 920 / (point.forward + 145);
-    return { x: Math.max(45, Math.min(495, 270 + point.lateral * scale)), y: Math.max(38, Math.min(206, 204 - point.forward * 0.15)), forward: point.forward };
+    return { x: Math.max(45, Math.min(495, 270 + point.lateral * scale)), y: Math.max(42, Math.min(206, 204 - Math.sqrt(point.forward) * 6.2)), forward: point.forward };
   });
 }
 function drawTriangle(c, x, y, size = 12) {
@@ -135,7 +135,6 @@ function drawRoadCard(c) {
       const mark = points.reduce((best, point) => Math.abs(point.forward - S.bend.distanceM) < Math.abs(best.forward - S.bend.distanceM) ? point : best, points[0]);
       const edgeX = Math.max(63, Math.min(477, mark.x - 24));
       c.icon(S.bend.direction === "LEFT" ? "left" : "right", edgeX, mark.y, { size: 26, tone: "peak" });
-      c.text(`${S.bend.severity} ${S.bend.distanceM} M`, 18, 52, { size: 16, tone: "peak" });
     }
   } else {
     c.text("ROAD PREVIEW NEEDS LIVE DATA", 270, 103, { size: 19, align: "center", tone: "quiet" });
@@ -144,6 +143,7 @@ function drawRoadCard(c) {
   }
   c.number(speedText(), 16, 47, { height: 32, tone: "text" });
   c.text(`MPH  /  ${limitText()} LIMIT`, 522, 61, { size: 16, align: "right", tone: "text" });
+  if (S.bend) c.text(`${S.bend.severity} ${S.bend.direction}  ${S.bend.distanceM} M`, 18, 82, { size: 16, tone: "peak" });
 }
 
 function drawQuietCard(c) {

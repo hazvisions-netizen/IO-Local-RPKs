@@ -47,3 +47,14 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 - [Setup and controls](apps/flappy-wings/README.md)
 - [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flappy%20IO/flappy-io-1.7.0.rpk)
+
+## Driving HUD
+
+**Version:** 0.1.0
+
+**Aim:** Show GPS speed in MPH, mapped speed limits and upcoming sharp bends across three switchable glasses cards. The optional perspective road preview places its bend cue to the left for UK traffic.
+
+![Driving HUD Speed First emulator preview with synthetic data](screenshots/apps/driving-hud-speed-first.png)
+
+- [Setup and usage](apps/driving-hud/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.0.rpk)

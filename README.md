@@ -59,6 +59,16 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 [Flappy IO setup and controls](apps/flappy-wings/README.md) · [App catalogue](Apps.md)
 
+### Driving HUD
+
+**Version:** 0.1.0 - Adds three Crown-switchable cards for speed, road preview and quiet glance, with UK left-side bend cues.
+
+**Aim:** Show GPS speed in MPH, a mapped speed limit and upcoming sharp bends without navigation.
+
+![Driving HUD Speed First emulator preview with synthetic data](screenshots/apps/driving-hud-speed-first.png)
+
+[Driving HUD setup and usage](apps/driving-hud/README.md) · [App catalogue](Apps.md)
+
 ## Current Capabilities and Limitations
 
 This is a changing snapshot. The upstream [hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) and Lens release notes currently disagree about the newest sensor APIs. The user reports running Lens build `392923`. The supplied changelog entry is Lens `1.0 (202612302023)` and says it brings io-local firmware `261231.0412`; keep these identifiers separate. Earlier build `202612301754` remains the upstream-documented first build for dynamic setup and Tailscale addresses, not the current installed build.
