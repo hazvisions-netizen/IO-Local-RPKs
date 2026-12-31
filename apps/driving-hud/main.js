@@ -133,8 +133,7 @@ function drawChevron(c,x,y,size=13) {
 function drawLimit(c,cx,cy,r,size,over=false) {
   c.circle(cx,cy,r,{width:over?4:3,tone:over?"peak":"text"});
   const label=limitText();
-  const width=Math.ceil(label.length*size*.62);
-  c.number(label,cx-width/2,cy-size*.55,{height:size,tone:over?"peak":"text"});
+  c.number(label,cx,cy-size/2,{height:size,align:"center",tone:over?"peak":"text"});
 }
 function drawManoeuvre(c,x,y,compact=false) {
   if (!S.bend || S.bend.distanceM>1000) return;

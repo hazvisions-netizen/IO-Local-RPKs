@@ -97,9 +97,9 @@ test("speed limit circle centres one, two and three digits and highlights oversp
     app.screen.drawSpeedCard(new Proxy({}, {get:(_,name)=>(...args)=>commands.push([String(name),...args])}));
     const number=commands.find(([kind,value])=>kind==="number"&&value===String(limit));
     assert.ok(number);
-    const size=number[4].height;
-    const estimate=Math.ceil(String(limit).length*size*.62);
-    assert.ok(Math.abs(number[2]+estimate/2-455)<1);
+    assert.equal(number[2],455);
+    assert.equal(number[3],110-number[4].height/2);
+    assert.equal(number[4].align,"center");
     assert.equal(number[4].tone,"peak");
   }
 });
