@@ -26,8 +26,8 @@ The user enters and enables each exact address in Lens. For an away address over
 - **Tiles** shows a scrollable two-column dashboard.
 - **Quick** pins Heating and Alarm beside folders and confirmed **All off**.
 - **Clean Folder View** is the default split screen: Crown-scroll the folders and options on the left, and see the selected folder's devices or the selected control's details on the right. Crown through every folder, Heating + AC, Alarm, Voice search, Refresh and More settings; it does not stop at the first screenful.
-- **At a glance** highlights Heating and Alarm above room summaries.
-- **Clean list** uses a single scrollable list for dedicated controls and rooms.
+- **At a glance** highlights Heating and Alarm above folder summaries.
+- **Clean list** uses a single scrollable list for dedicated controls and folders.
 - Every submenu includes a Back item. Alarm code entry has a BACK choice. Alarm and bulk actions require confirmation, with Cancel selected by default.
 
 All six layouts use Crown scrolling across the complete item list, including when there are many folders. Inside a folder, its name appears in the header and its devices remain selectable. Device and climate actions return to the same control screen after completion, so you can change the state again; use the visible Back item to leave. The home heading shows `Home Control · <your name>` and the main thermostat's current temperature (or `TEMP --` when it is unavailable).

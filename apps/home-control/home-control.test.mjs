@@ -151,7 +151,7 @@ test("voice search reports denied, problem and unavailable access", async () => 
   assert.ok(unavailable.frames.at(-1).some((text) => text.includes("Speech search unavailable")));
 });
 
-test("Clean Folder View is the default and scrolls through Heating, Alarm, rooms, voice and settings", async () => {
+test("Clean Folder View is the default and scrolls through Heating, Alarm, folders, voice and settings", async () => {
   const app = harness("clean-folder-view");
   await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("ONLINE"))));
   assert.equal(JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8")).settings.find((field) => field.key === "dashboard").default, "clean-folder-view");
@@ -306,7 +306,7 @@ test("RPK contains the secret setting and no credential values", () => {
   const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
   const source = entries.get("main.js").toString("utf8");
   assert.equal(manifest.package, "local.haz.home-control");
-  assert.equal(manifest.version, "0.6.0");
+  assert.equal(manifest.version, "0.6.1");
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
   assert.ok(manifest.settings.some((field) => field.key === "homeName" && field.kind === "text"));
   assert.deepEqual(manifest.settings.find((field) => field.key === "dashboard").options.map(({ value }) => value), ["folders", "tiles", "quick", "clean-folder-view", "at-a-glance", "clean-list"]);

@@ -412,7 +412,7 @@ function startVoiceSearch() {
   if (typeof iolocal.listen?.start !== "function") { S.message = "Speech search unavailable in this Lens session"; draw(); return; }
   if (listening) return;
   listening = true;
-  S.message = "Listening: say a room or control";
+  S.message = "Listening: say a folder or control";
   draw();
   try {
     const result = iolocal.listen.start();
@@ -460,7 +460,7 @@ iolocal.on("listen", (event) => {
   try { iolocal.listen?.stop?.(); } catch {}
   S.voiceMatches = findVoiceMatches(event?.text);
   S.page = "voice-results"; S.index = 0;
-  S.message = S.voiceMatches.length ? "Choose a match to open" : "No matching room or control";
+  S.message = S.voiceMatches.length ? "Choose a match to open" : "No matching folder or control";
   draw();
 });
 
@@ -535,7 +535,7 @@ function drawAtAGlance(c, list) {
     c.text(item.label.slice(0, 20), x + 12, 88, { size: 17, tone: selected ? "text" : "quiet" });
     c.text(item.status.slice(0, 24), x + 12, 110, { size: 14, tone: selected ? "peak" : "quiet" });
   }
-  c.text("ROOMS", 22, 149, { size: 13, tone: "quiet" });
+  c.text("FOLDERS", 22, 149, { size: 13, tone: "quiet" });
   list.filter((item) => item.kind === "folder-open").slice(0, 3).forEach((item, at) => {
     const x = 83 + at * 145, selected = list[S.index] === item;
     c.rect(x, 135, 137, 35, { width: 2, tone: selected ? "peak" : "trace" });
