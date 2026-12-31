@@ -1,6 +1,6 @@
 # Home Control
 
-Hosted Home Assistant controls for io-local glasses through Lens. Release `0.6.2` keeps Folders, Tiles, Quick, Clean Folder View, At a glance and Clean list, and adds an arrow beside the selected item in the split folder view. Clean Folder View is the default. The header can show a name you choose after "Home Control" and the current temperature from your main heating thermostat.
+Hosted Home Assistant controls for io-local glasses through Lens. Release `0.6.3` adds Folder Wheel as a seventh dashboard. Crown turning rotates the choices through the centre; the selected item is larger than its neighbours. Clean Folder View remains the default. The header can show a name you choose after "Home Control" and the current temperature from your main heating thermostat.
 
 ## Set it up in Lens
 
@@ -12,7 +12,7 @@ Open **Glasses > Apps > Home Control > Set up**.
 4. Tap **Devices to show** to load the Home Assistant entity list. Lens groups it by device type; tick the devices you want. The app offers supported entity IDs and friendly names from Home Assistant. If the list is empty, check the address, Lens network permission and token.
 5. In **Controls and folders**, add, rename or remove folders and assign selected switches, lights, fans and other supported controls. Controls you leave unassigned appear under their normal device group.
 6. Choose your boiler thermostat under **Main heating thermostat**, up to two other climate devices under **Air conditioning units**, and one selected alarm panel under **Alarm**. The thermostat supplies the header temperature; all selected climate devices appear in Heating + AC.
-7. Under **Glasses dashboard**, enter a home name (for example, “My Home”), select one of the six layouts and save.
+7. Under **Glasses dashboard**, enter a home name (for example, “My Home”), select one of the seven layouts and save.
 
 The app reads Home Assistant's state list only when you ask Lens to load devices. While running, it polls only selected entities plus the chosen Heating and Alarm entities. It does not save the full entity inventory. If access is denied or a request fails, setup displays a short status and error. Unavailable selected entities remain visible as unavailable on the glasses.
 
@@ -26,17 +26,18 @@ The user enters and enables each exact address in Lens. For an away address over
 - **Tiles** shows a scrollable two-column dashboard.
 - **Quick** pins Heating and Alarm beside folders and confirmed **All off**.
 - **Clean Folder View** is the default split screen: Crown-scroll the folders and options on the left, with an arrow beside the selected item, and see the selected folder's devices or the selected control's details on the right. Crown through every folder, Heating + AC, Alarm, Voice search, Refresh and More settings; it does not stop at the first screenful.
+- **Folder Wheel** places the focused choice in the middle of a curved wheel, with larger text than nearby choices. Crown turning rotates through the list and wraps at both ends; press opens the centred choice.
 - **At a glance** highlights Heating and Alarm above folder summaries.
 - **Clean list** uses a single scrollable list for dedicated controls and folders.
 - Every submenu includes a Back item. Alarm code entry has a BACK choice. Alarm and bulk actions require confirmation, with Cancel selected by default.
 
-All six layouts use Crown scrolling across the complete item list, including when there are many folders. Inside a folder, its name appears in the header and its devices remain selectable. Device and climate actions return to the same control screen after completion, so you can change the state again; use the visible Back item to leave. The home heading shows `Home Control · <your name>` and the main thermostat's current temperature (or `TEMP --` when it is unavailable).
+All seven layouts use Crown scrolling across the complete item list, including when there are many folders. Inside a folder, its name appears in the header and its devices remain selectable. Device and climate actions return to the same control screen after completion, so you can change the state again; use the visible Back item to leave. The home heading shows `Home Control · <your name>` and the main thermostat's current temperature (or `TEMP --` when it is unavailable).
 
 Heating + AC opens one list containing the main boiler thermostat and up to two air conditioners. Choose a unit to see its supported HVAC modes, target temperature controls and power action. After changing a setting, the app stays on that unit. Back returns directly to the home dashboard.
 
 ## Voice search status
 
-Home Control `0.6.2` requests only `iolocal.listen`. On the glasses, scroll to **Voice search** and press to start one transcription. Say a folder/device name, “heating”, or “alarm”; choose a result to open its screen. Speech never toggles a device, changes heating, arms/disarms the alarm, or confirms any action. Cancel and all device actions retain their existing confirmation flow.
+Home Control `0.6.3` requests only `iolocal.listen`. On the glasses, scroll to **Voice search** and press to start one transcription. Say a folder/device name, “heating”, or “alarm”; choose a result to open its screen. Speech never toggles a device, changes heating, arms/disarms the alarm, or confirms any action. Cancel and all device actions retain their existing confirmation flow.
 
 Lens may transcribe nearby speech while listening. The feature is opt-in in Lens and starts only after the explicit press; the app stops listening after a final transcript, a problem, app pause, or app stop. If permission is denied or unavailable, Home Control shows an error and normal Crown navigation remains available. Speech text is not intentionally saved.
 
@@ -51,7 +52,7 @@ From the repository root with Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.2.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.3.rpk"
 ```
 
 The tests use synthetic Home Assistant responses. They do not prove real Home Assistant connectivity, Lens dynamic setup callbacks, Tailscale routing, or physical glasses behavior.

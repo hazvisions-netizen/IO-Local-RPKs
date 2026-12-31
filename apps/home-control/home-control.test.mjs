@@ -23,7 +23,7 @@ function unzip(data) {
 }
 
 function harness(dashboard = "folders", listen = { start() {}, stop() {} }) {
-  const handlers = {}, frames = [], requests = [], offers = [], statuses = [];
+  const handlers = {}, frames = [], textRuns = [], requests = [], offers = [], statuses = [];
   let fetchFailure = null, apiRootStatus = 200;
   const states = [
     { entity_id: "switch.kitchen", state: "on", attributes: { friendly_name: "Kitchen" } },
@@ -52,10 +52,11 @@ function harness(dashboard = "folders", listen = { start() {}, stop() {} }) {
     on(name, work) { handlers[name] = work; },
     listen,
     draw(work) {
-      const text = [];
-      const c = { text: (value) => text.push(String(value)), line() {}, rect() {}, circle() {}, brackets() {} };
+      const text = [], runs = [];
+      const c = { text: (value, x, y, options = {}) => { text.push(String(value)); runs.push({ value: String(value), x, y, ...options }); }, line() {}, rect() {}, circle() {}, brackets() {} };
       work(c);
       frames.push(text);
+      textRuns.push(runs);
     },
     async fetch(url, init = {}) {
       if (fetchFailure) throw fetchFailure;
@@ -89,7 +90,7 @@ function harness(dashboard = "folders", listen = { start() {}, stop() {} }) {
     clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     Date, Math, JSON, Object, String, Number, Set, Map, Array, Boolean, RegExp, Error,
   });
-  return { handlers, frames, requests, states, settingsValues, offers, statuses, setFetchFailure: (error) => { fetchFailure = error; }, setApiRootStatus: (status) => { apiRootStatus = status; } };
+  return { handlers, frames, textRuns, requests, states, settingsValues, offers, statuses, setFetchFailure: (error) => { fetchFailure = error; }, setApiRootStatus: (status) => { apiRootStatus = status; } };
 }
 
 async function waitFor(condition) {
@@ -170,6 +171,24 @@ test("Clean Folder View is the default and scrolls through Heating, Alarm, folde
   assert.ok(app.frames.at(-1).some((text) => text.includes("House alarm")));
   app.handlers.turn(20);
   assert.ok(app.frames.at(-1).some((text) => text.includes("More settings")));
+});
+
+test("Folder Wheel centres a larger selection and wraps Crown scrolling", async () => {
+  const app = harness("folder-wheel");
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("ONLINE"))));
+  const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
+  const dashboard = manifest.settings.find((field) => field.key === "dashboard");
+  assert.ok(dashboard.options.some((option) => option.value === "folder-wheel" && option.label === "Folder Wheel"));
+  assert.ok(app.frames.at(-1).includes("FOLDER WHEEL"));
+  assert.ok(app.frames.at(-1).includes("CROWN: TURN WHEEL · PRESS: OPEN · ONLINE"));
+  assert.ok(app.textRuns.at(-1).some((run) => run.size === 21));
+  assert.ok(app.textRuns.at(-1).some((run) => run.size === 12 && run.tone === "quiet"));
+  app.handlers.turn(-1);
+  assert.ok(app.frames.at(-1).includes("More settings"));
+  app.handlers.turn(1);
+  assert.ok(app.frames.at(-1).some((text) => text === "Kitchen"));
+  app.handlers.press();
+  assert.ok(app.frames.at(-1).some((text) => text.includes("Back to dashboard")));
 });
 
 test("Heating hub includes the main boiler and two air conditioners; selecting an HVAC mode stays on that unit", async () => {
@@ -308,10 +327,10 @@ test("RPK contains the secret setting and no credential values", () => {
   const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
   const source = entries.get("main.js").toString("utf8");
   assert.equal(manifest.package, "local.haz.home-control");
-  assert.equal(manifest.version, "0.6.2");
+  assert.equal(manifest.version, "0.6.3");
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
   assert.ok(manifest.settings.some((field) => field.key === "homeName" && field.kind === "text"));
-  assert.deepEqual(manifest.settings.find((field) => field.key === "dashboard").options.map(({ value }) => value), ["folders", "tiles", "quick", "clean-folder-view", "at-a-glance", "clean-list"]);
+  assert.deepEqual(manifest.settings.find((field) => field.key === "dashboard").options.map(({ value }) => value), ["folders", "tiles", "quick", "clean-folder-view", "folder-wheel", "at-a-glance", "clean-list"]);
   assert.equal(manifest.settings.find((field) => field.key === "dashboard").default, "clean-folder-view");
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
   assert.equal(manifest.settings.find((field) => field.key === "token")?.kind, "secret");

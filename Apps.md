@@ -4,14 +4,14 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Home Control
 
-**Version:** 0.6.2
+**Version:** 0.6.3
 
 **Aim:** View and control selected Home Assistant devices, a boiler thermostat, up to two air conditioners and an alarm. Organise supported controls into folders, use the split Clean Folder View by default to see selected folder contents beside the folder list, and navigate by voice after an explicit press.
 
 ![Home Control dashboard emulator preview](screenshots/apps/home-control-dashboard.png)
 
 - [Setup and usage](apps/home-control/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Home%20Control/home-control-0.6.2.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Home%20Control/home-control-0.6.3.rpk)
 
 ## Flight Departures
 

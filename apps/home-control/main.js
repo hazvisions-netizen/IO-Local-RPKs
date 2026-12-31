@@ -526,6 +526,41 @@ function drawCleanFolderView(c, list) {
   const status = S.busy ? `SYNCING · ${route}` : S.connectionStatus === "online" ? `ONLINE · ${route} · ${updated}` : S.connectionStatus === "partial" ? `PARTIAL · ${route} · ${updated}` : S.connectionStatus === "setup" ? "SETUP REQUIRED" : "OFFLINE";
   c.text(`${S.index + 1}/${list.length} · ${status}`, 270, 205, { size: 12, align: "center", tone: S.busy || S.connectionStatus === "online" ? "peak" : "text" });
 }
+
+function drawFolderWheel(c, list) {
+  drawNamedHeader(c, "FOLDER WHEEL");
+  const cx = 62, cy = 108, radius = 66;
+  const points = [-52, -26, 0, 26, 52].map((degrees) => {
+    const angle = degrees * Math.PI / 180;
+    return [cx + radius * Math.cos(angle), cy + radius * Math.sin(angle)];
+  });
+  for (let at = 0; at < points.length - 1; at++) c.line(...points[at], ...points[at + 1], { tone: "trace", width: 1 });
+  for (let offset = -2; offset <= 2; offset++) {
+    const index = (S.index + offset + list.length) % list.length;
+    const item = list[index], [x, y] = points[offset + 2], distance = Math.abs(offset), selected = offset === 0;
+    if (selected) c.brackets(83, 87, 144, 34, { width: 2, tone: "peak" });
+    c.text(String(item.label || "").slice(0, 16), x, y, { size: selected ? 21 : distance === 1 ? 15 : 12, align: "center", tone: selected ? "text" : "quiet" });
+  }
+  c.line(246, 50, 246, 180, { tone: "trace" });
+  const selected = list[S.index], kind = selected?.kind, rightX = 266;
+  c.text(kind === "folder-open" ? selected.label.toUpperCase() : String(selected?.folder || "HOME OPTIONS"), rightX, 58, { size: 15, tone: "peak" });
+  if (kind === "folder-open") {
+    c.text(`${selected.group.devices.length} device${selected.group.devices.length === 1 ? "" : "s"} · ${selected.group.active} on`, rightX, 78, { size: 13, tone: "text" });
+    selected.group.devices.slice(0, 3).forEach((device, row) => {
+      const y = 103 + row * 22;
+      c.text(nameOf(device).slice(0, 20), rightX, y, { size: 14, tone: "text" });
+      c.text(stateLabel(device).slice(0, 10), 515, y, { size: 12, align: "right", tone: stateTone(device) });
+    });
+  } else {
+    c.text(String(selected?.label || "Select an option").slice(0, 24), rightX, 91, { size: 16, tone: "text" });
+    c.text(String(selected?.status || "Crown to turn the wheel").slice(0, 30), rightX, 116, { size: 13, tone: "text" });
+    c.text("PRESS: OPEN", rightX, 143, { size: 12, tone: "quiet" });
+  }
+  c.line(20, 190, 520, 190, { tone: "trace" });
+  const connection = S.busy ? "SYNCING" : S.connectionStatus === "online" ? "ONLINE" : S.connectionStatus === "partial" ? "PARTIAL" : S.connectionStatus === "setup" ? "SETUP REQUIRED" : "OFFLINE";
+  c.text(`CROWN: TURN WHEEL · PRESS: OPEN · ${connection}`, 270, 205, { size: 12, align: "center", tone: S.busy || S.connectionStatus === "online" ? "peak" : "text" });
+}
+
 function drawAtAGlance(c, list) {
   drawNamedHeader(c, "AT A GLANCE");
   for (let at = 0; at < 2; at++) {
@@ -549,6 +584,7 @@ function drawAtAGlance(c, list) {
 
 function drawHome(c, list) {
   if (S.dashboard === "clean-folder-view" || S.dashboard === "room-first") { drawCleanFolderView(c, list); return; }
+  if (S.dashboard === "folder-wheel") { drawFolderWheel(c, list); return; }
   if (S.dashboard === "at-a-glance") { drawAtAGlance(c, list); return; }
   drawNamedHeader(c, S.dashboard.toUpperCase());
   if (S.dashboard === "clean-list") {
@@ -920,6 +956,10 @@ iolocal.on("turn", (steps) => {
     const list = items(), direction = Math.sign(Math.trunc(steps));
     let left = Math.min(32, Math.abs(Math.trunc(steps)));
     while (left-- > 0) {
+      if (S.page === "home" && S.dashboard === "folder-wheel" && list.length) {
+        S.index = (S.index + direction + list.length) % list.length;
+        continue;
+      }
       const next = Math.max(0, Math.min(list.length - 1, S.index + direction));
       if (next === S.index) break;
       S.index = next;
