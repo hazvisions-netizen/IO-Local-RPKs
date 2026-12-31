@@ -1,44 +1,44 @@
 # Home Control
 
-Hosted app for Lens and io-local glasses. It reads selected Home Assistant entities and provides switch folders, dedicated heating and alarm controls, and three glasses dashboard modes.
+Hosted Home Assistant controls for io-local glasses through Lens. Release `0.3.0` keeps the Folders, Tiles and Quick dashboards, switch controls, heating, alarm, and read-only home/away failover.
 
-## Configure in Lens
+## Set it up in Lens
 
-Open **Glasses → Apps → Home Control → Set up**. Lens draws this form from `manifest.json`.
+Open **Glasses → Apps → Home Control → Set up**.
 
-- Enter the home Home Assistant address and a long-lived access token.
-- Optionally enter an away address. Lens build `202612301754` supports owner-entered Tailscale IPv4 (`100.64.0.0`–`100.127.255.255`), Tailscale IPv6 (`fd7a:115c:a1e0::/48`) and `.ts.net` addresses in an `address` field. The phone's Tailscale VPN must be active, and you must enable the exact address for this app in Lens. Older Lens builds may still need a subnet route to the Home Assistant LAN address.
-- The published 0.2.0 setup form has older helper text saying direct Tailscale IPs are unsupported. That text predates the Lens update; follow the installed Lens build's address validation.
-- Enter comma-separated entity IDs for other controls and read-only status items.
-- Assign switch folders with pairs such as `switch.lounge=Living room, switch.desk=Office`.
-- Select one climate entity for Heating and one alarm panel for Alarm.
-- Choose Folders, Tiles or Quick for the glasses dashboard.
-- Store an alarm code in the optional secret field only if that alarm panel needs one. If omitted, the app prompts on the glasses when an action needs it.
+1. Enter your Home Assistant home address and a long-lived access token. The token belongs in Lens's secret field; it is not part of the RPK.
+2. Optionally enter an away address. Lens build `202612301754` accepts user-entered Tailscale IPv4, IPv6 and `.ts.net` targets. Keep Tailscale connected on the iPhone and enable the exact address for Home Control in Lens.
+3. Tap **Test Home Assistant connection**. Lens reports whether the enabled home and away addresses answer. A failed test can mean the address is not enabled, the iPhone cannot reach it, or the token was rejected.
+4. Tap **Devices to show** to load the Home Assistant entity list. Lens groups it by device type; tick the devices you want. The app offers supported entity IDs and friendly names from Home Assistant. If the list is empty, check the address, Lens network permission and token.
+5. In **Switches and folders**, add, rename or remove folders and assign selected switch entities. Switches may be left outside a folder.
+6. Choose one selected climate entity for **Heating** and one selected alarm panel for **Alarm**. These are dedicated dashboard items.
+7. Choose **Folders**, **Tiles** or **Quick**, then save.
 
-This RPK version still asks for entity IDs as text. Lens build `202612301754` adds app-populated pickers and folders, but Home Control has not yet been updated to use them. Only the chosen IDs are requested.
+The app reads Home Assistant's state list only when you ask Lens to load devices. While running, it polls only selected entities plus the chosen Heating and Alarm entities. It does not save the full entity inventory. If access is denied or a request fails, setup displays a short status and error. Unavailable selected entities remain visible as unavailable on the glasses.
 
-## Glasses dashboard
+## Addresses and failover
 
-- **Folders** shows a scrollable list of switch folders, then configured Heating and Alarm items. Press a folder to open its controls.
-- **Tiles** shows a two-column view. Crown movement scrolls through the complete list, including when there are more than two folders.
-- **Quick** keeps Heating and Alarm pinned on the left, with folders and All off on the right. All off is confirmed and sends explicit off commands to supported devices that are currently on.
+The user enters and enables each exact address in Lens. For an away address over Tailscale, the iPhone's Tailscale VPN must be active. Home and away routes can serve reads with failover. Writes use one active route and are never retried automatically when the result may be unknown.
 
-Switch actions check the latest state and send an explicit on/off service. Alarm and other actions require confirmation by default. If a write response is lost, the app does not resend it automatically.
+## Glasses controls
 
-## Build and test
+- **Folders** shows a scrollable folder and control list. Folders remain reachable when there are more than two.
+- **Tiles** shows a scrollable two-column dashboard.
+- **Quick** pins Heating and Alarm beside the folder/control list and confirmed **All off** action.
+- Alarm and bulk actions require confirmation, with Cancel selected by default.
+
+## Build and synthetic checks
 
 From the repository root with Node.js 22.18 or newer:
 
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.2.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.3.0.rpk"
 ```
 
-## Local RPK preview emulator
+The tests use synthetic Home Assistant responses. They do not prove that a real Lens install can reach a Home Assistant server or that a physical glasses display behaves as expected.
 
-Run `node tools/rpk-emulator/server.mjs` from the repository root and open `http://127.0.0.1:4173`. Click **Load Home Control example** or choose any compatible io-local `.rpk` file. The emulator reads its `manifest.json` and `main.js` in memory, shows the glasses display and an approximate Lens iPhone setup form, then runs the app with **Run with these preview settings**. Use the Crown buttons or arrow keys and Enter to navigate; **Save PNG** exports the glasses frame. See the [emulator guide](../../tools/rpk-emulator/README.md) for full instructions and limitations.
+## Emulator preview
 
-Secret settings get fake values and cannot be edited. `iolocal.fetch` receives sample Home Assistant responses for the Home Control demo; unsupported requests fail. The worker cannot make live network requests. The phone form is a visual approximation based on the manifest and actual Lens setup behavior. This is not a Lens, Bluetooth or firmware emulator, so confirm final layout and behavior in Lens and on the glasses.
-
-Enable the Home Assistant address in Lens when prompted, then open Apps on the glasses. The included tests use synthetic Home Assistant responses; a physical Lens/glasses install and real HA connection have not yet been verified for this release.
+Run `node tools/rpk-emulator/server.mjs` from the repository root and open `http://127.0.0.1:4173`. Load the Home Control example to review the glasses layout and approximate phone form. Click **Save current screen to app gallery** to update the synthetic dashboard screenshot under `screenshots/apps/`. The emulator uses fake settings and Home Assistant fixtures. It does not run Lens `offer`/`action` callbacks, permission switches or Tailscale routing, so the dynamic device list and connection test must be checked in Lens itself. See the [emulator guide](../../tools/rpk-emulator/README.md).

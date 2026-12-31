@@ -1,1 +1,1 @@
-b8e5af186ccee9e41188b3441e31f17b1b327c1051e5a7b36c4b1f8350f41790  home-control-0.2.0.rpk
+9eabceccdd8d886e78e4bd4b7826ef4c98e13e017fad10ee62e35f60be45a2d2  home-control-0.3.0.rpk

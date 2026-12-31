@@ -4,7 +4,7 @@ Current published io-local hosted RPK apps. Screenshots show the emulator's glas
 
 ## Home Control
 
-**Version:** 0.2.0 · Home Assistant switches, heating and alarm controls with Folders, Tiles and Quick dashboard modes.
+**Version:** 0.3.0 · Home Assistant entity picker, switch folders, heating and alarm controls, and Folders, Tiles and Quick dashboard modes.
 
 **Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Switches can be grouped into folders; the dashboard supports Folders, Tiles and Quick layouts.
 
@@ -17,7 +17,7 @@ Current published io-local hosted RPK apps. Screenshots show the emulator's glas
 ![Home Control heating screen preview](screenshots/apps/home-control-heating.png)
 
 - [App setup and usage](apps/home-control/README.md)
-- [Download Home Control 0.2.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.2.0.rpk)
+- [Download Home Control 0.3.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.3.0.rpk)
 
 ## Flight Departures
 

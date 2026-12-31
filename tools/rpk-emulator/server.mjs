@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(toolsDir, "..", "..");
-const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Home Control", "home-control-0.2.0.rpk");
+const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Home Control", "home-control-0.3.0.rpk");
 const flightExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Flight Departures", "flight-departures-0.4.0.rpk");
 const trainsExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Trains", "trains-1.0.0.rpk");
 const staticRoutes = new Map([
@@ -19,6 +19,12 @@ const port = Number(process.argv[2] || 4173);
 const maxArchiveBytes = 8 * 1024 * 1024;
 const maxAppFileBytes = 4 * 1024 * 1024;
 const maxUnpackedBytes = 8 * 1024 * 1024;
+const galleryTargets = new Map([
+  ["local.haz.home-control", "home-control-dashboard.png"],
+  ["local.haz.flight-departures", "flight-departures-board.png"],
+  ["local.haz.trains", "trains-route-board.png"],
+  ["local.haz.flappy-wings", "flappy-io-title.png"],
+]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
 
 function extractApp(archive) {
@@ -107,6 +113,18 @@ const server = http.createServer(async (request, response) => {
   if (request.method === "POST" && url.pathname === "/load-rpk") {
     try { respondJson(response, 200, extractApp(await readBody(request))); }
     catch (error) { respondJson(response, 400, { error: String(error?.message || "Could not read RPK") }); }
+    return;
+  }
+  if (request.method === "POST" && url.pathname === "/save-gallery-preview") {
+    try {
+      const app = url.searchParams.get("app"), filename = galleryTargets.get(app);
+      if (!filename) throw new Error("This app has no gallery screenshot target");
+      const image = await readBody(request);
+      if (image.length < 8 || !image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) throw new Error("Only a valid PNG screenshot can be saved");
+      const target = path.join(repoRoot, "screenshots", "apps", filename);
+      fs.writeFileSync(target, image, { flag: "w" });
+      respondJson(response, 200, { path: `screenshots/apps/${filename}` });
+    } catch (error) { respondJson(response, 400, { error: String(error?.message || "Could not save gallery screenshot") }); }
     return;
   }
   if (request.method === "POST" && url.pathname === "/aviationstack") {

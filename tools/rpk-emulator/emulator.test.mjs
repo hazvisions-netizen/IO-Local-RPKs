@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 const source = fs.readFileSync(new URL("./emulator.js", import.meta.url), "utf8");
 const start = source.indexOf("function workerBootstrap(manifest, settings) {");
-const end = source.indexOf("\n}\n\nfunction runApp()", start) + 2;
+const end = source.indexOf("\nfunction runApp()", start);
 assert.ok(start >= 0 && end > 1, "workerBootstrap should be present");
 const workerBootstrap = vm.runInNewContext(`(function(){let aviationLiveOptIn=false;return (${source.slice(start, end)});})()`);
 

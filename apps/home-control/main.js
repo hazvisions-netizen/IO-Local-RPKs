@@ -18,21 +18,50 @@ const tempLabel = (value) => typeof value === "number" && Number.isFinite(value)
 const validEntityId = (id) => /^[a-z0-9_]+\.[a-z0-9_-]+$/.test(id);
 const toggleDomains = new Set(["switch", "light", "fan", "input_boolean", "media_player"]);
 const actionDomains = new Set(["scene", "script"]);
+const entityGroups = {
+  light: ["Lights", "light"], switch: ["Switches", "plug"], input_boolean: ["Switches", "switch"],
+  fan: ["Fans", "fan"], climate: ["Climate", "thermometer"], alarm_control_panel: ["Alarms", "shield"],
+  media_player: ["Players", "speaker"], scene: ["Scenes", "scene"], script: ["Scenes", "script"],
+  cover: ["Covers", "blinds"], lock: ["Locks", "lock"], person: ["People", "person"],
+  weather: ["Sensors", "cloud"], sensor: ["Sensors", "sensor"], binary_sensor: ["Sensors", "motion"],
+};
+const entityOfferLimit = 300;
+
+function settingIds(value) {
+  const values = Array.isArray(value) ? value : String(value || "").split(",");
+  return values.map((id) => typeof id === "string" ? id.trim().toLowerCase() : "").filter(Boolean);
+}
+
+function folderAssignments(value) {
+  const folders = {};
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const name = String(entry?.name || "").trim().slice(0, 40);
+      if (!name || !Array.isArray(entry?.items)) continue;
+      for (const rawId of entry.items) {
+        const id = typeof rawId === "string" ? rawId.trim().toLowerCase() : "";
+        if (validEntityId(id) && id.startsWith("switch.")) folders[id] = name.slice(0, 28);
+      }
+    }
+    return folders;
+  }
+  // Read old text values so an existing 0.2.0 setup can be migrated by Lens.
+  for (const pair of String(value || "").split(",").map((item) => item.trim()).filter(Boolean)) {
+    const split = pair.indexOf("=");
+    if (split < 1) continue;
+    const id = pair.slice(0, split).trim().toLowerCase(), name = pair.slice(split + 1).trim().slice(0, 28);
+    if (validEntityId(id) && id.startsWith("switch.") && name) folders[id] = name;
+  }
+  return folders;
+}
 
 function configuration() {
   const missing = iolocal.settings.missing || [];
   if (missing.length) return { error: `Complete Lens setup: ${missing.join(", ")}` };
   if (!iolocal.fetch) return { error: "Allow a Home Assistant address for this app in Lens" };
-  const ids = String(iolocal.settings.get("entities") || "").split(",").map((id) => id.trim().toLowerCase()).filter(Boolean);
-  const folders = {};
-  for (const pair of String(iolocal.settings.get("switchFolders") || "").split(",").map((value) => value.trim()).filter(Boolean)) {
-    const split = pair.indexOf("=");
-    if (split < 1) return { error: "Switch folders use switch.entity=Folder, separated by commas" };
-    const id = pair.slice(0, split).trim().toLowerCase(), folder = pair.slice(split + 1).trim().slice(0, 28);
-    if (!validEntityId(id) || !id.startsWith("switch.") || !folder) return { error: "Check switch folder IDs and names in Lens setup" };
-    folders[id] = folder;
-    ids.push(id);
-  }
+  const ids = settingIds(iolocal.settings.get("entities"));
+  const folders = folderAssignments(iolocal.settings.get("switchFolders"));
+  ids.push(...Object.keys(folders));
   const heating = String(iolocal.settings.get("heatingEntity") || "").trim().toLowerCase();
   const alarm = String(iolocal.settings.get("alarmEntity") || "").trim().toLowerCase();
   if (heating) ids.push(heating);
@@ -43,6 +72,72 @@ function configuration() {
   if (alarm && !alarm.startsWith("alarm_control_panel.")) return { error: "Alarm device must be an alarm_control_panel entity" };
   if (unique.length > 32) return { error: "Choose up to 32 Home Assistant entities" };
   return { ids: unique, folders, heating, alarm };
+}
+
+function entityOffer(item) {
+  const id = String(item?.entity_id || "").toLowerCase(), domain = id.split(".")[0], group = entityGroups[domain];
+  if (!validEntityId(id) || !group) return null;
+  const label = String(item?.attributes?.friendly_name || id).replace(/[\r\n\t]/g, " ").trim().slice(0, 60) || id;
+  return { value: id, label, detail: id, group: group[0], icon: group[1] };
+}
+
+function setupReady() {
+  const missing = (iolocal.settings.missing || []).filter((label) => /Home Assistant at home|Home Assistant token/i.test(String(label)));
+  if (missing.length) throw new Error(`Add ${missing.join(" and ")} in Lens setup first`);
+  if (!routes().length) throw new Error("Enter a Home Assistant address in Lens setup");
+  if (typeof iolocal.fetch !== "function") throw new Error("Save setup, then enable a Home Assistant address for this app in Lens");
+  if (!String(iolocal.settings.get("token") || "")) throw new Error("Add a Home Assistant token in Lens setup");
+}
+
+async function offerEntities() {
+  try {
+    setupReady();
+    if (typeof iolocal.settings.status === "function") iolocal.settings.status("devices", { text: "Loading Home Assistant devices", tone: "off" });
+    const states = await ha("/api/states");
+    if (!Array.isArray(states)) throw new Error("Home Assistant returned an unexpected entity list");
+    const seen = new Set(), offered = [];
+    for (const item of states) {
+      const option = entityOffer(item);
+      if (!option || seen.has(option.value)) continue;
+      seen.add(option.value);
+      offered.push(option);
+    }
+    const order = Object.keys(entityGroups);
+    offered.sort((a, b) => order.indexOf(a.value.split(".")[0]) - order.indexOf(b.value.split(".")[0]) || a.label.localeCompare(b.label));
+    const limited = offered.slice(0, entityOfferLimit);
+    if (typeof iolocal.settings.offer !== "function") throw new Error("This Lens build does not support app-filled device lists");
+    iolocal.settings.offer("entities", limited);
+    const message = !offered.length ? "No supported entities found" : offered.length > limited.length ? `${limited.length} of ${offered.length} devices shown` : `${limited.length} devices found`;
+    if (typeof iolocal.settings.status === "function") iolocal.settings.status("devices", { text: message.slice(0, 40), tone: limited.length ? "ok" : "warn" });
+    return message;
+  } catch (error) {
+    const setupMessage = String(error?.message || "");
+    const message = error?.haAuth ? "Home Assistant rejected the token" : error?.haStatus ? `Home Assistant returned HTTP ${error.haStatus}` : /^(Add |Enter |Save setup)/.test(setupMessage) ? setupMessage : "Check address, token and network access";
+    if (typeof iolocal.settings.status === "function") iolocal.settings.status("devices", { text: message.slice(0, 40), tone: "warn" });
+    throw new Error(message);
+  }
+}
+
+async function testConnection() {
+  setupReady();
+  if (typeof iolocal.settings.status === "function") iolocal.settings.status("server", { text: "Checking addresses", tone: "off" });
+  const results = [];
+  let connected = 0;
+  for (const route of routes()) {
+    try {
+      const response = await iolocal.fetch(`${route.address}/api/`, { method: "GET", headers: { Authorization: `Bearer ${String(iolocal.settings.get("token") || "")}`, Accept: "application/json" } });
+      if (response.status === 401 || response.status === 403) { const error = new Error("token rejected"); error.haAuth = true; throw error; }
+      if (!response.ok) { const error = new Error(`HTTP ${response.status}`); error.haStatus = response.status; throw error; }
+      connected++;
+      results.push(`${route.key === "home" ? "Home" : "Away"}: connected`);
+    } catch (error) {
+      results.push(`${route.key === "home" ? "Home" : "Away"}: ${error?.haAuth ? "token rejected" : error?.haStatus ? `HTTP ${error.haStatus}` : "unavailable"}`);
+    }
+  }
+  const summary = results.join(" · ").slice(0, 240);
+  if (typeof iolocal.settings.status === "function") iolocal.settings.status("server", { text: (connected ? `${connected} address${connected === 1 ? "" : "es"} connected` : "Connection failed").slice(0, 40), tone: connected ? "ok" : "warn" });
+  if (!connected) throw new Error(summary || "No Home Assistant address answered");
+  return summary;
 }
 
 function routes() {
@@ -618,6 +713,14 @@ iolocal.on("press", () => {
 });
 
 iolocal.on("settings", () => { S.activeRoute = ""; S.index = 0; S.message = "Settings changed · refreshing"; syncPolling(); void refresh(true); });
+iolocal.on("offer", async (key) => {
+  if (key !== "entities") return "Choose Home Assistant devices";
+  return await offerEntities();
+});
+iolocal.on("action", async (key) => {
+  if (key !== "testConnection") throw new Error("Unknown Home Control setup action");
+  return await testConnection();
+});
 iolocal.on("resume", () => { draw(); syncPolling(); if (!S.busy) void refresh(true); });
 iolocal.on("pause", () => { clearInterval(refreshTimer); clearTimeout(S.confirmTimer); S.confirmTimer = undefined; S.code = ""; S.codeAction = null; });
 iolocal.on("stop", () => { clearInterval(refreshTimer); clearTimeout(heatingTimer); clearTimeout(S.confirmTimer); S.code = ""; S.codeAction = null; });

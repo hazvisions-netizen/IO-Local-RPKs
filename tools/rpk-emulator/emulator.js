@@ -4,11 +4,21 @@ const palette = { trace: "#53685a", quiet: "#9eaea2", text: "#edf6ef", peak: "#7
 const fileInput = document.querySelector("#file");
 const message = document.querySelector("#message");
 const settingsPanel = document.querySelector("#settings");
-const controls = ["prev", "press", "next", "restart", "stop", "save", "run-settings", "phone-save", "phone-cancel"];
+const controls = ["prev", "press", "next", "restart", "stop", "save", "save-gallery", "run-settings", "phone-save", "phone-cancel"];
 let loaded = null;
 let worker = null;
 let currentSettings = {};
 let aviationLiveOptIn = false;
+const homeControlEntities = [
+  { value: "switch.kitchen", label: "Kitchen plug", group: "Switches" },
+  { value: "switch.lounge", label: "Lounge lamp", group: "Switches" },
+  { value: "switch.desk", label: "Desk lamp", group: "Switches" },
+  { value: "switch.garden", label: "Garden lights", group: "Switches" },
+  { value: "switch.hallway", label: "Hallway plug", group: "Switches" },
+  { value: "light.kitchen", label: "Kitchen light", group: "Lights" },
+  { value: "climate.hall", label: "Hall heating", group: "Climate" },
+  { value: "alarm_control_panel.house", label: "House alarm", group: "Alarms" },
+];
 
 function say(text, error = false) {
   message.textContent = String(text);
@@ -78,8 +88,14 @@ function homeControlDemo(manifest) {
   return {
     homeAddress: "http://ha.example.test:8123",
     token: "preview-only-fake-token",
-    entities: "light.kitchen",
-    switchFolders: "switch.kitchen=Kitchen, switch.lounge=Lounge, switch.desk=Office, switch.garden=Outside, switch.hallway=Hallway",
+    entities: ["switch.kitchen", "switch.lounge", "switch.desk", "switch.garden", "switch.hallway", "light.kitchen", "climate.hall", "alarm_control_panel.house"],
+    switchFolders: [
+      { name: "Kitchen", items: ["switch.kitchen"] },
+      { name: "Living room", items: ["switch.lounge"] },
+      { name: "Office", items: ["switch.desk"] },
+      { name: "Outside", items: ["switch.garden"] },
+      { name: "Hallway", items: ["switch.hallway"] },
+    ],
     heatingEntity: "climate.hall",
     alarmEntity: "alarm_control_panel.house",
     dashboard: "folders",
@@ -108,6 +124,66 @@ function settingDefault(field) {
   return "";
 }
 
+function addDynamicSetting(field, value, wrap) {
+  const note = document.createElement("div"); note.className = "help";
+  note.textContent = "Synthetic preview choices only. Lens loads the live list through the app when you use Set up.";
+  if (field.kind === "action") {
+    const button = document.createElement("button"); button.type = "button"; button.disabled = true;
+    button.textContent = `${field.label || field.key} · Lens only`;
+    note.textContent = "Setup actions run in Lens. The emulator does not call app action callbacks.";
+    wrap.append(button, note);
+    return true;
+  }
+  if (field.kind === "pick") {
+    const selected = new Set(Array.isArray(value) ? value : []);
+    currentSettings[field.key] = [...selected];
+    let group = "";
+    for (const item of homeControlEntities) {
+      if (item.group !== group) {
+        group = item.group;
+        const heading = document.createElement("div"); heading.className = "help"; heading.textContent = group;
+        wrap.append(heading);
+      }
+      const row = document.createElement("label"); row.className = "setting";
+      const checkbox = document.createElement("input"); checkbox.type = "checkbox"; checkbox.checked = selected.has(item.value);
+      checkbox.addEventListener("change", () => {
+        const values = new Set(currentSettings[field.key]);
+        if (checkbox.checked) values.add(item.value); else values.delete(item.value);
+        currentSettings[field.key] = [...values];
+      });
+      const title = document.createElement("span"); title.textContent = ` ${item.label} · ${item.value}`;
+      row.append(checkbox, title); wrap.append(row);
+    }
+    wrap.append(note);
+    return true;
+  }
+  if (field.kind === "groups") {
+    const groups = Array.isArray(value) ? value : [];
+    currentSettings[field.key] = groups;
+    if (!groups.length) note.textContent = "No synthetic folders configured for this preview.";
+    for (const folder of groups) {
+      const row = document.createElement("div"); row.className = "help";
+      const ids = Array.isArray(folder.items) ? folder.items.join(", ") : "";
+      row.textContent = `${String(folder.name || "Folder")} · ${ids || "empty"}`; wrap.append(row);
+    }
+    wrap.append(note);
+    return true;
+  }
+  if (field.kind === "choice") {
+    const input = document.createElement("select");
+    const options = homeControlEntities.filter((item) => !field.group || item.group === field.group);
+    for (const option of options) {
+      const item = document.createElement("option"); item.value = option.value; item.textContent = `${option.label} · ${option.value}`; input.append(item);
+    }
+    input.value = String(value || options[0]?.value || "");
+    currentSettings[field.key] = input.value;
+    input.addEventListener("change", () => { currentSettings[field.key] = input.value; });
+    wrap.append(input, note);
+    return true;
+  }
+  return false;
+}
+
 function addSetting(field, presets) {
   const wrap = document.createElement("div");
   wrap.className = "setting";
@@ -117,6 +193,11 @@ function addSetting(field, presets) {
   label.textContent = `${field.label || field.key}${field.required ? " · required" : ""}`;
   wrap.append(label);
   const value = Object.hasOwn(presets, field.key) ? presets[field.key] : settingDefault(field);
+  if ((field.from === "app" || field.kind === "action") && addDynamicSetting(field, value, wrap)) {
+    settingsPanel.append(wrap);
+    if (field.help) { const help = document.createElement("div"); help.className = "help"; help.textContent = field.help; wrap.append(help); }
+    return;
+  }
   currentSettings[field.key] = value;
   if (field.kind === "secret") {
     const input = document.createElement("input");
@@ -350,6 +431,7 @@ const fakeFetch=async(url,init={})=>{
   ]});
   const stateMatch=parsed.pathname.startsWith("/api/states/")?parsed.pathname.slice("/api/states/".length):null;
   if(method==="GET"&&stateMatch){const id=decodeURIComponent(stateMatch);const item=sampleStates.find((x)=>x.entity_id===id);return item?fakeReply(item):fakeReply({message:"missing"},404);}
+  if(method==="GET"&&parsed.pathname==="/api/states")return fakeReply(sampleStates);
   const serviceParts=parsed.pathname.startsWith("/api/services/")?parsed.pathname.slice("/api/services/".length).split("/"):[];
   const service=serviceParts.length===2?serviceParts:null;
   if(method==="POST"&&service){const body=JSON.parse(init.body||"{}");const item=sampleStates.find((x)=>x.entity_id===body.entity_id);if(!item)return fakeReply({message:"missing"},404);const [domain,action]=service;if(action==="turn_on")item.state="on";else if(action==="turn_off")item.state="off";else if(domain==="alarm_control_panel")item.state=action==="alarm_disarm"?"disarmed":"armed_"+action.slice("alarm_arm_".length);else if(domain==="climate"&&action==="set_temperature")item.attributes.temperature=body.temperature;else if(domain==="climate"&&action==="set_hvac_mode")item.state=body.hvac_mode;return fakeReply([]);}
@@ -425,6 +507,17 @@ document.querySelector("#save").addEventListener("click", () => {
   anchor.download = `${loaded?.manifest.package || "rpk"}-preview.png`.replace(/[^a-z0-9._-]/gi, "-");
   anchor.href = screen.toDataURL("image/png");
   anchor.click();
+});
+document.querySelector("#save-gallery").addEventListener("click", async () => {
+  if (!loaded) return;
+  try {
+    const response = await fetch(`/save-gallery-preview?app=${encodeURIComponent(loaded.manifest.package)}`, {
+      method: "POST", headers: { "Content-Type": "image/png" }, body: await new Promise((resolve, reject) => screen.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not capture the screen")), "image/png")),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not save screenshot");
+    say(`Saved synthetic screenshot to ${result.path}`);
+  } catch (error) { say(error.message || "Could not save screenshot", true); }
 });
 document.addEventListener("keydown", (event) => {
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;

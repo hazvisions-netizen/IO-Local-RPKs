@@ -23,7 +23,8 @@ function unzip(data) {
 }
 
 function harness(dashboard = "folders") {
-  const handlers = {}, frames = [], requests = [];
+  const handlers = {}, frames = [], requests = [], offers = [], statuses = [];
+  let fetchFailure = null, apiRootStatus = 200;
   const states = [
     { entity_id: "switch.kitchen", state: "on", attributes: { friendly_name: "Kitchen" } },
     { entity_id: "switch.office", state: "off", attributes: { friendly_name: "Office" } },
@@ -39,7 +40,11 @@ function harness(dashboard = "folders") {
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => copy(body) });
   const iolocal = {
-    settings: { missing: [], get: (key) => settingsValues[key] },
+    settings: {
+      missing: [], get: (key) => settingsValues[key],
+      offer: (key, items) => offers.push({ key, items: copy(items) }),
+      status: (section, value) => statuses.push({ section, value: copy(value) }),
+    },
     on(name, work) { handlers[name] = work; },
     draw(work) {
       const text = [];
@@ -48,9 +53,12 @@ function harness(dashboard = "folders") {
       frames.push(text);
     },
     async fetch(url, init = {}) {
+      if (fetchFailure) throw fetchFailure;
       assert.equal(init.headers?.Authorization, `Bearer ${fakeToken}`);
       const parsed = new URL(url), method = init.method || "GET";
       requests.push({ method, path: parsed.pathname, address: parsed.origin, body: init.body ? JSON.parse(init.body) : undefined });
+      if (method === "GET" && parsed.pathname === "/api/") return reply({ message: "API running." }, apiRootStatus);
+      if (method === "GET" && parsed.pathname === "/api/states") return reply(states);
       const stateMatch = /^\/api\/states\/(.+)$/.exec(parsed.pathname);
       if (method === "GET" && stateMatch) {
         const item = states.find((candidate) => candidate.entity_id === decodeURIComponent(stateMatch[1]));
@@ -74,7 +82,7 @@ function harness(dashboard = "folders") {
     clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     Date, Math, JSON, Object, String, Number, Set, Map, Array, Boolean, RegExp, Error,
   });
-  return { handlers, frames, requests, states, settingsValues };
+  return { handlers, frames, requests, states, settingsValues, offers, statuses, setFetchFailure: (error) => { fetchFailure = error; }, setApiRootStatus: (status) => { apiRootStatus = status; } };
 }
 
 async function waitFor(condition) {
@@ -114,6 +122,48 @@ test("tiles dashboard renders two columns and scrolls beyond the first pair", as
   assert.ok(app.frames.at(-1).includes("Garage"));
   app.handlers.turn(2);
   assert.ok(app.frames.at(-1).includes("House alarm"));
+});
+
+test("Lens offer supplies grouped Home Assistant entities and reports status", async () => {
+  const app = harness();
+  const message = await app.handlers.offer("entities");
+  assert.equal(message, "5 devices found");
+  assert.equal(app.offers.length, 1);
+  assert.equal(app.offers[0].key, "entities");
+  assert.deepEqual(app.offers[0].items.map(({ value, group }) => [value, group]), [
+    ["switch.garage", "Switches"], ["switch.kitchen", "Switches"], ["switch.office", "Switches"],
+    ["climate.hall", "Climate"], ["alarm_control_panel.house", "Alarms"],
+  ]);
+  assert.deepEqual(app.statuses.at(-1), { section: "devices", value: { text: "5 devices found", tone: "ok" } });
+  assert.ok(app.requests.some((request) => request.path === "/api/states"));
+});
+
+test("Lens action tests configured Home Assistant addresses without revealing the token", async () => {
+  const app = harness();
+  assert.equal(await app.handlers.action("testConnection"), "Home: connected");
+  assert.deepEqual(app.statuses.at(-1), { section: "server", value: { text: "1 address connected", tone: "ok" } });
+  assert.equal(JSON.stringify(app.statuses).includes(fakeToken), false);
+  const rejected = harness();
+  rejected.setApiRootStatus(401);
+  await assert.rejects(rejected.handlers.action("testConnection"), /Home: token rejected/);
+  assert.deepEqual(rejected.statuses.at(-1), { section: "server", value: { text: "Connection failed", tone: "warn" } });
+});
+
+test("Lens offer reports missing or unavailable setup clearly", async () => {
+  const missing = harness();
+  missing.settingsValues.homeAddress = "";
+  await assert.rejects(missing.handlers.offer("entities"), /Enter a Home Assistant address/);
+  assert.equal(missing.statuses.at(-1).value.tone, "warn");
+  const empty = harness();
+  empty.states.splice(0);
+  assert.equal(await empty.handlers.offer("entities"), "No supported entities found");
+  assert.deepEqual(empty.offers[0].items, []);
+  assert.deepEqual(empty.statuses.at(-1).value, { text: "No supported entities found", tone: "warn" });
+  const denied = harness();
+  denied.setFetchFailure(new Error("private address denied"));
+  await assert.rejects(denied.handlers.offer("entities"), /Check address, token and network access/);
+  assert.equal(denied.statuses.at(-1).value.text, "Check address, token and network access");
+  assert.equal(JSON.stringify(denied.statuses).includes("private address"), false);
 });
 
 test("RPK contains the secret setting and no credential values", () => {

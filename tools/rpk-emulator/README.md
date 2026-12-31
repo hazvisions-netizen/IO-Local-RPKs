@@ -25,7 +25,7 @@ Then open `http://127.0.0.1:4174`.
 3. Change the preview settings if useful. Secret fields are fake, read-only values by default.
 4. Click **Run with these preview settings**.
 5. Use the Crown buttons or the keyboard arrows to move; use **Press**, Enter or Space to select. Click **Run / Restart** or **Stop app** as needed.
-6. Click **Save PNG** to export the current glasses screen.
+6. Click **Save PNG** to export the current glasses screen, or **Save current screen to app gallery** to replace that app's screenshot under `screenshots/apps/`.
 
 The emulator accepts ZIP-based RPKs with root-level `manifest.json` and `main.js`. Imported packages are inspected in memory; the emulator does not save the uploaded RPK.
 
@@ -34,13 +34,14 @@ The emulator accepts ZIP-based RPKs with root-level `manifest.json` and `main.js
 Run the worker-template syntax regression check from the repository root with `node --test tools/rpk-emulator/emulator.test.mjs`.
 
 - The server binds to `127.0.0.1` only.
-- App scripts run in a browser worker. Requests are blocked by default. Home Control receives synthetic Home Assistant replies, and Flight Departures receives clearly labelled synthetic airport and departure records; unsupported requests fail.
+- Gallery screenshot saving accepts PNG data only and writes to a fixed filename for one of the repository's known app IDs. It never accepts a caller-supplied filesystem path.
+- App scripts run in a browser worker. Requests are blocked by default. Home Control receives synthetic Home Assistant state replies, including an entity-list fixture for its current device selection. Flight Departures receives clearly labelled synthetic airport and departure records; unsupported requests fail.
 - Flight Departures has an explicit **Enable live Aviationstack requests for this session** switch. When enabled, enter a real Aviationstack key to send HTTPS GET requests only to `api.aviationstack.com/v1/airports` and `/v1/timetable`. The local server relays these requests without writing or logging the key, rejects other hosts, paths, methods, and redirects, and the page clears the key when reloaded or closed. The key is still sent to Aviationstack in the documented `access_key` query parameter.
 - API Anything mode always uses a synthetic fixture in the emulator. It never contacts the configured home-server address or sends its bearer token, even if Aviationstack live mode was enabled earlier in the session.
 - Trains receives synthetic National Rail Darwin arrivals or destination-filtered departures. Its fake token remains local; the emulator never contacts National Rail.
 - Keep live mode off to use the synthetic fixture without making external requests. Do not use this opt-in for other RPKs.
-- The iPhone setup form is an approximation of Lens's manifest-generated form.
-- This emulator does not reproduce Lens build `202612301754` setup cards or app-populated `pick`/`groups`, `offer`/`action` callbacks, address permission switches or Tailscale routing. It also does not implement permission grants, notices or the location/heading/listen/motion APIs documented for a future Lens build. Do not use an emulator preview to claim those Lens features work.
+- The iPhone setup form is an approximation of Lens's manifest-generated form. For Home Control, it shows synthetic selectable entities and example folder assignments so the form layout is reviewable. Those choices are static preview fixtures.
+- This emulator does not run Lens `offer`/`action` callbacks or reproduce live app-populated `pick`/`groups`, address permission switches or Tailscale routing. The Home Control connection test and live entity-list loading must be checked in Lens build `202612301754`. It also does not implement permission grants, notices or the location/heading/listen/motion APIs documented for a future Lens build. Do not use an emulator preview to claim those Lens features work.
 - The synthetic Flight Departures records are only for reviewing the glasses layout and scrolling. They are fictional examples, not live flights.
 - The synthetic Trains records are only for reviewing the board layout and scrolling. They are fictional examples, not live rail information.
 - This does not emulate Lens permissions, GPS, sensors, speech capture, Bluetooth, iOS behavior, or glasses firmware. A live Aviationstack response can verify the provider request path, but cannot prove Lens network approval or physical glasses behavior.

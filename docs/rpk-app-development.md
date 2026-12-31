@@ -62,9 +62,9 @@ Lens builds the app's phone form from the `settings` array in `manifest.json`. A
 
 Each field needs a unique `key`, a `label`, and a supported `kind`. Add a short help string when the expected format is not obvious. Validate values again in `main.js`; a phone form is not a substitute for runtime validation.
 
-For app-populated lists, declare `"from": "app"` on a `pick`, `groups`, or compatible `choice`, then handle `iolocal.on('offer', ...)` and call `iolocal.settings.offer(key, items)`. This allows setup to query a permitted service such as Home Assistant on the phone and show returned devices or folders without requiring a glasses connection. An app can use `iolocal.settings.status(section, { text, tone })` for brief card status and `iolocal.on('action', ...)` for setup buttons. Organise fields with `subtitle` and `sections`. Follow the upstream guide's current field, item, time and call limits. Never include credentials in offered items or status. Handle unavailable network, denied access, empty results and errors in the setup form.
+For app-populated lists, declare `"from": "app"` on a `pick`, `groups`, or compatible `choice`, then handle `iolocal.on('offer', ...)` and call `iolocal.settings.offer(key, items)`. This allows setup to query a permitted service such as Home Assistant on the phone and show returned devices or folders without requiring a glasses connection. An app can use `iolocal.settings.status(section, { text, tone })` for brief card status and `iolocal.on('action', ...)` for setup buttons. Organise fields with `subtitle` and `sections`. Follow the upstream guide's current field, item, time and call limits. Never include credentials, private addresses or personal data in offered items or status. Handle unavailable network, denied access, empty results and errors in the setup form.
 
-These form and list features first appear in upstream's Lens build matrix at `202612301754`. Verify the installed Lens version before relying on them. Our current Home Control RPK still uses manual entity-ID fields; do not describe the dynamic Home Assistant picker as already shipped until that app is updated and tested.
+These form and list features first appear in upstream's Lens build matrix at `202612301754`. Verify the installed Lens version before relying on them. Home Control `0.3.0` uses an on-demand Home Assistant entity offer, grouped entity selection, editable switch folders, and dedicated climate/alarm choices. Its synthetic tests cover the callbacks; the phone setup flow still needs a real Lens check.
 
 ## 5. Keep credentials and network access safe
 
@@ -125,7 +125,7 @@ Check the Lens logs and the app's visible state. Verify network access and Home 
 
 ## 9. Preview an RPK locally
 
-This repository includes a standalone local emulator for inspecting compatible hosted RPK files. Run `node tools/rpk-emulator/server.mjs`, open `http://127.0.0.1:4173`, then load a local `.rpk` or the included Home Control example. It reads the manifest to show an approximate Lens iPhone setup form and runs the app script in a worker to draw its glasses screen. Secret fields use fake values; live network access is blocked. It is a useful layout and navigation preview, not a Lens or firmware emulator. See the [emulator guide](../tools/rpk-emulator/README.md) for complete instructions.
+This repository includes a standalone local emulator for inspecting compatible hosted RPK files. Run `node tools/rpk-emulator/server.mjs`, open `http://127.0.0.1:4173`, then load a local `.rpk` or the included Home Control example. It reads the manifest to show an approximate Lens iPhone setup form and runs the app script in a worker to draw its glasses screen. Secret fields use fake values; live network access is blocked. **Save current screen to app gallery** writes the current synthetic frame to that known app's screenshot file under `screenshots/apps/`. It is a useful layout and navigation preview, not a Lens or firmware emulator. See the [emulator guide](../tools/rpk-emulator/README.md) for complete instructions.
 
 ## 10. Home Control as a case study
 
@@ -160,6 +160,7 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 - Upstream's hosted-app guide now lists Lens build `202612301754` as adding app-populated `pick`/`groups`, setup cards, actions/status, notices, and user-entered Tailscale addresses. Update app manifests to use those phone GUI features only after confirming the user's Lens build; do not hard-code Tailscale targets.
 - A new Lens permission can exist in source before it ships. The current upstream build matrix marks location, heading, listening and motion as **Next build**, despite documenting their API. Keep these behind release-version checks, explicit per-app permissions and user-facing explanations; add physical/device checks once available.
 - App-populated setup lists can make Home Control entity selection easier: fetch only the Home Assistant domains needed, use `settings.offer()` to populate groups/picks, and show connection status with `settings.status()`. Update the Home Control release and emulator support separately before claiming this is shipped.
+- Home Control `0.3.0` implements an on-demand entity offer from `/api/states`, grouped by supported device domain, plus a phone-side connection action and status. The list is filtered before being offered, and normal runtime polling is limited to the chosen entities. Test the dynamic picker, folder editor, and address permission behavior in the installed Lens build; the local emulator does not emulate those callbacks or Tailscale routing.
 
 ## Preparing a GitHub Pages site
 

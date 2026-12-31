@@ -1,10 +1,17 @@
 {
   "package": "local.haz.home-control",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "Home Control",
+  "subtitle": "Choose the Home Assistant devices shown on your glasses",
   "iolocalIcon": "apps",
   "permissions": [],
   "networkHosts": [],
+  "sections": [
+    { "key": "server", "title": "Home Assistant", "icon": "home", "fields": ["homeAddress", "awayAddress", "testConnection"] },
+    { "key": "access", "title": "Secure access", "icon": "lock", "fields": ["token", "alarmCode"] },
+    { "key": "devices", "title": "Choose devices", "icon": "folder", "fields": ["entities", "switchFolders", "heatingEntity", "alarmEntity"] },
+    { "key": "layout", "title": "Glasses dashboard", "icon": "glasses", "fields": ["dashboard", "every"] }
+  ],
   "settings": [
     {
       "key": "homeAddress",
@@ -17,7 +24,12 @@
       "key": "awayAddress",
       "label": "Home Assistant away (Tailscale)",
       "kind": "address",
-      "help": "Optional. Use a Home Assistant LAN address reachable through your Tailscale subnet route. Direct Tailscale 100.x addresses are not supported here."
+      "help": "Optional. Lens build 202612301754 supports a user-entered Tailscale address. Keep Tailscale connected on the iPhone and enable the exact address for this app."
+    },
+    {
+      "key": "testConnection",
+      "label": "Test Home Assistant connection",
+      "kind": "action"
     },
     {
       "key": "token",
@@ -28,27 +40,39 @@
     },
     {
       "key": "entities",
-      "label": "Other entities to show",
-      "kind": "text",
-      "help": "Comma-separated entity IDs, for example switch.lounge, light.kitchen, sensor.outdoor_temperature. Only these IDs are fetched."
+      "label": "Devices to show",
+      "kind": "pick",
+      "from": "app",
+      "inline": true,
+      "max": 32,
+      "help": "Choose up to 32 devices. Lens groups the list by device type. Home Assistant is read during setup; only chosen entities are polled while Home Control is running."
     },
     {
       "key": "switchFolders",
       "label": "Switches and folders",
-      "kind": "text",
-      "help": "Comma-separated switch_id=folder pairs, for example switch.lounge=Living room, switch.desk=Office."
+      "kind": "groups",
+      "from": "app",
+      "list": "entities",
+      "group": "Switches",
+      "help": "Add, rename or remove folders, then assign selected switches to them."
     },
     {
       "key": "heatingEntity",
       "label": "Heating device",
-      "kind": "text",
-      "help": "Optional climate entity ID, for example climate.hall. This becomes a dedicated dashboard item."
+      "kind": "choice",
+      "from": "app",
+      "list": "entities",
+      "group": "Climate",
+      "help": "Optional. Choose one selected climate device for the dedicated Heating dashboard item."
     },
     {
       "key": "alarmEntity",
       "label": "Alarm panel",
-      "kind": "text",
-      "help": "Optional alarm_control_panel entity ID. Arm and disarm actions require confirmation."
+      "kind": "choice",
+      "from": "app",
+      "list": "entities",
+      "group": "Alarms",
+      "help": "Optional. Choose one selected alarm panel. Arm and disarm actions require confirmation."
     },
     {
       "key": "alarmCode",

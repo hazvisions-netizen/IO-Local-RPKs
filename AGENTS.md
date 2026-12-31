@@ -20,6 +20,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - Keep only current source files at the root of `apps/<app>/`. The packer must exclude `previous-versions/` so archived packages and snapshots never get bundled into a new RPK.
 - Keep `Apps.md` as the catalogue of currently published apps. Link it from the root `README.md` with the visible label **Apps**; list each current app, its aim, version, app instructions, latest RPK and screenshots of its main screens.
 - When an app is created or its visible glasses UI changes, run it in `tools/rpk-emulator/` with synthetic preview data and save representative glasses-screen screenshots as `screenshots/apps/<app>-<screen>.png`. Refresh the relevant images when an app version or layout changes. Keep `screenshots/emulator-overview.png` as the general emulator example.
+- Use the emulator's **Save current screen to app gallery** button to update a known app's fixed gallery screenshot target; keep the ordinary **Save PNG** download available too. Only use fake settings and synthetic services.
 - The local emulator is not Lens: until implemented, do not claim it previews app-populated `pick`/`groups`, `offer`/`action` setup flows, Tailscale routing, permission switches, notices or sensor APIs. Add explicit synthetic behavior and tests before using emulator output as evidence for those features.
 - Screenshots must use fake settings and synthetic services only. Check screenshots for real names, addresses, entity inventories, API keys and other personal or secret data before pushing. Label screenshots as emulator previews; they do not prove physical-glasses behavior.
 - Before using a Lens capability, check the upstream hosted-app guide's **Which build has what** table. Separate APIs in a released Lens build from APIs documented as `Next build`; do not ship against an unreleased capability without marking and testing that dependency.
@@ -41,7 +42,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 ## Home Control
 
 - Preserve package ID `local.haz.home-control` for updates; increase the version for a release.
-- The manifest declares separate home and away addresses, token and alarm-code secrets, selected entity IDs, switch-to-folder mappings, refresh interval and the Folders, Tiles and Quick dashboard choice.
+- The manifest declares separate home and away addresses, token and alarm-code secrets, selected entity IDs, switch folders, Heating and Alarm choices, refresh interval and the Folders, Tiles and Quick dashboard choice. Home Control `0.3.0` fills the entity list on demand with Lens `offer` callbacks and provides a connection test action.
 - Lens setup forms can ask the running app to populate `pick` and `groups` values dynamically using `from: "app"` and `iolocal.settings.offer()`. For Home Assistant device selection, use this flow when the installed Lens build supports it; retain a clear fallback/error state if the app cannot reach Home Assistant. Do not claim this is already implemented in the current Home Control release unless that app is updated and tested.
 - Home Assistant route failover is for reads. Never retry a write automatically when its response is ambiguous.
 - Confirm alarm and bulk actions. Keep Cancel as the default selection.
@@ -56,7 +57,7 @@ From the repository root, using Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.2.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.3.0.rpk"
 node --check tools/rpk-emulator/server.mjs
 node --check tools/rpk-emulator/emulator.js
 ```
