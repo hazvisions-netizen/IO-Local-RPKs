@@ -2,6 +2,12 @@
 
 Driving HUD is a Lens hosted RPK for io-local glasses. It shows live GPS speed in MPH, a speed limit, upcoming sharp bends and an optional perspective road preview. Turn the Crown or press to switch between **Speed First**, **Road Preview** and **Quiet Glance**. The road-preview bend marker sits on the left side of the displayed road for UK left-hand traffic; its arrow points in the direction of the bend.
 
+![Speed First emulator preview](../../screenshots/apps/driving-hud-speed-first.png)
+
+![Road Preview emulator preview](../../screenshots/apps/driving-hud-road-preview.png)
+
+![Quiet Glance emulator preview](../../screenshots/apps/driving-hud-quiet-glance.png)
+
 ## Data and setup
 
 Enable **Location** on the app page in Lens. The app reads the current GPS position, speed and course while it is open. Speed is calculated locally from the GPS speed. It does not save location.

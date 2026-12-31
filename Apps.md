@@ -58,5 +58,9 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ![Driving HUD Speed First emulator preview with synthetic data](screenshots/apps/driving-hud-speed-first.png)
 
+![Driving HUD Road Preview emulator preview with synthetic data](screenshots/apps/driving-hud-road-preview.png)
+
+![Driving HUD Quiet Glance emulator preview with synthetic data](screenshots/apps/driving-hud-quiet-glance.png)
+
 - [Setup and usage](apps/driving-hud/README.md)
 - [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.0.rpk)

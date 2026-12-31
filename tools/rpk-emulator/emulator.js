@@ -1,10 +1,10 @@
 const screen = document.querySelector("#screen");
 const context = screen.getContext("2d");
-const palette = { trace: "#31c7dc", quiet: "#a6b3bd", text: "#f4f7fa", peak: "#ffb12b" };
+const palette = { trace: "#47e69a", quiet: "#72c99a", text: "#a1ffc8", peak: "#cbffe0" };
 const fileInput = document.querySelector("#file");
 const message = document.querySelector("#message");
 const settingsPanel = document.querySelector("#settings");
-const controls = ["prev", "press", "next", "restart", "stop", "save", "save-gallery", "run-settings", "phone-save", "phone-cancel"];
+const controls = ["prev", "press", "next", "restart", "stop", "save", "save-gallery", "gallery-screen", "run-settings", "phone-save", "phone-cancel"];
 let loaded = null;
 let worker = null;
 let currentSettings = {};
@@ -593,7 +593,8 @@ document.querySelector("#save").addEventListener("click", () => {
 document.querySelector("#save-gallery").addEventListener("click", async () => {
   if (!loaded) return;
   try {
-    const response = await fetch(`/save-gallery-preview?app=${encodeURIComponent(loaded.manifest.package)}`, {
+    const target = document.querySelector("#gallery-screen").value;
+    const response = await fetch(`/save-gallery-preview?app=${encodeURIComponent(loaded.manifest.package)}&screen=${encodeURIComponent(target)}`, {
       method: "POST", headers: { "Content-Type": "image/png" }, body: await new Promise((resolve, reject) => screen.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not capture the screen")), "image/png")),
     });
     const result = await response.json();

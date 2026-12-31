@@ -53,3 +53,11 @@ test("Home Control preview defaults to Clean Folder View and includes separate s
   assert.match(worker, /climate\.ac_lounge/);
   assert.match(worker, /climate\.ac_bedroom/);
 });
+
+
+test("Driving HUD gallery export has a separate target for all three synthetic cards", () => {
+  assert.match(source, /gallery-screen/);
+  assert.match(source, /save-gallery-preview/);
+  const server = fs.readFileSync(new URL("./server.mjs", import.meta.url), "utf8");
+  for (const name of ["driving-hud-speed-first.png", "driving-hud-road-preview.png", "driving-hud-quiet-glance.png"]) assert.ok(server.includes(name));
+});

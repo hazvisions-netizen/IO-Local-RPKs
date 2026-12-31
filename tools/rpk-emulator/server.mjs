@@ -24,7 +24,11 @@ const galleryTargets = new Map([
   ["local.haz.home-control", "home-control-dashboard.png"],
   ["local.haz.flight-departures", "flight-departures-board.png"],
   ["local.haz.trains", "trains-route-board.png"],
-  ["local.haz.driving-hud", "driving-hud-speed-first.png"],
+  ["local.haz.driving-hud", new Map([
+    ["speed-first", "driving-hud-speed-first.png"],
+    ["road-preview", "driving-hud-road-preview.png"],
+    ["quiet-glance", "driving-hud-quiet-glance.png"],
+  ])],
   ["local.haz.flappy-wings", "flappy-io-title.png"],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
@@ -119,7 +123,8 @@ const server = http.createServer(async (request, response) => {
   }
   if (request.method === "POST" && url.pathname === "/save-gallery-preview") {
     try {
-      const app = url.searchParams.get("app"), filename = galleryTargets.get(app);
+      const app = url.searchParams.get("app"), galleryTarget = galleryTargets.get(app);
+      const filename = galleryTarget instanceof Map ? galleryTarget.get(url.searchParams.get("screen")) : galleryTarget;
       if (!filename) throw new Error("This app has no gallery screenshot target");
       const image = await readBody(request);
       if (image.length < 8 || !image.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) throw new Error("Only a valid PNG screenshot can be saved");

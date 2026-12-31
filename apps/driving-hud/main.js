@@ -64,52 +64,63 @@ function analyseBends(points, course) {
   if (line.length < 3) return null;
   const headings = [];
   for (let index = 0; index < line.length - 1; index++) headings.push(bearing(line[index], line[index + 1]));
-  let start = 0;
-  if (Number.isFinite(course) && !S.preview && points[0] !== S.fix) {
-    let best = 181;
-    headings.forEach((value, index) => {
-      const difference = Math.abs(angleDelta(course, value));
-      if (difference < best) { best = difference; start = index; }
-    });
-  }
-  let travelled = 0;
-  for (let index = start + 1; index < headings.length; index++) {
-    const turn = angleDelta(headings[index - 1], headings[index]);
-    const a = line[index - 1], b = line[index];
-    const segmentLength = Math.hypot((b.latitude - a.latitude) * 111320, (b.longitude - a.longitude) * 111320 * Math.cos(radians(a.latitude)));
-    travelled += segmentLength;
-    if (travelled > 1000) break;
-    if (Math.abs(turn) >= 35) return { direction: turn < 0 ? "LEFT" : "RIGHT", distanceM: Math.max(0, Math.round(travelled)), severity: Math.abs(turn) >= 60 ? "SHARP" : "BEND" };
+  let start=0, best=181;
+  headings.forEach((value,index)=>{
+    const delta=Math.abs(angleDelta(course,value));
+    if(delta<best){best=delta;start=index;}
+  });
+  let travelled=0, accumulated=0;
+  for(let index=start+1;index<headings.length;index++) {
+    const turn=angleDelta(headings[index-1],headings[index]);
+    const a=line[index-1],b=line[index];
+    travelled+=Math.hypot((b.latitude-a.latitude)*111320,(b.longitude-a.longitude)*111320*Math.cos(radians(a.latitude)));
+    accumulated+=turn;
+    if(travelled>1000)break;
+    if(Math.abs(accumulated)>=35)return {direction:accumulated<0?"LEFT":"RIGHT",distanceM:Math.max(0,Math.round(travelled)),severity:Math.abs(accumulated)>=60?"SHARP":"BEND"};
   }
   return null;
 }
 
 function demoSnapshot() {
-  return {
-    speedLimitMph: 55, roadName: "Synthetic A-road", previewOnly: true,
-    road: [
-      { latitude: 51.50000, longitude: -0.12000 }, { latitude: 51.50055, longitude: -0.12003 },
-      { latitude: 51.50110, longitude: -0.12010 }, { latitude: 51.50180, longitude: -0.12040 },
-      { latitude: 51.50218, longitude: -0.12210 }, { latitude: 51.50240, longitude: -0.12305 },
-    ],
-  };
+  const latitude=51.5, longitude=-0.12, radius=6378137, course=2*Math.PI/180;
+  const road=[];
+  for(let distance=0;distance<=480;distance+=12) {
+    const forward=distance;
+    const theta=Math.max(0,Math.min(Math.PI/2,(distance-55)/150));
+    const lateral=125*(theta-Math.sin(theta));
+    const north=forward*Math.cos(course)-lateral*Math.sin(course);
+    const east=forward*Math.sin(course)+lateral*Math.cos(course);
+    road.push({latitude:latitude+north/radius*180/Math.PI,longitude:longitude+east/(radius*Math.cos(latitude*Math.PI/180))*180/Math.PI});
+  }
+  return {speedLimitMph:55,roadName:"Synthetic A-road",previewOnly:true,road};
 }
 
 function metresAhead(point, fix) {
-  const north = (point.latitude - fix.latitude) * 111320;
-  const east = (point.longitude - fix.longitude) * 111320 * Math.cos(radians(fix.latitude));
-  const course = Number.isFinite(fix.course) ? radians(fix.course) : 0;
-  return { forward: north * Math.cos(course) + east * Math.sin(course), lateral: east * Math.cos(course) - north * Math.sin(course) };
+  const north=(point.latitude-fix.latitude)*111320;
+  const east=(point.longitude-fix.longitude)*111320*Math.cos(radians(fix.latitude));
+  const course=Number.isFinite(fix.course)?radians(fix.course):0;
+  return {forward:north*Math.cos(course)+east*Math.sin(course),lateral:east*Math.cos(course)-north*Math.sin(course)};
 }
 function projectRoad(fix) {
-  const projected = S.road.map((point) => ({ ...metresAhead(point, fix), point }))
-    .filter((point) => point.forward >= 0 && point.forward <= 1200)
-    .sort((a, b) => a.forward - b.forward);
-  if (projected.length && projected[0].forward > 1) projected.unshift({ forward: 0, lateral: 0 });
-  projected.length = Math.min(26, projected.length);
-  return projected.map((point) => {
-    const scale = 920 / (point.forward + 145);
-    return { x: Math.max(45, Math.min(495, 270 + point.lateral * scale)), y: Math.max(92, Math.min(206, 204 - Math.sqrt(Math.max(0, point.forward)) * 6)), forward: point.forward };
+  const source=S.road.map(point=>metresAhead(point,fix));
+  const travelled=[];
+  let previous={forward:0,lateral:0};
+  let distance=0;
+  for(const point of source) {
+    const segment=Math.hypot(point.forward-previous.forward,point.lateral-previous.lateral);
+    if(point.forward>=0&&point.forward<=1200&&segment>0.1) {
+      distance+=segment;
+      if(travelled.length===0||Math.abs(point.forward-travelled.at(-1).forward)>5)
+        travelled.push({...point,distance});
+    }
+    previous=point;
+    if(travelled.length>=26)break;
+  }
+  return travelled.map(point=>{
+    const t=Math.min(1,point.forward/520);
+    const y=186-112*point.forward/(point.forward+135);
+    const scale=0.30+0.48/(1+point.forward/120);
+    return {x:270+point.lateral*scale,y,forward:point.forward,distance:point.distance};
   });
 }
 
@@ -119,9 +130,11 @@ function drawChevron(c,x,y,size=13) {
   c.line(x-size*.48,y+size*.2,x,y-size*.6,{width:3,tone:"quiet"});
   c.line(x,y-size*.6,x+size*.48,y+size*.2,{width:3,tone:"quiet"});
 }
-function drawLimit(c,cx,cy,r,size) {
-  c.circle(cx,cy,r,{width:3,tone:"text"});
-  c.number(limitText(),cx-36,cy-size*.52,{height:size,tone:"text"});
+function drawLimit(c,cx,cy,r,size,over=false) {
+  c.circle(cx,cy,r,{width:over?4:3,tone:over?"peak":"text"});
+  const label=limitText();
+  const width=Math.ceil(label.length*size*.62);
+  c.number(label,cx-width/2,cy-size*.55,{height:size,tone:over?"peak":"text"});
 }
 function drawManoeuvre(c,x,y,compact=false) {
   if (!S.bend || S.bend.distanceM>1000) return;
@@ -130,7 +143,7 @@ function drawManoeuvre(c,x,y,compact=false) {
   c.line(x,y-5,x,y+6,{width:3,tone:"peak"});
   c.line(x+(left?d:-d),y-5,x+(left?d*.55:-d*.55),y-10,{width:3,tone:"peak"});
   c.line(x+(left?d:-d),y-5,x+(left?d*.55:-d*.55),y,{width:3,tone:"peak"});
-  c.text((S.bend.severity==="SHARP"?"SHARP ":"")+S.bend.direction+" · "+bendDistance(),x+23,y+1,{size:compact?15:18,tone:"peak"});
+  c.text((S.bend.severity==="SHARP"?"SHARP ":"")+S.bend.direction+" · "+bendDistance(),x+23,y+1,{size:compact?16:19,tone:"peak"});
 }
 function drawHeader(c) {}
 function speedText() { return Number.isFinite(S.speedMph) ? String(Math.max(0, Math.round(S.speedMph))).padStart(2,"0") : "--"; }
@@ -138,37 +151,46 @@ function limitText() { return Number.isFinite(S.limitMph) ? String(Math.round(S.
 function bendDistance() { return Math.max(0.1,S.bend.distanceM/1609.344).toFixed(1)+" MI"; }
 function drawSpeedCard(c) {
   c.number(speedText(),24,42,{height:112,tone:"text"});
-  c.text("MPH",92,174,{size:17,align:"center",tone:"quiet"});
+  c.text("MPH",92,168,{size:19,align:"center",tone:"quiet"});
   const over=Number.isFinite(S.speedMph)&&Number.isFinite(S.limitMph)&&S.speedMph>S.limitMph;
-  drawLimit(c,455,110,43,Number(limitText())>=100?34:41);
-  c.text(Number.isFinite(S.limitMph)?"LIMIT":"NO LIMIT DATA",455,169,{size:14,align:"center",tone:over?"peak":"quiet"});
+  drawLimit(c,455,110,43,Number(limitText())>=100?34:41,over);
+  c.text(Number.isFinite(S.limitMph)?"LIMIT":"NO LIMIT DATA",455,169,{size:16,align:"center",tone:over?"peak":"quiet"});
   drawManoeuvre(c,252,92);
-  if(S.roadName)c.text(S.roadName,252,193,{size:14,align:"center",tone:"quiet"});
+  if(S.roadName)c.text(S.roadName,252,193,{size:16,align:"center",tone:"quiet"});
 }
 function drawRoadCard(c) {
   const points=S.fix?.course!=null?projectRoad(S.fix):[];
-  c.text(speedText()+" MPH",18,25,{size:17,tone:"text"});
-  c.text(limitText(),522,25,{size:19,align:"right",tone:"text"});
-  if(points.length>=2) {
+  c.text(speedText()+" MPH",18,22,{size:16,tone:"text"});
+  c.text(Number.isFinite(S.limitMph)?limitText()+" LIMIT":"--",522,22,{size:16,align:"right",tone:"quiet"});
+  if(points.length>=3) {
+    const centre=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,forward:a.forward+(b.forward-a.forward)*t});
     for(let i=1;i<points.length;i++) {
-      const a=points[i-1],b=points[i],wa=12+96/(1+a.forward/45),wb=12+96/(1+b.forward/45);
+      const a=points[i-1],b=points[i];
+      const wa=12+96/(1+a.forward/45),wb=12+96/(1+b.forward/45);
       c.line(a.x-wa,a.y,b.x-wb,b.y,{width:3,tone:"trace"});
       c.line(a.x+wa,a.y,b.x+wb,b.y,{width:3,tone:"trace"});
-      if(i%3===0)c.line(a.x,a.y,b.x,b.y,{width:2,tone:"quiet"});
+      if(i%3===0) {
+        const mid=centre(a,b,.5), half=Math.min(.18,10/Math.max(20,Math.hypot(b.x-a.x,b.y-a.y)));
+        const from=centre(a,b,.5-half),to=centre(a,b,.5+half);
+        c.line(from.x,from.y,to.x,to.y,{width:2,tone:"quiet"});
+      }
     }
-    drawChevron(c,270,195);
-  } else c.text(S.fix?.course==null?"WAITING FOR HEADING":"ROAD SHAPE UNAVAILABLE",270,155,{size:17,align:"center",tone:"quiet"});
-  drawManoeuvre(c,205,55,true);
-  if(S.roadName)c.text(S.roadName,270,207,{size:13,align:"center",tone:"quiet"});
+    drawChevron(c,270,196,12);
+  } else c.text(S.fix?.course==null?"WAITING FOR HEADING":"ROAD SHAPE UNAVAILABLE",270,155,{size:16,align:"center",tone:"quiet"});
+  drawManoeuvre(c,202,48,true);
 }
 function drawQuietCard(c) {
   c.number(speedText(),32,52,{height:102,tone:"text"});
-  c.text("MPH",98,174,{size:16,align:"center",tone:"quiet"});
+  c.text("MPH",98,168,{size:19,align:"center",tone:"quiet"});
   drawLimit(c,456,103,38,Number(limitText())>=100?30:36);
   drawManoeuvre(c,190,166,true);
 }
 function draw() {
-  iolocal.draw(c=>{ if(!S.preview && S.fix?.course!=null) c.text((S.fix.gps?"GPS ":"COMPASS ")+(Math.round(S.fix.course)%360)+"°",270,18,{size:15,align:"center",tone:"quiet"}); if(S.mode===0)drawSpeedCard(c);else if(S.mode===1)drawRoadCard(c);else drawQuietCard(c); });
+  iolocal.draw(c=>{
+    if(S.fix?.poorAccuracy)c.text("GPS SIGNAL WEAK",270,20,{size:16,align:"center",tone:"peak"});
+    else if(!S.preview&&S.fix?.course!=null)c.text((S.fix.gps?"GPS ":"COMPASS ")+(Math.round(S.fix.course)%360)+"°",270,18,{size:16,align:"center",tone:"quiet"});
+    if(S.mode===0)drawSpeedCard(c);else if(S.mode===1)drawRoadCard(c);else drawQuietCard(c);
+  });
 }
 
 function parseSnapshot(body) {
@@ -222,8 +244,11 @@ function acceptFix(fix) {
   if (S.paused) return;
   if (fix?.problem) { stop(); S.paused = false; S.message = String(fix.problem).slice(0, 48); draw(); return; }
   if (!Number.isFinite(fix?.latitude) || !Number.isFinite(fix?.longitude)) return;
-  S.fix = { latitude: fix.latitude, longitude: fix.longitude, course: Number.isFinite(fix.course) && fix.course >= 0 && fix.course < 360 ? fix.course : null, time: Date.now() };
+  const accuracy=Number.isFinite(fix.accuracy)?fix.accuracy:null;
+  const poorAccuracy=accuracy!=null&&accuracy>100;
+  S.fix = { latitude: fix.latitude, longitude: fix.longitude, course: Number.isFinite(fix.course) && fix.course >= 0 && fix.course < 360 ? fix.course : null, time: Date.now(), accuracy, poorAccuracy };
   S.speedMph = Number.isFinite(fix.speed) && fix.speed >= 0 ? fix.speed * 2.236936 : null;
+  if (poorAccuracy) { clearRoad(); S.message="GPS signal accuracy is low"; draw(); return; }
   if (S.preview) { draw(); return; }
   S.fix.gps = S.fix.course != null;
   if (!S.fix.gps && compass && Date.now() - compass.time < 3000) S.fix.course = compass.degrees;
