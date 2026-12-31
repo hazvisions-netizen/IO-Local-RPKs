@@ -14,10 +14,17 @@ assert.ok(optionsStart >= 0 && optionsEnd > optionsStart, "preview fixture optio
 const dynamicOptionsFor = vm.runInNewContext(`(()=>{${source.slice(optionsStart, optionsEnd)};return dynamicOptionsFor;})()`);
 
 test("generated worker scripts parse for each supported RPK", () => {
-  for (const packageId of ["local.haz.flappy-wings", "local.haz.flight-departures", "local.haz.trains", "local.haz.home-control"]) {
+  for (const packageId of ["local.haz.flappy-wings", "local.haz.flight-departures", "local.haz.trains", "local.haz.home-control", "local.haz.driving-hud"]) {
     const worker = workerBootstrap({ package: packageId, name: "Preview", version: "1.0.0", settings: [] }, {});
     assert.doesNotThrow(() => new vm.Script(`${worker}\n;(()=>{})();`), packageId);
   }
+});
+
+test("Driving HUD preview receives only a synthetic mode preset", () => {
+  assert.match(source, /function drivingHudDemo\(manifest\)/);
+  assert.match(source, /return \{ previewMode: true \}/);
+  assert.match(source, /load-driving-hud-example/);
+  assert.match(fs.readFileSync(new URL("./README.md", import.meta.url), "utf8"), /fictional GPS speed, speed limit and road geometry/);
 });
 
 test("Flight Departures preview exposes only labelled synthetic quick-airport options", () => {

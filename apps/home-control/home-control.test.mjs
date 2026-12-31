@@ -183,7 +183,8 @@ test("Folder Wheel centres a larger selection and wraps Crown scrolling", async 
   assert.ok(dashboard.options.some((option) => option.value === "folder-wheel" && option.label === "Folder Wheel"));
   assert.ok(app.frames.at(-1).includes("FOLDER WHEEL"));
   assert.ok(app.frames.at(-1).includes("CROWN: TURN WHEEL · PRESS: OPEN · ONLINE"));
-  assert.ok(app.frames.at(-1).includes("→") && app.frames.at(-1).includes("←"));
+  assert.ok(app.frames.at(-1).includes("→"));
+  assert.equal(app.frames.at(-1).includes("←"), false);
   const centerItem = () => app.textRuns.at(-1).find((run) => run.y === 108 && run.size === 21)?.value;
   const initialCenter = centerItem();
   assert.ok(initialCenter);
@@ -356,7 +357,7 @@ test("RPK contains the secret setting and no credential values", () => {
   const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
   const source = entries.get("main.js").toString("utf8");
   assert.equal(manifest.package, "local.haz.home-control");
-  assert.equal(manifest.version, "0.6.4");
+  assert.equal(manifest.version, "0.6.5");
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
   assert.ok(manifest.settings.some((field) => field.key === "homeName" && field.kind === "text"));
   assert.deepEqual(manifest.settings.find((field) => field.key === "dashboard").options.map(({ value }) => value), ["folders", "tiles", "quick", "clean-folder-view", "folder-wheel", "at-a-glance", "clean-list"]);

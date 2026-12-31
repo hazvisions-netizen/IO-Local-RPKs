@@ -144,6 +144,11 @@ function trainsDemo(manifest) {
   return { search: "trains from Stratford to London Liverpool Street", darwinToken: "preview-only-fake-token", refreshSeconds: 120 };
 }
 
+function drivingHudDemo(manifest) {
+  if (manifest.package !== "local.haz.driving-hud") return {};
+  return { previewMode: true };
+}
+
 function settingDefault(field) {
   if (field.kind === "secret") return `preview-only-${field.key}`;
   if (field.default !== undefined) return field.default;
@@ -352,7 +357,7 @@ function showManifest(manifest) {
     const note = document.createElement("div"); note.className = "help"; note.id = "aviation-live-note"; note.textContent = "Synthetic preview only. No key or request leaves this computer.";
     consent.append(note); settingsPanel.append(consent);
   }
-  const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest), ...trainsDemo(manifest) };
+  const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest), ...trainsDemo(manifest), ...drivingHudDemo(manifest) };
   const fields = Array.isArray(manifest.settings) ? manifest.settings : [];
   const fieldsByKey = new Map(fields.map((field) => [field.key, field]));
   const rendered = new Set();
@@ -421,6 +426,16 @@ async function loadTrainsExample() {
   try {
     const response = await fetch("/trains-example.rpk");
     if (!response.ok) throw new Error("Trains example RPK is not available");
+    const archive = await response.arrayBuffer();
+    await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: archive }));
+  } catch (error) { say(error.message, true); }
+}
+
+async function loadDrivingHudExample() {
+  say("Loading Driving HUD with synthetic GPS and road data.");
+  try {
+    const response = await fetch("/driving-hud-example.rpk");
+    if (!response.ok) throw new Error("Driving HUD example package not found");
     const archive = await response.arrayBuffer();
     await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: archive }));
   } catch (error) { say(error.message, true); }
@@ -560,6 +575,7 @@ document.querySelector("#load-file").addEventListener("click", loadSelected);
 document.querySelector("#load-example").addEventListener("click", loadExample);
 document.querySelector("#load-flight-example").addEventListener("click", loadFlightExample);
 document.querySelector("#load-trains-example").addEventListener("click", loadTrainsExample);
+document.querySelector("#load-driving-hud-example")?.addEventListener("click", loadDrivingHudExample);
 document.querySelector("#restart").addEventListener("click", runApp);
 document.querySelector("#run-settings").addEventListener("click", runApp);
 document.querySelector("#phone-save").addEventListener("click", runApp);

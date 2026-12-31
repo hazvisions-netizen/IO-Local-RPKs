@@ -8,9 +8,10 @@ import { fileURLToPath } from "node:url";
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(toolsDir, "..", "..");
-const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Home Control", "home-control-0.6.0.rpk");
+const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Home Control", "home-control-0.6.5.rpk");
 const flightExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Flight Departures", "flight-departures-0.5.0.rpk");
 const trainsExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Trains", "trains-1.4.0.rpk");
+const drivingHudExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Driving HUD", "driving-hud-0.1.0.rpk");
 const staticRoutes = new Map([
   ["/", [path.join(toolsDir, "index.html"), "text/html; charset=utf-8"]],
   ["/preview.js", [path.join(toolsDir, "emulator.js"), "text/javascript; charset=utf-8"]],
@@ -23,6 +24,7 @@ const galleryTargets = new Map([
   ["local.haz.home-control", "home-control-dashboard.png"],
   ["local.haz.flight-departures", "flight-departures-board.png"],
   ["local.haz.trains", "trains-route-board.png"],
+  ["local.haz.driving-hud", "driving-hud-speed-first.png"],
   ["local.haz.flappy-wings", "flappy-io-title.png"],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
@@ -162,6 +164,14 @@ const server = http.createServer(async (request, response) => {
       const data = fs.readFileSync(trainsExampleRpk);
       response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
     } catch { response.writeHead(404).end("Trains example package not found"); }
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/driving-hud-example.rpk") {
+    try {
+      const data = fs.readFileSync(drivingHudExampleRpk);
+      response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
+    }
+    catch { response.writeHead(404).end("Driving HUD example package not found"); }
     return;
   }
   const target = staticRoutes.get(url.pathname);

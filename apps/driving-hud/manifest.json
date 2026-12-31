@@ -1,0 +1,45 @@
+{
+  "package": "local.haz.driving-hud",
+  "version": "0.1.0",
+  "name": "Driving HUD",
+  "iolocalIcon": "navigation",
+  "permissions": ["iolocal.location"],
+  "subtitle": "Speed, road limits and bends in three switchable cards.",
+  "settings": [
+    {
+      "key": "previewMode",
+      "label": "Synthetic preview",
+      "kind": "switch",
+      "default": false,
+      "help": "Shows fictional road data for layout review. Turn this off for live driving data."
+    },
+    {
+      "key": "serviceAddress",
+      "label": "API Anything HTTPS address",
+      "kind": "address",
+      "help": "Enter the exact HTTPS address of your own read-only road-data adapter. Enable this address in Lens."
+    },
+    {
+      "key": "serviceToken",
+      "label": "API Anything bearer token",
+      "kind": "secret",
+      "help": "Lens stores this privately and sends it only to your configured HTTPS address."
+    },
+    {
+      "key": "serviceSite",
+      "label": "API Anything site ID",
+      "kind": "text",
+      "help": "The site identifier from API Anything."
+    },
+    {
+      "key": "serviceOperation",
+      "label": "Road snapshot read operation",
+      "kind": "text",
+      "help": "A read-only operation that returns the speed limit and road centreline ahead."
+    }
+  ],
+  "sections": [
+    { "key": "preview", "title": "Layout preview", "icon": "glasses", "fields": ["previewMode"] },
+    { "key": "road-data", "title": "Live road data", "icon": "map", "fields": ["serviceAddress", "serviceToken", "serviceSite", "serviceOperation"] }
+  ]
+}

@@ -570,7 +570,6 @@ function drawFolderWheel(c, list) {
   }
   const focusText = String(selected?.label || "").slice(0, 16), focusWidth = Math.min(150, focusText.length * 10.5);
   c.text("→", Math.max(20, cx + radius - focusWidth / 2 - 12), cy, { size: 14, tone: "peak" });
-  c.text("←", Math.min(224, cx + radius + focusWidth / 2 + 12), cy, { size: 14, tone: "peak" });
   c.line(246, 50, 246, 180, { tone: "trace" });
   const kind = selected?.kind, rightX = 266;
   c.text(kind === "folder-open" ? selected.label.toUpperCase() : String(selected?.folder || "HOME OPTIONS"), rightX, 58, { size: 15, tone: "peak" });

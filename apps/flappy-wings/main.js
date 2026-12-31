@@ -41,12 +41,14 @@ function startGame() {
   S.lastFlapAt = 0;
   S.running = true;
   addPipe(360);
+  beginLoop();
   draw();
 }
 
 function gameOver() {
   S.page = "over";
   S.running = false;
+  stopLoop();
   saveBest();
   draw();
 }
@@ -131,8 +133,15 @@ function draw() {
   });
 }
 
+function stopLoop() {
+  if (timer !== undefined) {
+    clearInterval(timer);
+    timer = undefined;
+  }
+}
+
 function beginLoop() {
-  clearInterval(timer);
+  stopLoop();
   timer = setInterval(tick, STEP_MS);
 }
 
@@ -145,9 +154,10 @@ iolocal.on("press", () => {
   }
   if (S.page === "help") { S.page = "title"; draw(); return; }
   if (S.page === "over") return startGame();
-  if (S.page === "paused") { S.page = "game"; S.running = true; draw(); return; }
+  if (S.page === "paused") { S.page = "game"; S.running = true; beginLoop(); draw(); return; }
   S.running = false;
   S.page = "paused";
+  stopLoop();
   draw();
 });
 
@@ -173,12 +183,14 @@ iolocal.on("turn", (steps) => {
   }
 });
 
-iolocal.on("resume", () => { if (S.page === "game") S.running = true; beginLoop(); draw(); });
-iolocal.on("pause", () => { S.running = false; clearInterval(timer); });
-iolocal.on("stop", () => { S.running = false; clearInterval(timer); });
+iolocal.on("resume", () => {
+  if (S.page === "game") { S.running = true; beginLoop(); }
+  draw();
+});
+iolocal.on("pause", () => { S.running = false; stopLoop(); });
+iolocal.on("stop", () => { S.running = false; stopLoop(); });
 
 loadBest();
-beginLoop();
 draw();
 
 

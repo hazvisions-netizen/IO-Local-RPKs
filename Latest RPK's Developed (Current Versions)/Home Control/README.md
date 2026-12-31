@@ -1,4 +1,4 @@
-# Home Control 0.6.4
+# Home Control 0.6.5
 
 - App ID: `local.haz.home-control`.
 - Keeps all seven dashboard layouts, makes the scrollable split Clean Folder View the default (folders/options left, selected folder contents or control details right), shows the folder name on folder screens and the main thermostat temperature in every header, and preserves confirmed alarm/bulk actions with Cancel selected by default.
@@ -11,14 +11,14 @@
 - The folder preview now removes the redundant dashboard subtitle, gives the selected folder more space for device names, shows per-device on/off/unavailable state contrast, and adds Crown action guidance inside folders. The footer reports connection state and last update time.
 - Adds a right-pointing arrow beside the selected folder or option in the split dashboard.
 - Adds the Folder Wheel dashboard: a curved five-choice view, a larger centred selection, and Crown wraparound.
-- Animates each one-step Crown turn around the wheel and places inward-pointing arrows at the centred choice; removes the misaligned selection box.
+- Animates each one-step Crown turn around the wheel and places a single inward-pointing arrow before the centred label; removes the misaligned selection box.
 - Removes the curved wheel guide line so it cannot pass through the folder labels. Keeps the right detail panel on the newly selected item through the whole animation.
 - Lets the user try Disarm without entering an app PIN when none is saved. Home Assistant still decides whether a code-free request is allowed, and action confirmation remains required.
 - The Folder Wheel screenshot is an emulator preview using synthetic data; it does not establish Lens or physical-glasses behavior.
-- Supersedes 0.6.3, archived under `apps/home-control/previous-versions/0.6.3/`.
+- Supersedes 0.6.4, archived under `apps/home-control/previous-versions/0.6.4/`.
 
 Verify on Windows:
 
 ```powershell
-Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.4.rpk" -Algorithm SHA256
+Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.5.rpk" -Algorithm SHA256
 ```

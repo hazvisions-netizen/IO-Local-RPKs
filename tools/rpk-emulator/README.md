@@ -20,7 +20,7 @@ Then open `http://127.0.0.1:4174`.
 
 ## Load and use an RPK
 
-1. Click **Load Home Control example**, **Load Flight Departures example**, or **Load Trains example**, or choose a compatible `.rpk` file with **Choose a local RPK file** and click **Load selected RPK**.
+1. Click **Load Home Control example**, **Load Flight Departures example**, **Load Trains example**, or **Load Driving HUD example**, or choose a compatible `.rpk` file with **Choose a local RPK file** and click **Load selected RPK**.
 2. Review the app name, package ID, version and manifest-generated setup fields.
 3. Change the preview settings if useful. Secret fields are fake, read-only values by default.
 4. Click **Run with these preview settings**.
@@ -44,6 +44,7 @@ Run the worker-template syntax regression check from the repository root with `n
 - This emulator does not run Lens `offer`/`action` callbacks or reproduce live app-populated `pick`/`groups`, address permission switches or Tailscale routing. The Home Control connection test and live entity-list loading must be checked in Lens build `202612301754`. It also does not implement permission grants, notices or the location/heading/listen/motion APIs documented for a future Lens build. Do not use an emulator preview to claim those Lens features work.
 - The synthetic Flight Departures records are only for reviewing the glasses layout and scrolling. They are fictional examples, not live flights.
 - The synthetic Trains records are only for reviewing the board layout and scrolling. They are fictional examples, not live rail information.
+- Driving HUD starts in its explicitly synthetic preview mode, with fictional GPS speed, speed limit and road geometry. The preview never contacts a map service and does not emulate Lens location permission or live API Anything calls. Use Crown turns or **Press** to switch its three cards.
 - This does not emulate Lens permissions, GPS, sensors, speech capture, Bluetooth, iOS behavior, or glasses firmware. A live Aviationstack response can verify the provider request path, but cannot prove Lens network approval or physical glasses behavior.
 - Confirm permissions, network access, and rendering in Lens and on the glasses before treating an app as working.
 

@@ -8,7 +8,7 @@ A compact monochrome flap game for the 540 × 220 io-local glasses display. Fly 
 - **Press the glasses button:** select a title option, pause or resume gameplay, return from How to Play, or restart after a crash.
 - **Turn the Crown after a crash:** return to the title screen.
 
-Version 1.7.0 targets 10 frames per second with proportionally scaled movement and a 23-tick pipe spawn interval. Falls stay quick, and a second flap within 450 ms adds a small extra lift. It requests no network access or permissions. Best score is stored with `iolocal.storage` under `bestScore`.
+Version 1.8.0 targets 10 frames per second with proportionally scaled movement and a 23-tick pipe spawn interval. The game timer runs only during active play. Falls stay quick, and a second flap within 450 ms adds a small extra lift. It requests no network access or permissions. Best score is stored with `iolocal.storage` under `bestScore`.
 
 ## Install in Lens
 
@@ -21,5 +21,5 @@ From the repository root:
 ```powershell
 node --check apps/flappy-wings/main.js
 node --test apps/flappy-wings/flappy-wings.test.mjs
-node tools/pack-rpk.mjs apps/flappy-wings "Latest RPK's Developed (Current Versions)/Flappy IO/flappy-io-1.7.0.rpk"
+node tools/pack-rpk.mjs apps/flappy-wings "Latest RPK's Developed (Current Versions)/Flappy IO/flappy-io-1.8.0.rpk"
 ```

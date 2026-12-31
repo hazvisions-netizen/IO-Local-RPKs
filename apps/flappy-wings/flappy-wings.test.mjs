@@ -17,8 +17,8 @@ function harness(best = 0) {
   };
   vm.runInNewContext(source, {
     iolocal,
-    setInterval: (callback, delay) => { timers.push({ callback, delay }); return timers.length; },
-    clearInterval() {},
+    setInterval: (callback, delay) => { timers.push({ callback, delay, active: true }); return timers.length; },
+    clearInterval(id) { if (timers[id - 1]) timers[id - 1].active = false; },
     Math: Object.assign(Object.create(Math), { random: () => 0.5 }), Date,
     JSON, Object, String, Number, Set, Map, Array, Boolean, RegExp, Error,
   });
@@ -52,7 +52,8 @@ test("glasses button pauses/resumes and Crown flap leaves gameplay active", () =
   assert.ok(hasText(app, "TURN TO FLAP  |  PRESS TO PAUSE"));
   app.handlers.turn(1);
   assert.ok(hasText(app, "TURN TO FLAP  |  PRESS TO PAUSE"));
-  app.timers[0].callback();
+  assert.equal(app.timers[0].active, false);
+  app.timers[1].callback();
   assert.ok(app.frames.length >= 6);
 });
 
@@ -82,6 +83,18 @@ test("two quick flaps rise slightly higher than one flap", () => {
   double.timers[0].callback();
   const doubleY = double.frames.at(-1).find((command) => command[0] === "circle")[2];
   assert.ok(doubleY < singleY - 0.4, `expected chained flap to rise higher (${singleY} -> ${doubleY})`);
+});
+
+test("idle screens do not run the game timer", () => {
+  const app = harness();
+  assert.equal(app.timers.length, 0);
+  app.handlers.press();
+  assert.equal(app.timers.length, 1);
+  assert.equal(app.timers[0].active, true);
+  app.handlers.press();
+  assert.equal(app.timers[0].active, false);
+  app.handlers.press();
+  assert.equal(app.timers[1].active, true);
 });
 
 test("game updates at 10 FPS and moves pipes at the same speed", () => {
