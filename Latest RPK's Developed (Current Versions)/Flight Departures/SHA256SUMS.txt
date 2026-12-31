@@ -1,1 +1,1 @@
-427b75bd04bda0a78feaaaa1d68adb67f81c8c4c6c50b9e04ebd0fae73c6ab48  flight-departures-0.3.0.rpk
+7e05530e5527f50042e9569ccf7f7f1b92756f80fd4cc68f3233b0e31f4a77c9  flight-departures-0.4.0.rpk

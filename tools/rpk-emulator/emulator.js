@@ -89,7 +89,16 @@ function homeControlDemo(manifest) {
 
 function flightDeparturesDemo(manifest) {
   if (manifest.package !== "local.haz.flight-departures") return {};
-  return { airport: "London Heathrow", refreshSeconds: 300 };
+  return {
+    source: "aviationstack", airport: "London Heathrow", refreshSeconds: 300,
+    apiAnythingAddress: "https://home-server.example.test:8787", apiAnythingToken: "preview-only-apiAnythingToken",
+    apiAnythingSite: "heathrow", apiAnythingOperation: "departures", apiAnythingAirportArg: "airport",
+  };
+}
+
+function trainsDemo(manifest) {
+  if (manifest.package !== "local.haz.trains") return {};
+  return { search: "trains from Stratford to London Liverpool Street", darwinToken: "preview-only-fake-token", refreshSeconds: 120 };
 }
 
 function settingDefault(field) {
@@ -140,9 +149,24 @@ function addSetting(field, presets) {
       if (field.kind === "switch") input.checked = Boolean(value); else if (field.kind === "number") input.value = value === "" ? "" : String(value); else input.value = String(value ?? "");
     }
     input.id = `setting-${field.key}`;
-      if (field.kind === "address") input.placeholder = "http://homeassistant.local:8123";
+      if (field.kind === "address") input.placeholder = field.key === "apiAnythingAddress" ? "https://home-server.example:8787" : "http://homeassistant.local:8123";
     input.addEventListener("input", () => {
       currentSettings[field.key] = input.type === "checkbox" ? input.checked : input.type === "number" ? (input.value === "" ? "" : Number(input.value)) : input.value;
+      if (field.key === "source" && currentSettings.source !== "aviationstack") {
+        aviationLiveOptIn = false;
+        const toggle = document.querySelector("#aviation-live-opt-in");
+        if (toggle) toggle.checked = false;
+        const key = document.querySelector("#setting-apiKey");
+        if (key) { key.disabled = true; key.value = ""; }
+        currentSettings.apiKey = "";
+        const note = document.querySelector("#aviation-live-note");
+        if (note) note.textContent = "API Anything always uses synthetic fixture data in this emulator. It does not contact your home server.";
+      } else if (field.key === "source" && currentSettings.source === "aviationstack") {
+        const key = document.querySelector("#setting-apiKey");
+        if (key) key.disabled = !aviationLiveOptIn;
+        const note = document.querySelector("#aviation-live-note");
+        if (note) note.textContent = aviationLiveOptIn ? "Live mode sends your airport query and API key to api.aviationstack.com over HTTPS. The emulator allows only this host and clears the key when this page reloads or closes." : "Synthetic preview only. No key or request leaves this computer.";
+      }
     });
     input.addEventListener("change", () => {
       currentSettings[field.key] = input.type === "checkbox" ? input.checked : input.type === "number" ? (input.value === "" ? "" : Number(input.value)) : input.value;
@@ -178,6 +202,15 @@ function showManifest(manifest) {
     const label = document.createElement("label"); label.htmlFor = "aviation-live-opt-in"; label.textContent = "Enable live Aviationstack requests for this session";
     const toggle = document.createElement("input"); toggle.type = "checkbox"; toggle.id = "aviation-live-opt-in";
     toggle.addEventListener("change", () => {
+      if (currentSettings.source !== "aviationstack") {
+        toggle.checked = false;
+        aviationLiveOptIn = false;
+        const key = document.querySelector("#setting-apiKey");
+        if (key) { key.disabled = true; key.value = ""; }
+        currentSettings.apiKey = "";
+        note.textContent = "API Anything always uses synthetic fixture data in this emulator. It does not contact your home server.";
+        return;
+      }
       aviationLiveOptIn = toggle.checked;
       const key = document.querySelector("#setting-apiKey");
       if (key) { key.disabled = !aviationLiveOptIn; if (!aviationLiveOptIn) key.value = ""; }
@@ -189,7 +222,7 @@ function showManifest(manifest) {
     const note = document.createElement("div"); note.className = "help"; note.id = "aviation-live-note"; note.textContent = "Synthetic preview only. No key or request leaves this computer.";
     consent.append(note); settingsPanel.append(consent);
   }
-  const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest) };
+  const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest), ...trainsDemo(manifest) };
   for (const field of Array.isArray(manifest.settings) ? manifest.settings : []) addSetting(field, presets);
   if (!manifest.settings?.length) settingsPanel.innerHTML = '<div class="subtle">This RPK declares no phone settings.</div>';
   document.querySelector("#run-state").textContent = "RPK loaded";
@@ -227,6 +260,27 @@ async function loadExample() {
   catch (error) { say(error.message, true); }
 }
 
+async function loadFlightExample() {
+  say("Loading the latest Flight Departures RPK.");
+  try {
+    const response = await fetch("/flight-departures-example.rpk");
+    if (!response.ok) throw new Error("Flight Departures example package not found");
+    const archive = await response.arrayBuffer();
+    await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: archive }));
+  }
+  catch (error) { say(error.message, true); }
+}
+
+async function loadTrainsExample() {
+  say("Loading the latest Trains RPK with synthetic Darwin board data.");
+  try {
+    const response = await fetch("/trains-example.rpk");
+    if (!response.ok) throw new Error("Trains example RPK is not available");
+    const archive = await response.arrayBuffer();
+    await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: archive }));
+  } catch (error) { say(error.message, true); }
+}
+
 function workerBootstrap(manifest, settings) {
   const config = JSON.stringify({ manifest, settings, aviationLiveOptIn });
   return `
@@ -244,7 +298,9 @@ const sampleStates = [
   {entity_id:"climate.hall",state:"heat",attributes:{friendly_name:"Hall heating",hvac_modes:["off","heat"],supported_features:1,current_temperature:20,temperature:21,min_temp:10,max_temp:30,target_temp_step:1}},
   {entity_id:"alarm_control_panel.house",state:"armed_home",attributes:{friendly_name:"House alarm",supported_features:15}}
 ];
-const flightDemo = preview.manifest.package === "local.haz.flight-departures" && !preview.aviationLiveOptIn;
+const aviationLive = preview.manifest.package === "local.haz.flight-departures" && preview.settings.source === "aviationstack" && preview.aviationLiveOptIn;
+const flightDemo = preview.manifest.package === "local.haz.flight-departures" && !aviationLive;
+const trainsPreview = preview.manifest.package === "local.haz.trains";
 globalThis.fetch = () => Promise.reject(new Error("Live network is blocked in the RPK preview"));
 globalThis.importScripts = () => { throw new Error("External scripts are blocked in the RPK preview"); };
 globalThis.XMLHttpRequest = class { constructor(){ throw new Error("Live network is blocked in the RPK preview"); } };
@@ -254,7 +310,7 @@ const fakeReply=(body,status=200)=>({ok:status>=200&&status<300,status,json:asyn
 const fakeFetch=async(url,init={})=>{
   let parsed; try { parsed=new URL(String(url),String(preview.settings.homeAddress||"http://ha.example.test")); } catch { throw new Error("Preview blocked an unsupported network address"); }
   const method=init.method||"GET";
-  if(preview.aviationLiveOptIn&&preview.manifest.package==="local.haz.flight-departures"){
+  if(aviationLive){
     if(method!=="GET"||parsed.protocol!=="https:"||parsed.hostname!=="api.aviationstack.com"||!new Set(["/v1/airports","/v1/timetable"]).has(parsed.pathname))throw new Error("Live preview only allows Aviationstack airport and timetable GET requests over HTTPS");
     const id=crypto.randomUUID();
     const reply=await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{pending.delete(id);reject(new Error("Aviationstack request timed out"));},20000);pending.set(id,(data)=>{clearTimeout(timer);if(data.error)reject(new Error(data.error));else resolve(data);});postMessage({type:"live-request",id,url:parsed.href,method});});
@@ -268,10 +324,35 @@ const fakeFetch=async(url,init={})=>{
     {type:"departure",status:"scheduled",departure:{scheduledTime:"2026-12-31T09:25:00",gate:"C14"},arrival:{iataCode:"FRA"},flight:{iataNumber:"LH901"}},
     {type:"departure",status:"gate closed",departure:{scheduledTime:"2026-12-31T09:50:00",terminal:"3",gate:"24"},arrival:{iataCode:"JFK"},flight:{iataNumber:"VS26"}}
   ]});
-  const stateMatch=/^\\/api\\/states\\/(.+)$/.exec(parsed.pathname);
-  if(method==="GET"&&stateMatch){const id=decodeURIComponent(stateMatch[1]);const item=sampleStates.find((x)=>x.entity_id===id);return item?fakeReply(item):fakeReply({message:"missing"},404);}
-  const service=/^\\/api\\/services\\/([^/]+)\\/([^/]+)$/.exec(parsed.pathname);
-  if(method==="POST"&&service){const body=JSON.parse(init.body||"{}");const item=sampleStates.find((x)=>x.entity_id===body.entity_id);if(!item)return fakeReply({message:"missing"},404);const [,domain,action]=service;if(action==="turn_on")item.state="on";else if(action==="turn_off")item.state="off";else if(domain==="alarm_control_panel")item.state=action==="alarm_disarm"?"disarmed":"armed_"+action.slice("alarm_arm_".length);else if(domain==="climate"&&action==="set_temperature")item.attributes.temperature=body.temperature;else if(domain==="climate"&&action==="set_hvac_mode")item.state=body.hvac_mode;return fakeReply([]);}
+  if(trainsPreview&&method==="GET"&&parsed.hostname==="realtime.nationalrail.co.uk"&&parsed.pathname.startsWith("/LDBWS/api/20220120/GetDepBoardWithDetails/")&&parsed.pathname.split("/").length===6&&/^[A-Z]{3}$/.test(parsed.pathname.split("/").pop())) {
+    const route = parsed.searchParams.get("filterCrs") === "LST";
+    return fakeReply({previewOnly:true,locationName:route?"Stratford":"Stratford",trainServices:[
+      {std:"08:12",etd:"On time",destination:[{locationName:"London Liverpool Street"}],platform:"3"},
+      {std:"08:27",etd:"08:31",destination:[{locationName:"London Liverpool Street"}],platform:"2",delayReason:"Signal fault"},
+      {std:"08:42",etd:"On time",destination:[{locationName:"Bishops Stortford"}],platform:"5"},
+      {std:"08:57",isCancelled:true,destination:[{locationName:"London Liverpool Street"}],platform:"—"}
+    ]});
+  }
+  if(trainsPreview&&method==="GET"&&parsed.hostname==="realtime.nationalrail.co.uk"&&parsed.pathname.startsWith("/LDBWS/api/20220120/GetArrBoardWithDetails/")&&parsed.pathname.split("/").length===6&&/^[A-Z]{3}$/.test(parsed.pathname.split("/").pop())) {
+    return fakeReply({previewOnly:true,locationName:"London Liverpool Street",trainServices:[
+      {sta:"08:11",eta:"On time",origin:[{locationName:"Stratford"}],platform:"6"},
+      {sta:"08:26",eta:"08:29",origin:[{locationName:"Shenfield"}],platform:"4"},
+      {sta:"08:41",ata:"08:40",origin:[{locationName:"Norwich"}],platform:"10"},
+      {sta:"08:56",isCancelled:true,origin:[{locationName:"Southend Victoria"}],platform:"—"}
+    ]});
+  }
+  if(flightDemo&&preview.settings.source==="api-anything"&&method==="POST"&&parsed.pathname.startsWith("/v1/call/")&&parsed.pathname.split("/").length===5&&parsed.pathname.split("/").slice(3).every((part)=>/^[a-zA-Z0-9_-]+$/.test(part)))return fakeReply({ok:true,class:"ok",previewOnly:true,data:[
+    {flightNumber:"BA117",destination:"New York JFK",scheduledTime:"2026-12-31T08:15:00",status:"Boarding",terminal:"5",gate:"B32"},
+    {flightNumber:"KL1008",destination:"Amsterdam",scheduledTime:"2026-12-31T08:40:00",status:"Scheduled",terminal:"2",gate:"A18"},
+    {flightNumber:"AF1681",destination:"Paris CDG",scheduledTime:"2026-12-31T09:05:00",status:"Delayed",terminal:"4"},
+    {flightNumber:"LH901",destination:"Frankfurt",scheduledTime:"2026-12-31T09:25:00",status:"Scheduled",gate:"C14"},
+    {flightNumber:"VS26",destination:"New York JFK",scheduledTime:"2026-12-31T09:50:00",status:"Gate closed",terminal:"3",gate:"24"}
+  ]});
+  const stateMatch=parsed.pathname.startsWith("/api/states/")?parsed.pathname.slice("/api/states/".length):null;
+  if(method==="GET"&&stateMatch){const id=decodeURIComponent(stateMatch);const item=sampleStates.find((x)=>x.entity_id===id);return item?fakeReply(item):fakeReply({message:"missing"},404);}
+  const serviceParts=parsed.pathname.startsWith("/api/services/")?parsed.pathname.slice("/api/services/".length).split("/"):[];
+  const service=serviceParts.length===2?serviceParts:null;
+  if(method==="POST"&&service){const body=JSON.parse(init.body||"{}");const item=sampleStates.find((x)=>x.entity_id===body.entity_id);if(!item)return fakeReply({message:"missing"},404);const [domain,action]=service;if(action==="turn_on")item.state="on";else if(action==="turn_off")item.state="off";else if(domain==="alarm_control_panel")item.state=action==="alarm_disarm"?"disarmed":"armed_"+action.slice("alarm_arm_".length);else if(domain==="climate"&&action==="set_temperature")item.attributes.temperature=body.temperature;else if(domain==="climate"&&action==="set_hvac_mode")item.state=body.hvac_mode;return fakeReply([]);}
   throw new Error("This emulator has no fixture for that request. Live network access is blocked.");
 };
 const api={
@@ -280,10 +361,10 @@ const api={
  on:(name,handler)=>handlers.set(name,handler),
  draw:(work)=>{const commands=[];const c={};for(const name of ["text","number","line","rect","circle","arc","dot","icon","bitmap","clip","unclip","brackets"])c[name]=(...args)=>commands.push({type:name,args});try{work(c);if(commands.length>96)throw new Error("Drawing is over the 96-command preview limit");postMessage({type:"draw",commands});}catch(error){postMessage({type:"error",message:String(error.message||error)});}},
  fetch:fakeFetch,
- storage:{get:(key)=>storage.get(key),set:(key,value)=>storage.set(key,value),remove:(key)=>storage.delete(key),keys:()=>Array.from(storage.keys())},
+  storage:{get:async(key)=>storage.has(key)?storage.get(key):null,set:async(key,value)=>{storage.set(key,value);},remove:async(key)=>{storage.delete(key);},keys:async()=>Array.from(storage.keys())},
  calendar:{next:async()=>[]},
  measure:(text,size=19)=>String(text).length*size*.56,
- wrap:(text,width,{size=19,lines=3}={})=>{const words=String(text).split(/\\s+/),result=[];let row="";for(const word of words){const next=row?row+" "+word:word;if(api.measure(next,size)>width&&row){result.push(row);row=word;if(result.length>=lines)break;}else row=next;}if(row&&result.length<lines)result.push(row);return result;},
+ wrap:(text,width,{size=19,lines=3}={})=>{const words=String(text).trim().split(" "),result=[];let row="";for(const word of words){const next=row?row+" "+word:word;if(api.measure(next,size)>width&&row){result.push(row);row=word;if(result.length>=lines)break;}else row=next;}if(row&&result.length<lines)result.push(row);return result;},
  close:()=>postMessage({type:"closed"})
 };
 globalThis.iolocal=api;
@@ -329,6 +410,8 @@ function send(name, ...args) {
 
 document.querySelector("#load-file").addEventListener("click", loadSelected);
 document.querySelector("#load-example").addEventListener("click", loadExample);
+document.querySelector("#load-flight-example").addEventListener("click", loadFlightExample);
+document.querySelector("#load-trains-example").addEventListener("click", loadTrainsExample);
 document.querySelector("#restart").addEventListener("click", runApp);
 document.querySelector("#run-settings").addEventListener("click", runApp);
 document.querySelector("#phone-save").addEventListener("click", runApp);

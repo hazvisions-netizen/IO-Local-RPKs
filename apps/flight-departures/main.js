@@ -7,20 +7,40 @@ const AIRPORTS = [
   { code: "JFK", name: "New York JFK" }, { code: "LGA", name: "New York LaGuardia" },
   { code: "EWR", name: "Newark" },
 ];
-const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "" };
+const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack" };
 let refreshTimer;
 
 function config() {
   const missing = iolocal.settings.missing || [];
-  if (missing.length) return { error: `Complete Lens setup: ${missing.join(", ")}` };
   const airport = String(iolocal.settings.get("airport") || "").trim();
+  const source = String(iolocal.settings.get("source") || "aviationstack").trim();
   const apiKey = String(iolocal.settings.get("apiKey") || "").trim();
   const seconds = Number(iolocal.settings.get("refreshSeconds") || 300);
+  if (missing.length) return { error: `Complete Lens setup: ${missing.join(", ")}` };
+  if (!new Set(["aviationstack", "api-anything"]).has(source)) return { error: "Choose a supported departure data source in Lens setup" };
   if (airport.length < 2 || airport.length > 64) return { error: "Enter an airport name, city, or three-letter IATA code in Lens setup" };
-  if (!apiKey) return { error: "Add an Aviationstack API key in Lens setup" };
   if (!Number.isFinite(seconds) || seconds < 60 || seconds > 600) return { error: "Set refresh between 60 and 600 seconds" };
-  if (!iolocal.fetch) return { error: "Allow api.aviationstack.com for this app in Lens" };
-  return { airport, apiKey, seconds };
+  if (!iolocal.fetch) return { error: "Network requests are unavailable in this Lens session" };
+  if (source === "aviationstack") {
+    if (!apiKey) return { error: "Add an Aviationstack API key in Lens setup" };
+    return { source, airport, apiKey, seconds };
+  }
+  const address = String(iolocal.settings.get("apiAnythingAddress") || "").trim();
+  const token = String(iolocal.settings.get("apiAnythingToken") || "").trim();
+  const site = String(iolocal.settings.get("apiAnythingSite") || "").trim();
+  const operation = String(iolocal.settings.get("apiAnythingOperation") || "").trim();
+  const airportArg = String(iolocal.settings.get("apiAnythingAirportArg") || "airport").trim();
+  let base;
+  try { base = new URL(address); } catch { return { error: "Enter the API Anything HTTPS address in Lens setup" }; }
+  if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) {
+    return { error: "API Anything address must be an HTTPS URL without credentials or query parameters" };
+  }
+  if (!token) return { error: "Add the API Anything bearer token in Lens setup" };
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(site) || !/^[a-zA-Z0-9_-]{1,64}$/.test(operation)) {
+    return { error: "Set a valid API Anything site ID and read operation" };
+  }
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(airportArg)) return { error: "Set a valid API Anything airport argument name" };
+  return { source, airport, seconds, address, token, site, operation, airportArg, base };
 }
 
 function formatTime(value) {
@@ -34,16 +54,38 @@ function clean(value, fallback = "—") {
   return result ? result.slice(0, 30) : fallback;
 }
 
+function field(record, names) {
+  const wanted = new Set(names.map((name) => name.toLowerCase().replace(/[^a-z0-9]/g, "")));
+  for (const name of names) {
+    const value = record?.[name];
+    if (typeof value === "string" || typeof value === "number") {
+      const result = String(value).trim();
+      if (result) return result;
+    }
+  }
+  for (const [name, value] of Object.entries(record || {})) {
+    if (!wanted.has(name.toLowerCase().replace(/[^a-z0-9]/g, ""))) continue;
+    if (typeof value === "string" || typeof value === "number") {
+      const result = String(value).trim();
+      if (result) return result;
+    }
+  }
+  return "";
+}
+
 function flightRows(data) {
   if (!Array.isArray(data)) return [];
   return data.filter((flight) => flight && flight.type !== "arrival").map((flight) => {
     const departure = flight.departure || {};
     const arrival = flight.arrival || {};
-    const flightNo = flight.flight?.iataNumber || flight.flight?.icaoNumber || flight.flight?.number;
-    const destination = arrival.iataCode || arrival.icaoCode || arrival.airport;
-    const status = flight.status || flight.flight_status || "Status unavailable";
-    const details = [departure.terminal ? `T${departure.terminal}` : "", departure.gate ? `G ${departure.gate}` : ""].filter(Boolean).join("  ");
-    return { flight: clean(flightNo, "Flight —"), destination: clean(destination, "Destination —"), time: formatTime(departure.scheduledTime || departure.scheduled), status: clean(status), details };
+    const flightNo = flight.flight?.iataNumber || flight.flight?.icaoNumber || flight.flight?.number || field(flight, ["flightNumber", "flight_number", "flightNo", "flight_no", "flight", "number"]);
+    const destination = arrival.iataCode || arrival.icaoCode || arrival.airport || field(flight, ["destination", "destinationName", "destination_name", "departingTo", "departing_to", "city", "to"]);
+    const status = flight.status || flight.flight_status || field(flight, ["flightStatus", "flight_status", "statusText", "status_text"]) || "Status unavailable";
+    const terminal = departure.terminal || field(flight, ["terminal", "departureTerminal", "departure_terminal"]);
+    const gate = departure.gate || field(flight, ["gate", "departureGate", "departure_gate"]);
+    const scheduled = departure.scheduledTime || departure.scheduled || field(flight, ["scheduledTime", "scheduled_time", "scheduled", "departureTime", "departure_time", "time"]);
+    const details = [terminal ? `T${terminal}` : "", gate ? `G ${gate}` : ""].filter(Boolean).join("  ");
+    return { flight: clean(flightNo, "Flight -"), destination: clean(destination, "Destination -"), time: formatTime(scheduled), status: clean(status), details };
   }).sort((a, b) => a.time.localeCompare(b.time));
 }
 
@@ -68,18 +110,47 @@ function airportLabel(airport) {
   return [name, city, country].filter(Boolean).join(" · ").slice(0, 56);
 }
 
-async function getJson(url) {
-  const response = await iolocal.fetch(url, { method: "GET", headers: { Accept: "application/json" } });
+async function getJson(url, options = {}) {
+  const response = await iolocal.fetch(url, {
+    method: options.method || "GET",
+    headers: { Accept: "application/json", ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}), ...(options.body ? { "Content-Type": "application/json" } : {}) },
+    ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+  });
   let body;
-  try { body = await response.json(); } catch { throw new Error("Aviationstack returned unreadable data"); }
+  const provider = options.provider || "Aviationstack";
+  try { body = await response.json(); } catch { throw new Error(`${provider} returned unreadable data`); }
   if (!response.ok || body?.error) {
     const code = body?.error?.code;
     const providerMessage = body?.error?.message;
     if (code === "function_access_restricted") throw new Error("This Aviationstack plan does not include this endpoint");
-    if (response.status === 401 || response.status === 403) throw new Error("API key rejected or plan access denied; check Aviationstack plan");
-    throw new Error(clean(providerMessage, `Aviationstack HTTP ${response.status}`));
+    if (response.status === 401 || response.status === 403) throw new Error(`${provider} credentials or access were rejected`);
+    throw new Error(clean(providerMessage || body?.reason, `${provider} HTTP ${response.status}`));
   }
+  if (provider === "API Anything" && body?.ok === false) throw new Error(clean(body.reason || body.error, "API Anything read failed"));
   return body;
+}
+
+function airportCode(query) {
+  const value = String(query || "").trim();
+  if (/^[A-Za-z]{3}$/.test(value)) return value.toUpperCase();
+  const normalized = value.toLowerCase();
+  const aliases = {
+    LHR: ["london heathrow", "london heathrow airport"],
+    LGW: ["london gatwick", "london gatwick airport"],
+    MCO: ["orlando international", "orlando international airport"],
+    MIA: ["miami international", "miami international airport"],
+    FLL: ["fort lauderdale hollywood international", "fort lauderdale hollywood international airport"],
+    TPA: ["tampa international", "tampa international airport"],
+    JFK: ["jfk airport"], LGA: ["laguardia airport"], EWR: ["newark airport"],
+  };
+  return AIRPORTS.find((airport) => airport.name.toLowerCase() === normalized || `${airport.name} airport`.toLowerCase() === normalized || (aliases[airport.code] || []).includes(normalized))?.code || "";
+}
+
+function apiAnythingEndpoint(settings) {
+  const base = new URL(settings.address);
+  const prefix = base.pathname.replace(/\/+$/, "");
+  base.pathname = `${prefix}/v1/call/${encodeURIComponent(settings.site)}/${encodeURIComponent(settings.operation)}`;
+  return base.href;
 }
 
 async function resolveAirport(settings) {
@@ -112,15 +183,26 @@ async function refresh() {
   if (settings.error) { S.message = settings.error; draw(); return; }
   S.busy = true;
   S.message = `Loading ${settings.airport} departures`;
+  S.source = settings.source;
   draw();
   try {
-    const airport = await resolveAirport({ ...settings, airport: S.overrideAirport || settings.airport });
-    if (!airport) return;
-    S.airport = airport.code;
-    S.airportName = airport.name || S.airportName;
+    if (settings.source === "api-anything") {
+      const selected = S.overrideAirport || settings.airport;
+      const code = airportCode(selected);
+      if (!code) throw new Error("API Anything needs an IATA code or one of the listed airport names");
+      S.airport = code;
+      S.airportName = AIRPORTS.find((item) => item.code === code)?.name || S.airportName;
+    } else {
+      const airport = await resolveAirport({ ...settings, airport: S.overrideAirport || settings.airport });
+      if (!airport) return;
+      S.airport = airport.code;
+      S.airportName = airport.name || S.airportName;
+    }
     S.page = "board";
-    const body = await getJson(endpoint({ ...settings, airport: S.airport }));
-    S.flights = flightRows(body?.data);
+    const body = settings.source === "api-anything"
+      ? await getJson(apiAnythingEndpoint(settings), { method: "POST", token: settings.token, body: { args: { [settings.airportArg]: S.airport } }, provider: "API Anything" })
+      : await getJson(endpoint({ ...settings, airport: S.airport }));
+    S.flights = flightRows(Array.isArray(body?.data) ? body.data : body?.data?.rows || body?.data?.results || []);
     S.previewOnly = body?.previewOnly === true;
     S.selected = Math.min(S.selected, Math.max(0, S.flights.length - 1));
     S.updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -148,6 +230,7 @@ function draw() {
     }
     c.text(`${S.airport || "AIRPORT"}  DEPARTURES`, 18, 18, { size: 22, tone: "peak" });
     if (S.previewOnly) c.text("SYNTHETIC DEMO / NOT LIVE", 522, 19, { size: 12, align: "right", tone: "quiet" });
+    else c.text(S.source === "api-anything" ? "API ANYTHING" : "AVIATIONSTACK", 522, 19, { size: 12, align: "right", tone: "quiet" });
     if (S.page === "choose-airport") {
       c.text("CHOOSE AIRPORT", 22, 49, { size: 15, tone: "quiet" });
       const first = Math.max(0, Math.min(S.selected - 2, S.matches.length - 4));

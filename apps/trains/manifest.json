@@ -1,0 +1,34 @@
+{
+  "package": "local.haz.trains",
+  "version": "1.0.0",
+  "name": "Trains",
+  "iolocalIcon": "navigation",
+  "permissions": [],
+  "networkHosts": ["realtime.nationalrail.co.uk"],
+  "settings": [
+    {
+      "key": "search",
+      "label": "Station or route search",
+      "kind": "text",
+      "required": true,
+      "help": "Enter a station name or CRS code, or a route such as trains from Stratford to London Liverpool Street. Use iPhone keyboard Dictation to speak into this field."
+    },
+    {
+      "key": "darwinToken",
+      "label": "National Rail Darwin token",
+      "kind": "secret",
+      "required": true,
+      "help": "Subscribe to the Live Departure Boards Public Version in Rail Data Marketplace, then enter its token. Kept in Lens secure settings and sent only to National Rail."
+    },
+    {
+      "key": "refreshSeconds",
+      "label": "Refresh interval (seconds)",
+      "kind": "number",
+      "min": 60,
+      "max": 600,
+      "step": 60,
+      "default": 120,
+      "help": "Refresh while the app is open. Each refresh uses one Darwin request."
+    }
+  ]
+}

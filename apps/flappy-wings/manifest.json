@@ -1,0 +1,10 @@
+{
+  "package": "local.haz.flappy-wings",
+  "version": "1.0.0",
+  "name": "Flappy IO",
+  "iolocalIcon": "day",
+  "permissions": [],
+  "networkHosts": [],
+  "settings": []
+}
+

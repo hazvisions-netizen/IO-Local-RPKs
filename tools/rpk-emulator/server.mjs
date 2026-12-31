@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(toolsDir, "..", "..");
 const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Home Control", "home-control-0.2.0.rpk");
+const flightExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Flight Departures", "flight-departures-0.4.0.rpk");
+const trainsExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Trains", "trains-1.0.0.rpk");
 const staticRoutes = new Map([
   ["/", [path.join(toolsDir, "index.html"), "text/html; charset=utf-8"]],
   ["/preview.js", [path.join(toolsDir, "emulator.js"), "text/javascript; charset=utf-8"]],
@@ -128,6 +130,20 @@ const server = http.createServer(async (request, response) => {
       const data = fs.readFileSync(exampleRpk);
       response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
     } catch { response.writeHead(404).end("Home Control example package not found"); }
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/flight-departures-example.rpk") {
+    try {
+      const data = fs.readFileSync(flightExampleRpk);
+      response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
+    } catch { response.writeHead(404).end("Flight Departures example package not found"); }
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/trains-example.rpk") {
+    try {
+      const data = fs.readFileSync(trainsExampleRpk);
+      response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
+    } catch { response.writeHead(404).end("Trains example package not found"); }
     return;
   }
   const target = staticRoutes.get(url.pathname);

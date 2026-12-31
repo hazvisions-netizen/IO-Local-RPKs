@@ -1,7 +1,7 @@
-# Flight Departures 0.3.0
+# Flight Departures 0.4.0
 
-Hosted io-local RPK for Lens. Enter an airport code/name and an Aviationstack API key in the Lens setup form. The key is stored as a Lens secret and is not in the package.
+Hosted io-local RPK for Lens. Choose Aviationstack or a user-hosted API Anything HTTPS service in Lens setup. The Crown menu switches airports; each refresh uses the selected source.
 
-The board uses the Aviationstack timetable endpoint, which requires Basic or higher. The app accepts an IATA code or an airport name/city, then resolves the name before fetching departures. The Crown airport menu switches among Heathrow, Gatwick, Orlando, Miami, Fort Lauderdale, Tampa, JFK, LaGuardia, and Newark. In this release, all entries still use Aviationstack and require a key. The refresh interval is user-configurable from 60 to 600 seconds. In-glasses voice search is not available through the current Lens hosted-app API; iPhone keyboard dictation may be used in the setup field.
+Aviationstack requires its API key and a plan with timetable access. API Anything requires a user-owned HTTPS bridge address, its bearer token, and a configured read operation that returns departure records. Use a trusted HTTPS address reachable through the home LAN or Tailscale subnet route; direct Tailscale 100.x addresses are not accepted by current Lens policy. API Anything does not guarantee Heathrow data access or bypass site terms. Provider credentials are Lens secrets and are not in this package.
 
-The package contains `manifest.json` and `main.js` only. It has not been installed on physical glasses. The emulator fixture is synthetic and is not included in this package.
+The package contains `manifest.json` and `main.js` only. Emulator data is synthetic. It has not been installed on physical glasses.

@@ -20,7 +20,7 @@ Then open `http://127.0.0.1:4174`.
 
 ## Load and use an RPK
 
-1. Click **Load Home Control example**, or choose a compatible `.rpk` file with **Choose a local RPK file** and click **Load selected RPK**.
+1. Click **Load Home Control example**, **Load Flight Departures example**, or **Load Trains example**, or choose a compatible `.rpk` file with **Choose a local RPK file** and click **Load selected RPK**.
 2. Review the app name, package ID, version and manifest-generated setup fields.
 3. Change the preview settings if useful. Secret fields are fake, read-only values by default.
 4. Click **Run with these preview settings**.
@@ -31,12 +31,17 @@ The emulator accepts ZIP-based RPKs with root-level `manifest.json` and `main.js
 
 ## Security and limits
 
+Run the worker-template syntax regression check from the repository root with `node --test tools/rpk-emulator/emulator.test.mjs`.
+
 - The server binds to `127.0.0.1` only.
 - App scripts run in a browser worker. Requests are blocked by default. Home Control receives synthetic Home Assistant replies, and Flight Departures receives clearly labelled synthetic airport and departure records; unsupported requests fail.
 - Flight Departures has an explicit **Enable live Aviationstack requests for this session** switch. When enabled, enter a real Aviationstack key to send HTTPS GET requests only to `api.aviationstack.com/v1/airports` and `/v1/timetable`. The local server relays these requests without writing or logging the key, rejects other hosts, paths, methods, and redirects, and the page clears the key when reloaded or closed. The key is still sent to Aviationstack in the documented `access_key` query parameter.
+- API Anything mode always uses a synthetic fixture in the emulator. It never contacts the configured home-server address or sends its bearer token, even if Aviationstack live mode was enabled earlier in the session.
+- Trains receives synthetic National Rail Darwin arrivals or destination-filtered departures. Its fake token remains local; the emulator never contacts National Rail.
 - Keep live mode off to use the synthetic fixture without making external requests. Do not use this opt-in for other RPKs.
 - The iPhone setup form is an approximation of Lens's manifest-generated form.
 - The synthetic Flight Departures records are only for reviewing the glasses layout and scrolling. They are fictional examples, not live flights.
+- The synthetic Trains records are only for reviewing the board layout and scrolling. They are fictional examples, not live rail information.
 - This does not emulate Lens permissions, GPS, sensors, microphone, Bluetooth, iOS behavior, or glasses firmware. A live Aviationstack response can verify the provider request path, but cannot prove Lens network approval or physical glasses behavior.
 - Confirm permissions, network access, and rendering in Lens and on the glasses before treating an app as working.
 

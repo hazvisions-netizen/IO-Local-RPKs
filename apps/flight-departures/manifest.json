@@ -1,11 +1,22 @@
 {
   "package": "local.haz.flight-departures",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "name": "Flight Departures",
   "iolocalIcon": "navigation",
   "permissions": [],
   "networkHosts": ["api.aviationstack.com"],
   "settings": [
+    {
+      "key": "source",
+      "label": "Departure data source",
+      "kind": "choice",
+      "options": [
+        { "value": "aviationstack", "label": "Aviationstack" },
+        { "value": "api-anything", "label": "Home server (API Anything)" }
+      ],
+      "default": "aviationstack",
+      "help": "Choose Aviationstack or your own HTTPS API Anything service. The home-server option needs API Anything configured to return departure rows."
+    },
     {
       "key": "airport",
       "label": "Airport name or IATA code",
@@ -17,8 +28,38 @@
       "key": "apiKey",
       "label": "Aviationstack API key",
       "kind": "secret",
-      "required": true,
-      "help": "Create an Aviationstack account and paste its API key here. Lens stores this as an app secret; it is not included in this package."
+      "help": "Required only when Aviationstack is selected. Lens stores this as an app secret; it is not included in this package."
+    },
+    {
+      "key": "apiAnythingAddress",
+      "label": "API Anything HTTPS address",
+      "kind": "address",
+      "help": "Required only for Home server. Enter the HTTPS address of your API Anything server, for example https://home-server.example:8787. Use a LAN address reachable through your Tailscale subnet route; a direct Tailscale 100.x address is not accepted by Lens."
+    },
+    {
+      "key": "apiAnythingToken",
+      "label": "API Anything bearer token",
+      "kind": "secret",
+      "help": "Required only for Home server. Paste the API Anything serve token. Lens stores it as an app secret and it is sent only to the configured HTTPS address."
+    },
+    {
+      "key": "apiAnythingSite",
+      "label": "API Anything site ID",
+      "kind": "text",
+      "help": "The site identifier shown by API Anything, for example heathrow."
+    },
+    {
+      "key": "apiAnythingOperation",
+      "label": "API Anything read operation",
+      "kind": "text",
+      "help": "The installed read operation for departures, for example departures. It must return a data array of flight records."
+    },
+    {
+      "key": "apiAnythingAirportArg",
+      "label": "Airport argument name",
+      "kind": "text",
+      "default": "airport",
+      "help": "Name of the operation argument that accepts the selected IATA code. The operation must accept this argument."
     },
     {
       "key": "refreshSeconds",
@@ -28,7 +69,7 @@
       "max": 600,
       "step": 60,
       "default": 300,
-      "help": "The Crown menu switches airports while the app is open. Each refresh uses one API request. Airport-name lookup uses one additional request when the app starts. The airport timetable endpoint requires a paid Aviationstack plan."
+      "help": "The Crown menu switches airports while the app is open. Each refresh uses one request to the selected source. Aviationstack name lookup uses one additional request when the app starts."
     }
   ]
 }

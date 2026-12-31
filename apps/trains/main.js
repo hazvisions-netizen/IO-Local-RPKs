@@ -1,0 +1,171 @@
+"use strict";
+
+// Common National Rail stations for name search. Any other Darwin station can
+// be selected by entering its three-letter CRS code in the iPhone search field.
+const STATIONS = [
+  ["ABZ", "Aberdeen"], ["CBG", "Cambridge"], ["CDF", "Cardiff Central"], ["CLJ", "Clapham Junction"],
+  ["EUS", "London Euston"], ["KGX", "London Kings Cross"], ["LST", "London Liverpool Street"],
+  ["LBG", "London Bridge"], ["MYB", "London Marylebone"], ["PAD", "London Paddington"],
+  ["STP", "London St Pancras International"], ["VIC", "London Victoria"], ["WAT", "London Waterloo"],
+  ["MAN", "Manchester Piccadilly"], ["NCL", "Newcastle"], ["NOT", "Nottingham"], ["OXF", "Oxford"],
+  ["RDG", "Reading"], ["SHF", "Sheffield"], ["SKG", "Shanklin"], ["SRA", "Stratford (London)"],
+  ["SFA", "Stratford International"], ["SAV", "Stratford-upon-Avon"], ["STY", "Stratford-upon-Avon Parkway"], ["WAT", "Waterloo"], ["YRK", "York"], ["LIV", "Liverpool Lime Street"],
+  ["BHM", "Birmingham New Street"], ["EDB", "Edinburgh"], ["GLC", "Glasgow Central"], ["BRI", "Bristol Temple Meads"],
+  ["SOT", "Stoke-on-Trent"], ["SOU", "Southampton Central"], ["EXD", "Exeter St Davids"], ["IPS", "Ipswich"],
+  ["CHM", "Chelmsford"], ["SNF", "Shenfield"], ["HWN", "Harlow Town"], ["HFD", "Hereford"], ["LEI", "Leicester"],
+  ["DON", "Doncaster"], ["DUR", "Durham"], ["CAR", "Carlisle"], ["PER", "Perth"], ["INV", "Inverness"],
+  ["SWI", "Swindon"], ["WOR", "Worcester Foregate Street"], ["BTH", "Bath Spa"], ["FAL", "Falmouth Docks"],
+  ["HGS", "Hastings"], ["MKT", "Market Harborough"], ["NRW", "Norwich"], ["PBO", "Peterborough"],
+  ["SWA", "Swansea"], ["TRU", "Truro"], ["WOK", "Woking"], ["YEO", "Yeovil Junction"],
+];
+const S = { rows: [], mode: "board", station: null, destination: null, cursor: 0, message: "Starting trains", loading: false, updated: "", matches: [], matchRole: "origin", overrides: {}, menu: [], previewOnly: false, activeQuery: "" };
+let refreshTimer;
+
+function settings() {
+  const query = String(iolocal.settings.get("search") || "").trim();
+  const token = String(iolocal.settings.get("darwinToken") || "").trim();
+  const seconds = Number(iolocal.settings.get("refreshSeconds") || 120);
+  if (!query) return { error: "Set a station or route in Lens on your iPhone" };
+  if (!token) return { error: "Add your Darwin token in Lens setup" };
+  if (!Number.isFinite(seconds) || seconds < 60 || seconds > 600) return { error: "Set refresh between 60 and 600 seconds" };
+  if (!iolocal.fetch) return { error: "Network requests are unavailable in this Lens session" };
+  return { query, token, seconds };
+}
+
+function normalized(value) { return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function stationMatches(input) {
+  const q = normalized(input);
+  if (/^[a-z]{3}$/i.test(String(input).trim())) return [{ code: String(input).trim().toUpperCase(), name: String(input).trim().toUpperCase() }];
+  return STATIONS.filter(([, name]) => normalized(name).includes(q) || q.includes(normalized(name)))
+    .map(([code, name]) => ({ code, name })).filter((item, index, all) => all.findIndex((x) => x.code === item.code) === index);
+}
+
+function parseQuery(query) {
+  const route = String(query).match(/^(?:trains?\s+)?from\s+(.+?)\s+to\s+(.+?)$/i);
+  if (!route) return { kind: "station", from: query };
+  return { kind: "route", from: route[1].trim(), to: route[2].trim() };
+}
+
+function resolve(input, role) {
+  if (S.overrides[role]) return S.overrides[role];
+  const matches = stationMatches(input);
+  if (!matches.length) throw new Error(`No local match for ${input}. Enter its 3-letter CRS code on iPhone`);
+  if (matches.length > 1) {
+    S.matches = matches.slice(0, 8); S.matchRole = role; S.cursor = 0; S.mode = "choose";
+    S.message = `Choose ${role}: ${input}`; draw(); return null;
+  }
+  return matches[0];
+}
+
+function boardUrl(station, destination) {
+  const q = new URLSearchParams({ numRows: "30", timeOffset: "0", timeWindow: "120" });
+  if (destination) { q.set("filterCrs", destination.code); q.set("filterType", "to"); }
+  return `https://realtime.nationalrail.co.uk/LDBWS/api/20220120/GetDepBoardWithDetails/${encodeURIComponent(station.code)}?${q}`;
+}
+function arrivalsUrl(station) {
+  return `https://realtime.nationalrail.co.uk/LDBWS/api/20220120/GetArrBoardWithDetails/${encodeURIComponent(station.code)}?numRows=30&timeOffset=0&timeWindow=120`;
+}
+function clean(value, limit = 30) { return String(value || "").replace(/[\r\n\t]/g, " ").trim().slice(0, limit); }
+function time(value) { const m = String(value || "").match(/(?:T| )(\d{2}:\d{2})/); return m ? m[1] : /^\d{2}:\d{2}/.test(String(value || "")) ? String(value).slice(0, 5) : "--:--"; }
+function serviceRows(board, arrivals = false) {
+  const raw = board?.trainServices || board?.services || [];
+  return raw.map((item) => {
+    const origins = arrivals ? (item.currentOrigins || item.origin) : (item.destination || item.currentDestinations);
+    const endpoint = Array.isArray(origins) ? origins.map((x) => x.locationName).filter(Boolean).join("/") : "";
+    const scheduled = arrivals ? item.sta : item.std;
+    const expected = arrivals ? (item.eta || item.ata) : (item.etd || item.atd);
+    const actual = arrivals ? item.ata : item.atd;
+    let status = item.isCancelled ? "CANCELLED" : actual ? (arrivals ? "Arrived" : "Departed") : "On time";
+    if (!item.isCancelled && !actual && expected && expected !== "On time") {
+      const expectedTime = time(expected);
+      status = expectedTime === "--:--" ? clean(expected, 20) : expectedTime === time(scheduled) ? "On time" : `Due ${expectedTime}`;
+    }
+    return { time: time(scheduled), place: clean(endpoint || "Service details unavailable"), status, platform: clean(item.platform || "-", 8) };
+  });
+}
+
+async function getBoard() {
+  if (S.loading) return;
+  const cfg = settings(); if (cfg.error) { S.message = cfg.error; draw(); return; }
+  S.loading = true; S.message = "Loading live National Rail board"; draw();
+  try {
+    const parsed = parseQuery(S.activeQuery || cfg.query);
+    const from = resolve(parsed.from, "origin"); if (!from) return;
+    const to = parsed.kind === "route" ? resolve(parsed.to, "destination") : null; if (parsed.kind === "route" && !to) return;
+    S.station = from; S.destination = to; S.mode = parsed.kind;
+    const url = parsed.kind === "route" ? boardUrl(from, to) : arrivalsUrl(from);
+    const response = await iolocal.fetch(url, { method: "GET", headers: { Accept: "application/json", Authorization: `Basic ${btoa(`${cfg.token}:`)}` } });
+    if (response.status === 401 || response.status === 403) throw new Error("Darwin rejected the token. Check Lens setup and RDM subscription");
+    if (!response.ok) throw new Error(`National Rail request failed (${response.status})`);
+    const body = await response.json();
+    S.rows = serviceRows(body, parsed.kind === "station"); S.previewOnly = body?.previewOnly === true; S.cursor = Math.min(S.cursor, Math.max(0, S.rows.length - 1));
+    S.updated = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    S.message = S.rows.length ? `${S.rows.length} trains - updated ${S.updated}` : "No services in the next 2 hours";
+  } catch (error) { S.message = clean(error?.message || "Could not load the board", 58); }
+  finally { S.loading = false; draw(); }
+}
+
+async function getFavourites() {
+  try { const value = await iolocal.storage.get("favourites"); return Array.isArray(value) ? value : []; } catch { return []; }
+}
+async function saveFavourite() {
+  const cfg = settings(); if (cfg.error) { S.message = cfg.error; draw(); return; }
+  const query = S.activeQuery || cfg.query;
+  const list = await getFavourites();
+  if (!list.includes(query)) list.push(query);
+  await iolocal.storage.set("favourites", list.slice(-12)); S.message = "Saved favourite on iPhone"; draw();
+}
+function draw() {
+  iolocal.draw((c) => {
+    c.text("TRAINS  /  GREAT BRITAIN", 16, 18, { size: 20, tone: "peak" });
+    c.text(S.previewOnly ? "SYNTHETIC PREVIEW" : "LIVE BOARD", 524, 18, { size: 12, align: "right", tone: "quiet" });
+    if (S.mode === "choose") {
+      c.text(S.message, 18, 46, { size: 16, tone: "text" });
+      const start = Math.max(0, Math.min(S.cursor - 2, S.matches.length - 4));
+      S.matches.slice(start, start + 4).forEach((item, i) => { const n = start + i, y = 78 + i * 30; if (n === S.cursor) c.brackets(12, y - 12, 512, 26, { tone: "trace" }); c.text(`${item.name}  ${item.code}`, 24, y, { size: 16, tone: n === S.cursor ? "text" : "quiet" }); });
+      c.text("Turn Crown to choose - press to confirm", 270, 207, { size: 13, align: "center", tone: "quiet" }); return;
+    }
+    const heading = S.station ? (S.destination ? `${S.station.name} - ${S.destination.name}` : `${S.station.name} ARRIVALS`) : "STATION OR ROUTE";
+    c.text(heading.slice(0, 43), 16, 45, { size: 17, tone: "text" });
+    c.text(S.message, 18, 64, { size: 12, tone: "quiet" });
+    if (!S.rows.length) { c.text(S.loading ? "Please wait-" : "Set a search on iPhone - press to refresh", 270, 130, { size: 16, align: "center", tone: "quiet" }); }
+    else {
+      c.text(S.destination ? "TIME  TO" : "TIME  ORIGIN", 22, 80, { size: 12, tone: "quiet" });
+      c.text("STATUS", 360, 80, { size: 12, tone: "quiet" }); c.text("PLAT", 518, 80, { size: 12, align: "right", tone: "quiet" });
+      const first = Math.max(0, Math.min(S.cursor - 2, S.rows.length - 4));
+      S.rows.slice(first, first + 4).forEach((row, index) => { const n = first + index, y = 102 + index * 24; if (n === S.cursor) c.brackets(12, y - 11, 512, 22, { tone: "trace" }); c.text(row.time, 22, y, { size: 16, tone: "peak" }); c.text(row.place.slice(0, 29), 76, y, { size: 15 }); c.text(row.status.slice(0, 20), 360, y, { size: 13 }); c.text(row.platform, 518, y, { size: 14, align: "right" }); });
+    }
+    c.text("Powered by National Rail Enquiries  |  Crown scroll / press for menu", 270, 207, { size: 12, align: "center", tone: "quiet" });
+  });
+}
+
+iolocal.on("turn", (event) => {
+  const delta = Math.sign(Number(event?.delta || event || 0));
+  if (S.mode === "choose") S.cursor = (S.cursor + delta + S.matches.length) % S.matches.length;
+  else if (S.mode === "menu" || S.mode === "favourites") { const list = S.menu || []; if (list.length) S.cursor = (S.cursor + delta + list.length) % list.length; }
+  else if (S.rows.length) S.cursor = Math.max(0, Math.min(S.rows.length - 1, S.cursor + delta));
+  draw();
+});
+iolocal.on("press", async () => {
+  if (S.mode === "choose") {
+    S.overrides[S.matchRole] = S.matches[S.cursor];
+    S.mode = "board"; getBoard(); return;
+  }
+  if (S.mode === "menu") {
+    const action = S.menu[S.cursor];
+    if (action === "Refresh") { S.mode = "board"; S.cursor = 0; getBoard(); return; }
+    if (action === "Save current search") { await saveFavourite(); S.mode = "board"; draw(); return; }
+    if (action === "Favourites") { S.menu = await getFavourites(); S.cursor = 0; S.mode = "favourites"; draw(); return; }
+    S.mode = "board"; draw(); return;
+  }
+  if (S.mode === "favourites") {
+    const selected = S.menu[S.cursor];
+    if (selected) { S.activeQuery = selected; S.overrides = {}; S.cursor = 0; S.mode = "board"; getBoard(); return; }
+    S.mode = "menu"; S.menu = ["Refresh", "Save current search", "Favourites", "Back"]; S.cursor = 0; draw(); return;
+  }
+  S.menu = ["Refresh", "Save current search", "Favourites", "Back"]; S.cursor = 0; S.mode = "menu"; draw();
+});
+iolocal.on("settings", () => { S.activeQuery = ""; S.overrides = {}; getBoard(); });
+iolocal.on("resume", getBoard);
+iolocal.on("stop", () => { if (refreshTimer) clearInterval(refreshTimer); });
+if (typeof iolocal !== "undefined") { getBoard(); const cfg = settings(); if (!cfg.error) refreshTimer = setInterval(getBoard, cfg.seconds * 1000); }

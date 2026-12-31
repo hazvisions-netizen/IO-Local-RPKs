@@ -2,36 +2,51 @@
 
 Hosted RPK for Lens and io-local glasses. It reads departures for one selected airport and displays a scrollable list with flight number, destination, scheduled time and status. Gate and terminal appear when the provider includes them. Turn the Crown to scroll flights; press it to open the airport menu, then turn and press to switch airport.
 
-## Aviation data source
+## Data sources
 
-This app uses Aviationstack's `GET /v1/timetable` endpoint on `api.aviationstack.com`. APILayer describes this endpoint as a live airport board and its published response includes scheduled/estimated/actual times, status, destination, and optional terminal/gate values. Coverage is advertised as global, with 10,000+ airports; actual per-airport data completeness is provider-dependent. See [Aviationstack pricing](https://aviationstack.com/pricing/), [APILayer endpoint access](https://docs.apilayer.com/aviationstack/docs/api-documentation), and [rate limits](https://aviationstack.com/api-glossary).
+Choose a source in Lens setup:
 
-An API key is required. Aviationstack's Free plan is personal/non-commercial and allows 100 requests/month, but the current endpoint table lists `/v1/timetable` as Basic and above. Basic is listed at $49.99/month or $44.99/month billed yearly, with 10,000 requests/month. The timetable endpoint has a 60-second request interval on Free and 10 seconds on paid plans, but the departure-board endpoint itself is not included in Free. For a name search, `/airports?search=...` resolves an airport to its IATA code; the search/autocomplete feature is on paid plans. A name lookup costs an extra request when the app starts. A five-minute live refresh interval uses about 288 timetable requests in a day of continuous use, so the Basic monthly quota is best suited to intermittent use.
+- **Aviationstack** uses `GET /v1/timetable` on `api.aviationstack.com`. APILayer describes this as a live airport board and its response includes scheduled/estimated/actual times, status, destination, and optional terminal/gate values. Coverage is advertised as global, with 10,000+ airports; actual completeness varies by airport. See [Aviationstack pricing](https://aviationstack.com/pricing/), [APILayer endpoint access](https://docs.apilayer.com/aviationstack/docs/api-documentation), and [rate limits](https://aviationstack.com/api-glossary).
+- **Home server (API Anything)** calls a user-hosted API Anything `serve` endpoint over HTTPS. It can avoid the Aviationstack key, but it does not create an official Heathrow API or guarantee a free, stable feed. The user’s own API Anything bearer token is required to protect the home service.
 
-There is no suitable no-key free source for this full departure-board feature. Open ADS-B services such as adsb.lol provide live aircraft position and transponder fields, but not dependable scheduled airport departures, passenger statuses, gates or terminals. OpenSky also says it does not provide commercial schedules, delays or cancellations. Those sources cannot replace the requested board fields. See [adsb.lol's API scope and limits](https://www.adsb.lol/docs/open-data/free-adsb-api) and [OpenSky's API limitations](https://openskynetwork.github.io/opensky-api/).
+A key is required only for Aviationstack. Its Free plan is personal/non-commercial and allows 100 requests/month, but the current endpoint table lists `/v1/timetable` as Basic and above. Basic is listed at $49.99/month or $44.99/month billed yearly, with 10,000 requests/month. The timetable endpoint has a 60-second request interval on Free and 10 seconds on paid plans, but the departure-board endpoint itself is not included in Free. For a name search, `/airports?search=...` resolves an airport to its IATA code; the search/autocomplete feature is on paid plans. A name lookup costs an extra request when the app starts. A five-minute live refresh interval uses about 288 timetable requests in a day of continuous use, so the Basic monthly quota is best suited to intermittent use.
+
+Open ADS-B services such as adsb.lol provide live aircraft position and transponder fields, but not dependable scheduled airport departures, passenger statuses, gates or terminals. OpenSky also says it does not provide commercial schedules, delays or cancellations. Those sources cannot replace the requested board fields. See [adsb.lol's API scope and limits](https://www.adsb.lol/docs/open-data/free-adsb-api) and [OpenSky's API limitations](https://openskynetwork.github.io/opensky-api/).
 
 ### Airport-specific source review
 
-The in-glasses airport menu includes Heathrow (LHR), Gatwick (LGW), Orlando (MCO), Miami (MIA), Fort Lauderdale (FLL), Tampa (TPA), JFK, LaGuardia (LGA), and Newark (EWR). In version 0.3.0, these airport choices still use Aviationstack; the menu is not a claim that each airport has a supported no-key feed.
+The in-glasses airport menu includes Heathrow (LHR), Gatwick (LGW), Orlando (MCO), Miami (MIA), Fort Lauderdale (FLL), Tampa (TPA), JFK, LaGuardia (LGA), and Newark (EWR). The selected provider is configured in Lens setup. An API Anything operation only works for airport codes that operation actually supports; the built-in menu does not guarantee feed coverage.
 
 - Heathrow has a public live board. Heathrow also advertises its own flight API, but API access requires an enrollment process and account; access terms and price need direct confirmation. Its API says it supplies schedules, live status, gates, and terminals.
 - Gatwick, MIA, FLL, TPA, JFK, LGA, and EWR publish public flight-information pages. Public webpages are not documented APIs; this app does not scrape their pages or rely on their internal browser endpoints.
 - MCO is a promising source to investigate: public research describes a GOAA flights endpoint at `api.goaa.aero/flights` used for rolling schedule data. I could not verify its current schema, terms, authentication, rate limits, or Lens reachability, so it is not wired into the released RPK.
 
-The built-in menu makes switching easy while an airport-specific source is evaluated. The Aviationstack key remains required for live data in this release. The current hosted Lens API has no microphone or speech-recognition callback for in-glasses voice search; iPhone keyboard dictation can be used in the setup airport field when Lens presents the standard keyboard.
+The Heathrow public board is a possible API Anything learning target. API Anything learns the request made by the page and can call it later, but this app does not bundle API Anything and has not verified a Heathrow operation or its terms. The API Anything operation configured in Lens must return a `data` array of departure records with recognizable flight, destination, scheduled-time and status fields. Terminal and gate are optional. The app sends the selected IATA code under the configured airport argument name (default `airport`). The operation must accept that argument. A Heathrow-only operation may support LHR only; the Crown menu can switch across airports only when the configured operation actually supports those codes.
+
+### Set up the API Anything home service
+
+1. Install API Anything on a home computer/server running Node.js 22.13 or newer. Use `--local-only` and a separate `API_ANYTHING_HOME` containing only the public read operation needed by this app; do not import personal website sessions or enable write operations.
+2. Teach and verify a read operation for the airport board. Confirm it returns a `data` array with flight number, destination, scheduled time and status. If it is to support Crown airport switching, confirm the operation accepts an airport argument such as `airport=LHR`.
+3. Start API Anything `serve` with writes off and learning disabled after setup. Keep it bound to loopback behind a TLS reverse proxy on the home server. Configure API Anything's `--public-url` with the HTTPS URL the iPhone will use. API Anything requires a bearer token for calls.
+4. In Lens setup select **Home server (API Anything)**, enter the HTTPS URL, bearer token, site ID, operation name, and airport argument name. The bearer token is stored as a Lens secret and is sent only to the configured address.
+5. For away access, use an HTTPS home-LAN address reachable through a Tailscale subnet route. Direct Tailscale `100.x` addresses are not accepted by current Lens network policy. The iPhone must trust the TLS certificate for the address.
+
+API Anything is an adapter around the website's own request, not an official Heathrow API. It can break when Heathrow changes its page, may be blocked, and must be used under the website's terms. Its local bridge uses a bearer token, so keep the endpoint private and use HTTPS. See the [API Anything README](https://github.com/goodnight000/api-anything), [quickstart and learning guide](https://github.com/goodnight000/api-anything/blob/main/docs/QUICKSTART.md), [serve guide](https://github.com/goodnight000/api-anything/blob/main/docs/SERVE.md), and [Heathrow departures page](https://www.heathrow.com/departures).
+
+The current hosted Lens API has no microphone or speech-recognition callback for in-glasses voice search; iPhone keyboard dictation can be used in the setup airport field when Lens presents the standard keyboard.
 
 AeroDataBox was also evaluated. Although its board endpoint and low-cost marketplace tiers are attractive, its current provider notice says using its API to build competing products requires written permission. A departures-board app is too close to that stated restriction to recommend it.
 
 ## Configure in Lens
 
-1. Choose an Aviationstack plan that includes the timetable endpoint, then copy the API key from its dashboard.
+1. Choose **Aviationstack** and use a plan that includes the timetable endpoint, then copy the API key from its dashboard. For API Anything, follow the home-service instructions above instead.
 2. Open **Glasses → Apps → Flight Departures → Set up**.
 3. Enter an IATA code, airport name, or city. For example, use `LHR`, `Heathrow`, or `London`. If Lens shows the standard iPhone keyboard, use its Dictation button to speak the airport name into this text field. For ambiguous names, choose the matching airport on the glasses.
-4. Paste the API key in **Aviationstack API key**. Lens stores it as an app secret; it is never placed in the source or RPK.
+4. For Aviationstack, paste the key in **Aviationstack API key**. For API Anything, enter the HTTPS service address and bearer token, plus its site and operation IDs. Lens stores both provider credentials as app secrets; they are never placed in source or the RPK.
 5. Choose a refresh interval from 60 to 600 seconds. Each refresh uses one API request. Turn the Crown to scroll departures; press it to open the airport switcher. Switching airports loads that airport immediately.
-6. Allow the single declared host, `api.aviationstack.com`, when Lens asks.
+6. Approve only the provider address you configured in Lens network settings. `api.aviationstack.com` is the app's only fixed internet host; the home service uses the user-entered `address` setting.
 
-The API key is sent to Aviationstack as its documented `access_key` query parameter over HTTPS. The RPK cannot access a microphone or determine your current location in the present Lens hosted-app API. Phone keyboard Dictation can fill the text setup field when the standard iPhone keyboard is available; this is not an in-app microphone permission or automatic location detection. Airport results are fetched by the app; Lens setup itself has no dynamic airport picker.
+The Aviationstack key is sent as its documented `access_key` query parameter over HTTPS. API Anything's bearer token is sent in an `Authorization` header to the configured HTTPS home-service address. The RPK cannot access a microphone or determine your current location in the present Lens hosted-app API. Phone keyboard Dictation can fill the text setup field when the standard iPhone keyboard is available; this is not an in-app microphone permission or automatic location detection. Airport results are fetched by the app; Lens setup itself has no dynamic airport picker.
 
 The installed app contains no sample or hardcoded live flights. If the provider returns no rows or omits gate/terminal values, the board says so or leaves those fields out. The local emulator has a separate, clearly labelled synthetic fixture so the screen layout can be inspected without a real API key or network request.
 
@@ -42,7 +57,7 @@ From the repository root:
 ```powershell
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.3.0.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.4.0.rpk"
 ```
 
-The emulator defaults to synthetic departures. Its separate, session-only opt-in can exercise real Aviationstack requests; see [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate Aviationstack credentials, provider coverage, Lens network approval, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.
+The emulator uses synthetic departures for both sources. Its separate, session-only live option remains limited to Aviationstack; API Anything never contacts a configured home service in the emulator. See [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate provider credentials, site terms, feed coverage, Lens network approval, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.

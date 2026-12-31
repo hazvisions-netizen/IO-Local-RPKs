@@ -33,6 +33,14 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 [Flight Departures setup and usage](apps/flight-departures/README.md) · [App catalogue](Apps.md)
 
+### Trains
+
+**Aim:** Search a UK station's live arrivals or direct departures to a destination, browse times, status and available platform information, and save favourite searches on the phone.
+
+![Trains synthetic direct departures preview](screenshots/apps/trains-route-board.png)
+
+[Trains setup and usage](apps/trains/README.md) · [App catalogue](Apps.md)
+
 ## Current Capabilities and Limitations
 
 This is a snapshot of the hosted-app API, which is evolving. Check the [current io-local hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) against the Lens build you are using; capabilities and restrictions may change.
@@ -83,3 +91,11 @@ tools/      Packaging helpers and the standalone RPK emulator
 ```
 
 When app behavior or Lens capabilities are learned, update the general guide and the relevant app notes in the same change. See [AGENTS.md](AGENTS.md) for repository maintenance rules.
+
+### Flappy IO
+
+**Aim:** Fly through the gaps on the 540 × 220 glasses display, score by passing pipes, and try to beat the best score saved on the phone. Press the glasses button to flap; turn the Crown to pause/resume or navigate the title and game-over screens.
+
+![Flappy IO title screen emulator preview](screenshots/apps/flappy-io-title.png)
+
+[Flappy IO setup and controls](apps/flappy-wings/README.md) · [App catalogue](Apps.md)

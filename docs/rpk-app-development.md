@@ -140,12 +140,18 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 - `networkHosts` should contain only the external hostname needed by a hosted app. Keep API keys in Lens `secret` settings and avoid logging full request URLs when the provider authenticates with a query parameter.
 - Keep emulator network access blocked by default. If a future emulator mode adds real upstream requests, scope it to an explicit per-app host allowlist, keep credentials temporary and in memory only, and clearly show the destination before the user opts in. Synthetic provider fixtures should be visibly labelled and remain outside the released RPK.
 - Phone keyboard dictation into a manifest `text` setting is distinct from an RPK microphone API. Do not claim in-app speech recognition or location-based airport detection unless the installed Lens build exposes and documents those capabilities.
+- The National Rail Darwin Live Departure Board public JSON feed provides live UK arrival and departure board data, including scheduled/live times, service status and platform when available. The public board can filter departures to a destination; this does not replace the separately licensed Real Time Journey Planner for multi-leg route planning. Check Rail Data Marketplace terms, attribution, per-account quotas and current setup before using Darwin.
 
 ### 31 December 2026
 
 - Public airport departure boards are not automatically reusable APIs. Keep airport-specific feeds out of a release until their endpoint, response schema, access rules, rate limits, and Lens reachability are verified. A public web board can be a useful reference without being a supported app data source.
 - When one manifest text field cannot provide a dynamic airport picker, a static Crown menu can switch among known IATA codes inside the glasses. This still does not add microphone or voice-recognition access; iPhone keyboard dictation remains separate.
+- A user-hosted HTTPS adapter can be an optional RPK data source when the underlying site has no public API. Keep its bearer credential in a Lens `secret`, its URL in a user-configured `address`, require HTTPS, and document that reverse-engineered page requests can break or be disallowed. A Lens `address` is not a wildcard internet permission; direct Tailscale `100.x` targets remain unsupported, so test a trusted HTTPS LAN address through the phone's subnet route.
 
 ## Preparing a GitHub Pages site
 
 Before publishing a Pages site, verify commands from a clean checkout, add the guide to the Pages navigation, and review the published tree for private addresses, tokens, machine logs, and credential-bearing old build artifacts.
+
+### Emulator parity check for hosted apps
+
+- The RPK preview worker must preserve regular-expression escapes inside its generated template literal; an unescaped slash can turn a valid fixture route into a worker parse error. Keep `iolocal.storage` methods promise-based in the emulator, matching Lens so `get()` can be awaited or chained. These are emulator compatibility requirements and do not add app permissions.
