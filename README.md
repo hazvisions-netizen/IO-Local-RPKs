@@ -17,7 +17,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Home Control
 
-**Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Switches can be grouped into folders; the dashboard supports Folders, Tiles and Quick layouts.
+**Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Switches can be grouped into folders; the dashboard supports Folders, Tiles and Quick layouts. **pending major updates**
 
 ![Home Control dashboard preview](screenshots/apps/home-control-dashboard.png)
 
