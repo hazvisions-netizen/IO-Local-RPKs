@@ -1,6 +1,6 @@
 # Home Control
 
-Hosted Home Assistant controls for io-local glasses through Lens. Release `0.6.0` keeps Folders, Tiles, Quick, Clean Folder View, At a glance and Clean list, and adds opt-in voice navigation. Clean Folder View is the default. The header can show a name you choose after "Home Control" and the current temperature from your main heating thermostat.
+Hosted Home Assistant controls for io-local glasses through Lens. Release `0.6.1` keeps Folders, Tiles, Quick, Clean Folder View, At a glance and Clean list, and adds opt-in voice navigation. Clean Folder View is the default. The header can show a name you choose after "Home Control" and the current temperature from your main heating thermostat.
 
 ## Set it up in Lens
 
@@ -25,7 +25,7 @@ The user enters and enables each exact address in Lens. For an away address over
 - **Folders** shows a scrollable folder and control list.
 - **Tiles** shows a scrollable two-column dashboard.
 - **Quick** pins Heating and Alarm beside folders and confirmed **All off**.
-- **Clean Folder View** is the default split screen: Crown-scroll the folders and options on the left, and see the selected room's devices or the selected control's details on the right. Crown through every folder, Heating + AC, Alarm, Voice search, Refresh and More settings; it does not stop at the first screenful.
+- **Clean Folder View** is the default split screen: Crown-scroll the folders and options on the left, and see the selected folder's devices or the selected control's details on the right. Crown through every folder, Heating + AC, Alarm, Voice search, Refresh and More settings; it does not stop at the first screenful.
 - **At a glance** highlights Heating and Alarm above room summaries.
 - **Clean list** uses a single scrollable list for dedicated controls and rooms.
 - Every submenu includes a Back item. Alarm code entry has a BACK choice. Alarm and bulk actions require confirmation, with Cancel selected by default.
@@ -36,7 +36,7 @@ Heating + AC opens one list containing the main boiler thermostat and up to two 
 
 ## Voice search status
 
-Home Control `0.6.0` requests only `iolocal.listen`. On the glasses, scroll to **Voice search** and press to start one transcription. Say a folder/device name, “heating”, or “alarm”; choose a result to open its screen. Speech never toggles a device, changes heating, arms/disarms the alarm, or confirms any action. Cancel and all device actions retain their existing confirmation flow.
+Home Control `0.6.1` requests only `iolocal.listen`. On the glasses, scroll to **Voice search** and press to start one transcription. Say a folder/device name, “heating”, or “alarm”; choose a result to open its screen. Speech never toggles a device, changes heating, arms/disarms the alarm, or confirms any action. Cancel and all device actions retain their existing confirmation flow.
 
 Lens may transcribe nearby speech while listening. The feature is opt-in in Lens and starts only after the explicit press; the app stops listening after a final transcript, a problem, app pause, or app stop. If permission is denied or unavailable, Home Control shows an error and normal Crown navigation remains available. Speech text is not intentionally saved.
 
@@ -51,7 +51,7 @@ From the repository root with Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.6.1.rpk"
 ```
 
 The tests use synthetic Home Assistant responses. They do not prove real Home Assistant connectivity, Lens dynamic setup callbacks, Tailscale routing, or physical glasses behavior.

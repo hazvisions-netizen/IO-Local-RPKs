@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
 
-function harness(search = "trains from Stratford to London Liverpool Street", listen = { start: () => {}, stop: () => {} }, denyListenRegistration = false) {
+function harness(search = "trains from Stratford to London Liverpool Street", listen = { start: () => {}, stop: () => {} }, denyListenRegistration = false, provider = "darwin", darwinToken = "fake-token") {
   const handlers = new Map(), requests = [], storage = new Map(), drawings = [];
   const response = { previewOnly: true, trainServices: [
     { std: "08:12", etd: "On time", destination: [{ locationName: "London Liverpool Street" }], platform: "3" },
@@ -13,15 +13,30 @@ function harness(search = "trains from Stratford to London Liverpool Street", li
     { std: "08:57", isCancelled: true, destination: [{ locationName: "London Liverpool Street" }] },
   ] };
   const api = {
-    settings: { get: (key) => ({ search, darwinToken: "fake-token", refreshSeconds: 120 })[key], missing: [] },
+    settings: { get: (key) => ({ search, provider, darwinToken, refreshSeconds: 120 })[key], missing: [] },
     on: (name, handler) => { if (denyListenRegistration && name === "listen") throw new Error("speech permission is off"); handlers.set(name, handler); },
     draw: (fn) => { const c = Object.fromEntries(["text", "brackets"].map((key) => [key, (...args) => drawings.push([key, ...args])])); fn(c); },
-    fetch: async (url, options) => { requests.push({ url: String(url), options }); return { ok: true, status: 200, json: async () => response }; },
+    fetch: async (url, options) => {
+      const requestUrl = String(url); requests.push({ url: requestUrl, options });
+      if (requestUrl.includes("api.transitous.org")) {
+        const parsed = new URL(requestUrl);
+        if (parsed.pathname.endsWith("/geocode")) {
+          const text = parsed.searchParams.get("text");
+          return { ok: true, status: 200, json: async () => [{ id: `gb-${text}`, name: text, stopCode: text === "Stratford" ? "SRA" : "" }] };
+        }
+        return { ok: true, status: 200, json: async () => ({ stopTimes: [
+          { realTime: true, place: { scheduledDeparture: "2026-12-31T08:12:00Z", departure: "2026-12-31T08:14:00Z", platformCode: "3" }, headsign: "London Liverpool Street", tripTo: { name: "London Liverpool Street" }, nextStops: [{ id: "gb-London Liverpool Street", name: "London Liverpool Street" }] },
+          { realTime: false, place: { scheduledDeparture: "2026-12-31T08:27:00Z", platformCode: "2" }, headsign: "London Liverpool Street", tripTo: { name: "London Liverpool Street" }, nextStops: [{ id: "gb-London Liverpool Street", name: "London Liverpool Street" }] },
+          { realTime: false, place: { scheduledDeparture: "2026-12-31T08:42:00Z" }, headsign: "Cambridge", tripTo: { name: "Cambridge" }, nextStops: [{ id: "gb-Cambridge", name: "Cambridge" }] },
+        ] }) };
+      }
+      return { ok: true, status: 200, json: async () => response };
+    },
     storage: { get: async (key) => storage.get(key) ?? null, set: async (key, value) => storage.set(key, value) },
     listen,
   };
   const context = vm.createContext({ iolocal: api, URL, URLSearchParams, btoa: (value) => Buffer.from(value, "binary").toString("base64"), Date, setInterval: () => 1, clearInterval() {} });
-  vm.runInContext(`${source}\nglobalThis.__app = { state: S, parseQuery, stationMatches, serviceRows, getBoard };`, context);
+  vm.runInContext(`${source}\nglobalThis.__app = { state: S, parseQuery, stationMatches, serviceRows, settings, transitousStops, transitousRows, getBoard };`, context);
   return { ...context.__app, requests, storage, drawings, handlers };
 }
 
@@ -35,7 +50,42 @@ test("parses station and route searches and flags Stratford ambiguity", () => {
 test("manifest requests only speech text for user-started voice search", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
-  assert.equal(manifest.version, "1.5.0");
+  assert.equal(manifest.version, "1.6.0");
+});
+
+test("manifest keeps Darwin as default and declares Transitous without requiring a token", () => {
+  const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
+  assert.equal(manifest.version, "1.6.0");
+  assert.deepEqual(manifest.networkHosts, ["realtime.nationalrail.co.uk", "api.transitous.org"]);
+  assert.equal(manifest.permissions.includes("iolocal.listen"), true);
+  assert.equal(manifest.settings.find((setting) => setting.key === "provider").default, "darwin");
+  assert.equal(manifest.settings.find((setting) => setting.key === "darwinToken").required, false);
+});
+
+test("Transitous can run without a Darwin token while Darwin still requires it", () => {
+  const transitous = harness("LST", { start() {}, stop() {} }, false, "transitous", "");
+  assert.equal(transitous.settings().provider, "transitous");
+  assert.equal(transitous.settings().token, "");
+  const darwin = harness("LST", { start() {}, stop() {} }, false, "darwin", "");
+  assert.match(darwin.settings().error, /Darwin token/);
+});
+
+test("Transitous uses current geocode and v6 stop-times endpoints, filters a route, and labels realtime per row", async () => {
+  const h = harness("trains from Stratford to London Liverpool Street", { start() {}, stop() {} }, false, "transitous");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(h.requests.length, 3);
+  assert.match(h.requests[0].url, /\/api\/v1\/geocode\?/);
+  assert.match(h.requests[2].url, /\/api\/v6\/stoptimes\?/);
+  const boardUrl = new URL(h.requests[2].url);
+  assert.equal(boardUrl.searchParams.get("n"), "20");
+  assert.equal(boardUrl.searchParams.get("arriveBy"), "false");
+  assert.equal(boardUrl.searchParams.get("realtimeMode"), "REALTIME_ANNOTATION_ONLY");
+  assert.equal(h.requests[0].options.headers["User-Agent"], "Trains/1.6.0 (+https://github.com/hazvisions-netizen/IO-Local-RPKs)");
+  assert.equal(h.state.rows.length, 2);
+  assert.equal(h.state.rows[0].time, "08:14");
+  assert.equal(h.state.rows[0].status, "LIVE 08:14");
+  assert.equal(h.state.rows[1].time, "08:27");
+  assert.equal(h.state.rows[1].status, "TIMETABLE");
 });
 
 test("route search filters Darwin departures and maps live schedule fields", async () => {

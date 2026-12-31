@@ -18,7 +18,7 @@ const STATIONS = [
   ["HGS", "Hastings"], ["MKT", "Market Harborough"], ["NRW", "Norwich"], ["PBO", "Peterborough"],
   ["SWA", "Swansea"], ["TRU", "Truro"], ["WOK", "Woking"], ["YEO", "Yeovil Junction"],
 ];
-const S = { rows: [], mode: "board", station: null, destination: null, cursor: 0, message: "Starting trains", loading: false, updated: "", matches: [], matchRole: "origin", overrides: {}, menu: [], previewOnly: false, activeQuery: "", lastBackTurn: 0 };
+const S = { rows: [], mode: "board", station: null, destination: null, cursor: 0, message: "Starting trains", loading: false, updated: "", matches: [], matchRole: "origin", overrides: {}, menu: [], previewOnly: false, activeQuery: "", provider: "darwin", lastBackTurn: 0 };
 const BACK_TURN_WINDOW_MS = 650;
 const MENU_ITEMS = ["Refresh", "Voice search", "Change origin", "Save current search", "Favourites", "Back"];
 let refreshTimer;
@@ -71,13 +71,15 @@ function settings() {
   const destination = String(iolocal.settings.get("destinationStation") || "").trim().toUpperCase();
   const query = typedQuery || (origin && destination ? `trains from ${origin} to ${destination}` : origin);
   const token = String(iolocal.settings.get("darwinToken") || "").trim();
+  const provider = String(iolocal.settings.get("provider") || "darwin").trim().toLowerCase();
   const seconds = Number(iolocal.settings.get("refreshSeconds") || 120);
+  if (!["darwin", "transitous"].includes(provider)) return { error: "Choose a supported train data source" };
   if (destination && !origin && !typedQuery) return { error: "Choose an origin station as well" };
   if (!query) return { error: "Choose a station or enter a search in Lens setup" };
-  if (!token) return { error: "Add your Darwin token in Lens setup" };
+  if (provider === "darwin" && !token) return { error: "Add your Darwin token in Lens setup or choose Transitous" };
   if (!Number.isFinite(seconds) || seconds < 60 || seconds > 600) return { error: "Set refresh between 60 and 600 seconds" };
   if (!iolocal.fetch) return { error: "Network requests are unavailable in this Lens session" };
-  return { query, token, seconds };
+  return { query, token, seconds, provider };
 }
 
 function normalized(value) { return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
@@ -111,9 +113,75 @@ function offerStations() {
   return `${items.length} stations ready`;
 }
 
+const TRANSITOUS_BASE = "https://api.transitous.org/api";
+const TRANSITOUS_USER_AGENT = "Trains/1.6.0 (+https://github.com/hazvisions-netizen/IO-Local-RPKs)";
+function transitousHeaders() { return { Accept: "application/json", "User-Agent": TRANSITOUS_USER_AGENT }; }
+function transitousGeocodeUrl(query) {
+  const q = new URLSearchParams({ text: query, type: "STOP", mode: "HIGH_SPEED_RAIL,LONG_DISTANCE,REGIONAL_FAST_RAIL,REGIONAL_RAIL,SUBURBAN", numResults: "8", language: "en" });
+  return `${TRANSITOUS_BASE}/v1/geocode?${q}`;
+}
+function transitousStops(body) {
+  const values = Array.isArray(body) ? body : body?.stops || body?.places || body?.locations || body?.features || [];
+  return values.map((value) => {
+    const item = value?.properties || value?.place || value;
+    const id = item?.id || item?.stopId || item?.stop_id || value?.id;
+    const name = item?.name || item?.label || item?.stopName || value?.name || value?.label;
+    return id && name ? { id: String(id), code: String(item?.stopCode || item?.stop_code || ""), name: clean(name, 48) } : null;
+  }).filter(Boolean);
+}
+async function resolveTransitous(input, role) {
+  if (S.overrides[role]?.id) return S.overrides[role];
+  const response = await iolocal.fetch(transitousGeocodeUrl(input), { method: "GET", headers: transitousHeaders() });
+  if (!response.ok) throw new Error(`Transitous station search failed (${response.status})`);
+  const stops = transitousStops(await response.json());
+  if (!stops.length) throw new Error(`No Transitous stop found for ${clean(input, 24)}`);
+  if (stops.length > 1) {
+    S.matches = stops; S.matchRole = role; S.cursor = 0; S.mode = "choose";
+    S.message = `Choose ${role}: ${clean(input, 24)}`; draw(); return null;
+  }
+  return stops[0];
+}
+function transitousBoardUrl(station, arrivals) {
+  const q = new URLSearchParams({ stopId: station.id, n: "20", arriveBy: String(arrivals), realtimeMode: "REALTIME_ANNOTATION_ONLY", fetchStop: "true", withAlerts: "false" });
+  return `${TRANSITOUS_BASE}/v6/stoptimes?${q}`;
+}
+function transitousRows(body, arrivals, destination) {
+  const raw = Array.isArray(body?.stopTimes) ? body.stopTimes : [];
+  return raw.filter((item) => {
+    if (!destination) return true;
+    const requested = normalized(destination.name);
+    return (Array.isArray(item?.nextStops) ? item.nextStops : []).some((stop) => String(stop?.id || stop?.stopId || "") === destination.id || (normalized(stop?.name) && (normalized(stop?.name).includes(requested) || requested.includes(normalized(stop?.name)))));
+  }).slice(0, 20).map((item) => {
+    const place = item?.place || {};
+    const scheduled = arrivals ? place.scheduledArrival : place.scheduledDeparture;
+    const predicted = arrivals ? place.arrival : place.departure;
+    const actual = item?.realTime === true;
+    const cancelled = item?.cancelled === true || item?.tripCancelled === true;
+    let status = cancelled ? "CANCELLED" : actual ? "LIVE" : "TIMETABLE";
+    if (!cancelled && actual && scheduled && predicted && time(scheduled) !== time(predicted)) status = `LIVE ${time(predicted)}`;
+    const endpoint = arrivals ? item?.tripFrom?.name : item?.headsign || item?.tripTo?.name;
+    return { time: time(actual && predicted ? predicted : scheduled || predicted), place: clean(endpoint || "Service details unavailable"), status, platform: clean(place.platformCode || place.platform || "-", 8) };
+  }).filter((item) => item.time !== "--:--");
+}
+
 async function testConnection() {
   const cfg = settings();
   if (cfg.error) throw new Error(cfg.error);
+  if (cfg.provider === "transitous") {
+    if (typeof iolocal.settings.status === "function") iolocal.settings.status("access", { text: "Checking Transitous", tone: "off" });
+    try {
+      const parsed = parseQuery(cfg.query);
+      const response = await iolocal.fetch(transitousGeocodeUrl(parsed.from), { method: "GET", headers: transitousHeaders() });
+      if (!response.ok) throw new Error(`Transitous returned HTTP ${response.status}`);
+      if (!transitousStops(await response.json()).length) throw new Error(`No Transitous stop found for ${parsed.from}`);
+      if (typeof iolocal.settings.status === "function") iolocal.settings.status("access", { text: "Transitous connected", tone: "ok" });
+      return "Transitous connection successful";
+    } catch (error) {
+      const message = clean(error?.message || "Could not reach Transitous", 40);
+      if (typeof iolocal.settings.status === "function") iolocal.settings.status("access", { text: message, tone: "warn" });
+      throw new Error(message);
+    }
+  }
   if (typeof iolocal.settings.status === "function") iolocal.settings.status("access", { text: "Checking National Rail", tone: "off" });
   try {
     const parsed = parseQuery(cfg.query);
@@ -188,20 +256,24 @@ function serviceRows(board, arrivals = false) {
 async function getBoard() {
   if (S.loading) return;
   const cfg = settings(); if (cfg.error) { S.message = cfg.error; draw(); return; }
-  S.loading = true; S.message = "Loading live National Rail board"; draw();
+  S.loading = true; S.provider = cfg.provider; S.message = cfg.provider === "transitous" ? "Loading Transitous timetable" : "Loading live National Rail board"; draw();
   try {
     const parsed = parseQuery(S.activeQuery || cfg.query);
-    const from = resolve(parsed.from, "origin"); if (!from) return;
-    const to = parsed.kind === "route" ? resolve(parsed.to, "destination") : null; if (parsed.kind === "route" && !to) return;
+    const from = cfg.provider === "transitous" ? await resolveTransitous(parsed.from, "origin") : resolve(parsed.from, "origin"); if (!from) return;
+    const to = parsed.kind === "route" ? (cfg.provider === "transitous" ? await resolveTransitous(parsed.to, "destination") : resolve(parsed.to, "destination")) : null; if (parsed.kind === "route" && !to) return;
     S.station = from; S.destination = to; S.mode = parsed.kind;
-    const url = parsed.kind === "route" ? boardUrl(from, to) : arrivalsUrl(from);
-    const response = await iolocal.fetch(url, { method: "GET", headers: { Accept: "application/json", Authorization: `Basic ${btoa(`${cfg.token}:`)}` } });
-    if (response.status === 401 || response.status === 403) throw new Error("Darwin rejected the token. Check Lens setup and RDM subscription");
-    if (!response.ok) throw new Error(`National Rail request failed (${response.status})`);
+    const arrivals = parsed.kind === "station";
+    const url = cfg.provider === "transitous" ? transitousBoardUrl(from, arrivals) : (parsed.kind === "route" ? boardUrl(from, to) : arrivalsUrl(from));
+    const options = cfg.provider === "transitous" ? { method: "GET", headers: transitousHeaders() } : { method: "GET", headers: { Accept: "application/json", Authorization: `Basic ${btoa(`${cfg.token}:`)}` } };
+    const response = await iolocal.fetch(url, options);
+    if (cfg.provider === "darwin" && (response.status === 401 || response.status === 403)) throw new Error("Darwin rejected the token. Check Lens setup and RDM subscription");
+    if (cfg.provider === "transitous" && (response.status === 401 || response.status === 403)) throw new Error("Transitous access denied");
+    if (!response.ok) throw new Error(`${cfg.provider === "transitous" ? "Transitous" : "National Rail"} request failed (${response.status})`);
     const body = await response.json();
-    S.rows = serviceRows(body, parsed.kind === "station"); S.previewOnly = body?.previewOnly === true; S.cursor = Math.min(S.cursor, Math.max(0, S.rows.length - 1));
+    S.rows = cfg.provider === "transitous" ? transitousRows(body, arrivals, to) : serviceRows(body, arrivals);
+    S.previewOnly = body?.previewOnly === true; S.cursor = Math.min(S.cursor, Math.max(0, S.rows.length - 1));
     S.updated = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    S.message = S.rows.length ? `${S.rows.length} trains - updated ${S.updated}` : "No services in the next 2 hours";
+    S.message = S.rows.length ? `${S.rows.length} trains - updated ${S.updated}` : (cfg.provider === "transitous" && to ? "No matching direct services" : "No services in the next 2 hours");
   } catch (error) { S.message = clean(error?.message || "Could not load the board", 58); }
   finally { S.loading = false; draw(); }
 }
@@ -220,11 +292,11 @@ function draw() {
   iolocal.draw((c) => {
     c.text("TRAINS  /  GREAT BRITAIN", 16, 18, { size: 20, tone: "peak" });
     if (S.station && (S.mode === "station" || S.mode === "route")) {
-      c.text(S.previewOnly ? "SYNTHETIC" : "LIVE", 435, 18, { size: 10, align: "right", tone: "quiet" });
+      c.text(S.previewOnly ? "SYNTHETIC" : (S.provider === "transitous" ? "OPEN DATA" : "LIVE"), 435, 18, { size: 10, align: "right", tone: "quiet" });
       c.brackets(444, 6, 80, 23, { tone: S.cursor === -1 ? "peak" : "trace" });
       c.text("BACK", 484, 18, { size: 12, align: "center", tone: S.cursor === -1 ? "peak" : "quiet" });
     } else {
-      c.text(S.previewOnly ? "SYNTHETIC PREVIEW" : "LIVE BOARD", 524, 18, { size: 12, align: "right", tone: "quiet" });
+      c.text(S.previewOnly ? "SYNTHETIC PREVIEW" : (S.provider === "transitous" ? "TRANSITOUS" : "LIVE BOARD"), 524, 18, { size: 12, align: "right", tone: "quiet" });
     }
     if (S.mode === "choose" || S.mode === "origin") {
       c.text(S.mode === "origin" ? "CHOOSE A NEW ORIGIN" : S.message, 18, 46, { size: 16, tone: "text" });
@@ -255,7 +327,7 @@ function draw() {
       const first = Math.max(0, Math.min(S.cursor - 2, S.rows.length - 4));
       S.rows.slice(first, first + 4).forEach((row, index) => { const n = first + index, y = 102 + index * 24; if (n === S.cursor) c.brackets(12, y - 11, 512, 22, { tone: "trace" }); c.text(row.time, 22, y, { size: 16, tone: "peak" }); c.text(row.place.slice(0, 29), 76, y, { size: 15 }); c.text(row.status.slice(0, 20), 360, y, { size: 13 }); c.text(row.platform, 518, y, { size: 14, align: "right" }); });
     }
-    c.text(listening ? "Listening for search - press Crown to stop" : S.cursor === -1 ? "Back selected - press Crown to choose another origin" : "Powered by National Rail Enquiries  |  Crown up to Back / press for menu", 270, 207, { size: 12, align: "center", tone: "quiet" });
+    c.text(listening ? "Listening for search - press Crown to stop" : S.cursor === -1 ? "Back selected - press Crown to choose another origin" : S.provider === "transitous" ? "Transitous + OSM · best effort · Crown up to Back/menu" : "Powered by National Rail Enquiries  |  Crown up to Back / press for menu", 270, 207, { size: 12, align: "center", tone: "quiet" });
   });
 }
 

@@ -20,6 +20,7 @@ function setup(overrides = {}) {
     draw(fn) { const calls = []; fn({ text: (...args) => calls.push(["text", ...args]), line() {}, brackets() {} }); frames.push(calls); },
     async fetch(url, init) {
       requests.push({ url, init });
+      if (overrides.fetch) return overrides.fetch(url, init);
       if (new URL(url).pathname === "/v1/airports") return { ok: true, status: 200, json: async () => ({ data: [
         { airport_name: "London Heathrow Airport", city_name: "London", country_name: "United Kingdom", iata_code: "LHR" },
       ] }) };
@@ -40,8 +41,14 @@ function setup(overrides = {}) {
     location: overrides.location,
   };
   const sandbox = { iolocal, URL, URLSearchParams, setInterval: () => 1, clearInterval() {}, setTimeout, clearTimeout, Date, console };
-  vm.runInNewContext(source, sandbox);
-  return { handlers, frames, requests, offered, statuses };
+  vm.runInNewContext(`${source}\nglobalThis.__state = S; globalThis.__actions = { voiceSearch, findNearestAirport };`, sandbox);
+  return { handlers, frames, requests, offered, statuses, state: sandbox.__state, actions: sandbox.__actions };
+}
+
+async function settle(app) {
+  for (let attempt = 0; attempt < 100 && (app.state.busy || app.state.refreshQueued); attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
 }
 
 test("manifest declares Aviationstack host and stores both provider credentials as secrets", () => {
@@ -79,12 +86,11 @@ test("Airportia uses MCP airport_board without a credential and maps near-now de
 test("voice search starts only after explicit menu selection and stops after transcription", async () => {
   let starts = 0, stops = 0;
   const app = setup({ airport: "LHR", listen: { start: async () => { starts++; setTimeout(() => app.handlers.listen({ text: "JFK" }), 10); }, stop: async () => { stops++; } } });
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await settle(app);
   assert.equal(starts, 0);
+  await app.handlers.press(); app.handlers.turn(1);
   await app.handlers.press();
-  app.handlers.turn(1);
-  await app.handlers.press();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await settle(app);
   assert.equal(starts, 1);
   assert.equal(stops, 1);
   assert.equal(new URL(app.requests.at(-1).url).searchParams.get("iataCode"), "JFK");
@@ -92,23 +98,21 @@ test("voice search starts only after explicit menu selection and stops after tra
 
 test("voice search waits for the listen event and reports empty or failed transcription", async () => {
   const noWords = setup({ airport: "LHR", listen: { start: async () => { setTimeout(() => noWords.handlers.listen({ text: "   " }), 5); }, stop: async () => {} } });
-  await new Promise((resolve) => setTimeout(resolve, 0)); await noWords.handlers.press(); noWords.handlers.turn(1); await noWords.handlers.press();
-  await new Promise((resolve) => setTimeout(resolve, 15));
+  await settle(noWords);
+  await noWords.actions.voiceSearch();
   assert.match(noWords.frames.at(-1).flat().join(" "), /No airport recognised/);
   const denied = setup({ airport: "LHR", listen: { start: async () => { throw new Error("permission denied"); }, stop: async () => {} } });
-  await new Promise((resolve) => setTimeout(resolve, 0)); await denied.handlers.press(); denied.handlers.turn(1); await denied.handlers.press();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await settle(denied);
+  await denied.actions.voiceSearch();
   assert.match(denied.frames.at(-1).flat().join(" "), /permission denied/);
 });
 
 test("nearest airport uses one location fix and exposes speed without starting a watcher", async () => {
   let gets = 0;
-  const app = setup({ airport: "LHR", location: { get: async () => { gets++; return { latitude: 51.5, longitude: -0.1, speed: 10 }; } } });
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  await app.handlers.press();
-  app.handlers.turn(2);
-  await app.handlers.press();
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  const app = setup({ airport: "LHR", location: { get: async () => { gets++; return { latitude: 51.15, longitude: -0.18, speed: 10 }; } } });
+  await settle(app);
+  await app.actions.findNearestAirport();
+  await settle(app);
   assert.equal(gets, 1);
   assert.equal(new URL(app.requests.at(-1).url).searchParams.get("iataCode"), "LGW");
   assert.match(app.frames.at(-1).flat().join(" "), /36 km\/h/);
@@ -116,11 +120,36 @@ test("nearest airport uses one location fix and exposes speed without starting a
 
 test("sensor permission denial and unavailable APIs produce visible messages", async () => {
   const denied = setup({ airport: "LHR", listen: { start: async () => { throw new Error("denied"); }, stop: async () => {} } });
-  await new Promise((resolve) => setTimeout(resolve, 0)); await denied.handlers.press(); denied.handlers.turn(1); await denied.handlers.press();
+  await settle(denied);
+  await denied.actions.voiceSearch();
   assert.match(denied.frames.at(-1).flat().join(" "), /permission denied/);
   const unavailable = setup({ airport: "LHR" });
-  await new Promise((resolve) => setTimeout(resolve, 0)); await unavailable.handlers.press(); unavailable.handlers.turn(2); await unavailable.handlers.press();
+  await settle(unavailable);
+  await unavailable.actions.findNearestAirport();
   assert.match(unavailable.frames.at(-1).flat().join(" "), /Location unavailable/);
+});
+
+test("nearest airport queues a refresh while the startup provider request is busy", async () => {
+  let release;
+  const firstResponse = new Promise((resolve) => { release = resolve; });
+  let calls = 0;
+  const app = setup({
+    airport: "LHR",
+    fetch: async () => {
+      calls++;
+      if (calls === 1) return firstResponse;
+      return { ok: true, status: 200, json: async () => ({ data: [] }) };
+    },
+    location: { get: async () => ({ latitude: 51.15, longitude: -0.18 }) },
+  });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await app.handlers.press(); app.handlers.turn(2);
+  await app.handlers.press();
+  assert.equal(app.state.refreshQueued, true);
+  release({ ok: true, status: 200, json: async () => ({ data: [] }) });
+  await settle(app);
+  assert.equal(calls, 2);
+  assert.equal(new URL(app.requests.at(-1).url).searchParams.get("iataCode"), "LGW");
 });
 
 test("Lens offer handler returns common airports and selection supplies the airport when text is blank", async () => {

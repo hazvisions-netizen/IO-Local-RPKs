@@ -4,36 +4,36 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Home Control
 
-**Version:** 0.6.0
+**Version:** 0.6.1
 
-**Aim:** View and control selected Home Assistant devices, a boiler thermostat, up to two air conditioners and an alarm. Organise supported controls into folders, use the split Clean Folder View by default to see selected room contents beside the folder list, and navigate by voice after an explicit press.
+**Aim:** View and control selected Home Assistant devices, a boiler thermostat, up to two air conditioners and an alarm. Organise supported controls into folders, use the split Clean Folder View by default to see selected folder contents beside the folder list, and navigate by voice after an explicit press.
 
 ![Home Control dashboard emulator preview](screenshots/apps/home-control-dashboard.png)
 
 - [Setup and usage](apps/home-control/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Home%20Control/home-control-0.6.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Home%20Control/home-control-0.6.1.rpk)
 
 ## Flight Departures
 
-**Version:** 0.6.0
+**Version:** 0.6.1
 
 **Aim:** Choose an airport, search by voice or request a one-time nearest-airport lookup, then browse its departures using Aviationstack or an optional user-run API Anything adapter.
 
 ![Flight Departures board emulator preview](screenshots/apps/flight-departures-board.png)
 
 - [Setup and usage](apps/flight-departures/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.6.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.6.1.rpk)
 
 ## Trains
 
-**Version:** 1.7.0
+**Version:** 1.6.0
 
-**Aim:** Search UK arrivals and destination-filtered departures by typed or explicitly started speech query, browse train times and available platforms, and save favourite searches.
+**Aim:** Search UK arrivals and destination-filtered departures using National Rail Darwin or Transitous open timetable data; type or explicitly start speech search, browse train times and available platforms, and save favourite searches.
 
 ![Trains synthetic Crown menu emulator preview](screenshots/apps/trains-route-board.png)
 
 - [Setup and usage](apps/trains/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Trains/trains-1.5.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Trains/trains-1.6.0.rpk)
 
 ## Flappy IO
 

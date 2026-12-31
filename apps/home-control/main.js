@@ -277,7 +277,7 @@ async function refresh(quiet = false) {
     S.connectionStatus = failed ? "partial" : "online";
     if (S.selectedClimate) S.selectedClimate = S.climates.find((x) => x.entity_id === S.selectedClimate.entity_id) || S.selectedClimate;
     if (S.selectedAlarm) S.selectedAlarm = S.alarms.find((x) => x.entity_id === S.selectedAlarm.entity_id) || S.selectedAlarm;
-    S.message = failed ? `Updated with ${failed} unavailable item${failed === 1 ? "" : "s"}` : `Updated via ${S.activeRoute || "home"} · ${S.switches.length} controls`;
+    S.message = failed ? `Updated with ${failed} unavailable item${failed === 1 ? "" : "s"}` : `Updated via ${S.activeRoute || "home"}`;
   } catch (error) {
     S.connectionStatus = "offline";
     S.message = String(error?.message || "Home Assistant unavailable").slice(0, 72);
@@ -472,50 +472,58 @@ function homeTemperature() {
 function drawNamedHeader(c, modeLabel) {
   c.text(`HOME CONTROL · ${S.homeName}`.slice(0, 31), 20, 19, { size: 14, tone: "quiet" });
   c.text(homeTemperature(), 518, 19, { size: 15, align: "right", tone: "peak" });
-  c.text(String(modeLabel).slice(0, 30), 20, 38, { size: 12, tone: "text" });
-  c.line(20, 46, 520, 46, { tone: "trace" });
+  if (modeLabel) {
+    c.text(String(modeLabel).slice(0, 30), 20, 38, { size: 12, tone: "text" });
+    c.line(20, 46, 520, 46, { tone: "trace" });
+  } else c.line(20, 30, 520, 30, { tone: "trace" });
 }
 
 function drawCleanFolderView(c, list) {
-  drawNamedHeader(c, "CLEAN FOLDER VIEW");
+  drawNamedHeader(c, "");
   const start = Math.max(0, Math.min(S.index - 1, list.length - 4));
   for (let row = 0; row < 4; row++) {
     const at = start + row, item = list[at];
     if (!item) continue;
-    const y = 69 + row * 31, selected = at === S.index;
-    if (selected) c.brackets(18, y - 14, 224, 28, { width: 2, tone: "peak" });
-    c.text(String(item.label || "").slice(0, 20), 31, y, { size: 17, tone: selected ? "text" : "quiet" });
+    const y = 58 + row * 31, selected = at === S.index;
+    if (selected) c.brackets(18, y - 14, 202, 28, { width: 2, tone: "peak" });
+    c.text(String(item.label || "").slice(0, 18), 31, y, { size: 17, tone: "text" });
   }
-  c.line(254, 58, 254, 181, { tone: "trace" });
+  c.line(231, 39, 231, 181, { tone: "trace" });
   const selected = list[S.index];
   const kind = selected?.kind;
-  c.text(selected?.kind === "folder-open" ? selected.label.toUpperCase() : String(selected?.folder || "HOME OPTIONS"), 273, 68, { size: 15, tone: "peak" });
+  const rightX = 250;
+  c.text(kind === "folder-open" ? selected.label.toUpperCase() : String(selected?.folder || "HOME OPTIONS"), rightX, 52, { size: 15, tone: "peak" });
   if (kind === "folder-open") {
-    c.text(`${selected.group.devices.length} device${selected.group.devices.length === 1 ? "" : "s"} · ${selected.group.active} on`, 273, 88, { size: 13, tone: "quiet" });
+    c.text(`${selected.group.devices.length} device${selected.group.devices.length === 1 ? "" : "s"} · ${selected.group.active} on`, rightX, 70, { size: 13, tone: "text" });
     selected.group.devices.slice(0, 3).forEach((device, row) => {
-      const y = 111 + row * 22;
-      c.text(nameOf(device).slice(0, 18), 273, y, { size: 14, tone: "text" });
-      c.text(stateOf(device).toUpperCase().slice(0, 10), 515, y, { size: 12, align: "right", tone: stateOf(device) === "on" ? "peak" : "quiet" });
+      const y = 94 + row * 22;
+      c.text(nameOf(device).slice(0, 22), rightX, y, { size: 14, tone: "text" });
+      c.text(stateLabel(device).slice(0, 10), 515, y, { size: 12, align: "right", tone: stateTone(device) });
     });
-    if (selected.group.devices.length > 3) c.text(`+${selected.group.devices.length - 3} more`, 273, 175, { size: 12, tone: "quiet" });
+    if (selected.group.devices.length > 3) c.text(`+${selected.group.devices.length - 3} more`, rightX, 164, { size: 12, tone: "text" });
+    c.text("PRESS: OPEN FOLDER", rightX, 177, { size: 11, tone: "quiet" });
   } else if (kind === "climates-open") {
-    c.text("Main heating and air con", 273, 88, { size: 13, tone: "quiet" });
+    c.text("Main heating and air con", rightX, 70, { size: 13, tone: "text" });
     S.climates.slice(0, 3).forEach((climate, row) => {
-      const y = 111 + row * 22;
-      c.text(nameOf(climate).slice(0, 18), 273, y, { size: 14, tone: "text" });
+      const y = 94 + row * 22;
+      c.text(nameOf(climate).slice(0, 22), rightX, y, { size: 14, tone: "text" });
       c.text(tempLabel(attr(climate, "current_temperature")), 515, y, { size: 13, align: "right", tone: "peak" });
     });
+    c.text("PRESS: OPEN HEATING", rightX, 174, { size: 11, tone: "quiet" });
   } else if (kind === "alarm-open") {
-    c.text("Alarm panel", 273, 92, { size: 13, tone: "quiet" });
-    c.text(String(selected.status || "Not selected").slice(0, 20), 273, 119, { size: 16, tone: "text" });
-    c.text("Press to open alarm controls", 273, 149, { size: 12, tone: "quiet" });
+    c.text("Alarm panel", rightX, 75, { size: 13, tone: "text" });
+    c.text(String(selected.status || "Not selected").slice(0, 20), rightX, 102, { size: 16, tone: "text" });
+    c.text("PRESS: OPEN ALARM", rightX, 130, { size: 12, tone: "quiet" });
   } else {
-    c.text(String(selected?.label || "Select a room").slice(0, 24), 273, 101, { size: 16, tone: "text" });
-    c.text(String(selected?.status || "Crown to browse options").slice(0, 30), 273, 126, { size: 13, tone: "quiet" });
-    c.text("Press to open", 273, 153, { size: 12, tone: "quiet" });
+    c.text(String(selected?.label || "Select a folder").slice(0, 24), rightX, 82, { size: 16, tone: "text" });
+    c.text(String(selected?.status || "Crown to browse options").slice(0, 30), rightX, 107, { size: 13, tone: "text" });
+    c.text("PRESS: OPEN", rightX, 134, { size: 12, tone: "quiet" });
   }
   c.line(20, 190, 520, 190, { tone: "trace" });
-  c.text(`${S.index + 1}/${list.length} · ${String(S.busy ? "Contacting Home Assistant" : S.message).slice(0, 42)}`, 270, 205, { size: 12, align: "center", tone: "quiet" });
+  const route = String(S.activeRoute || "home").toUpperCase();
+  const updated = S.updatedAt ? new Date(S.updatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "--:--";
+  const status = S.busy ? `SYNCING · ${route}` : S.connectionStatus === "online" ? `ONLINE · ${route} · ${updated}` : S.connectionStatus === "partial" ? `PARTIAL · ${route} · ${updated}` : S.connectionStatus === "setup" ? "SETUP REQUIRED" : "OFFLINE";
+  c.text(`${S.index + 1}/${list.length} · ${status}`, 270, 205, { size: 12, align: "center", tone: S.busy || S.connectionStatus === "online" ? "peak" : "text" });
 }
 function drawAtAGlance(c, list) {
   drawNamedHeader(c, "AT A GLANCE");
@@ -638,10 +646,12 @@ function draw() {
       const y = 70 + row * 39, selected = at === S.index;
       c.text(selected ? "›" : " ", 26, y, { size: 22, tone: selected ? "peak" : "quiet" });
       c.text(String(item.label).slice(0, 36), 52, y, { size: 19, tone: selected ? "text" : "quiet" });
-      if (item.status) c.text(String(item.status).slice(0, 14), 512, y, { size: 16, align: "right", tone: selected ? "peak" : "quiet" });
+      if (item.status) c.text(S.page === "folder" && item.item ? stateLabel(item.item).slice(0, 14) : String(item.status).slice(0, 14), 512, y, { size: 16, align: "right", tone: item.item ? stateTone(item.item) : selected ? "peak" : "text" });
     }
-    const footer = S.busy ? "Contacting Home Assistant…" : S.message;
-    c.text(String(footer).slice(0, 62), 270, 197, { size: 16, align: "center", tone: "quiet" });
+    if (S.page === "folder") c.text("CROWN: SELECT / PRESS: TOGGLE / BACK ITEM", 270, 178, { size: 11, align: "center", tone: "text" });
+  const footer = S.page === "folder" ? (S.busy ? "SYNCING" : S.connectionStatus === "online" ? "CONNECTED" : S.connectionStatus === "partial" ? "PARTIAL DATA" : S.connectionStatus === "setup" ? "SETUP REQUIRED" : "OFFLINE") : (S.busy ? "Contacting Home Assistant." : S.message);
+  c.line(20, 190, 520, 190, { tone: "trace" });
+  c.text(String(footer).slice(0, 62), 270, 205, { size: 14, align: "center", tone: S.busy || S.connectionStatus === "online" ? "peak" : "text" });
   });
 }
 

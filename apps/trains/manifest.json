@@ -1,17 +1,28 @@
 {
   "package": "local.haz.trains",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "name": "Trains",
-  "subtitle": "Choose UK stations and check your National Rail connection",
+  "subtitle": "Choose a source and check UK trains",
   "iolocalIcon": "navigation",
   "permissions": ["iolocal.listen"],
-  "networkHosts": ["realtime.nationalrail.co.uk"],
+  "networkHosts": ["realtime.nationalrail.co.uk", "api.transitous.org"],
   "sections": [
-    { "key": "search", "title": "Choose a journey", "icon": "navigation", "fields": ["search", "stations", "originStation", "destinationStation"] },
-    { "key": "access", "title": "National Rail access", "icon": "lock", "fields": ["darwinToken", "testConnection"] },
+    { "key": "search", "title": "Choose a journey", "icon": "navigation", "fields": ["provider", "search", "stations", "originStation", "destinationStation"] },
+    { "key": "access", "title": "Provider access", "icon": "lock", "fields": ["darwinToken", "testConnection"] },
     { "key": "display", "title": "Glasses board", "icon": "glasses", "fields": ["refreshSeconds"] }
   ],
   "settings": [
+    {
+      "key": "provider",
+      "label": "Train data source",
+      "kind": "choice",
+      "options": [
+        { "value": "darwin", "label": "National Rail Darwin (live, token required)" },
+        { "value": "transitous", "label": "Transitous (open timetable, no token)" }
+      ],
+      "default": "darwin",
+      "help": "Darwin offers National Rail live board data. Transitous is a best-effort open timetable and may include real-time updates where the source feed supplies them."
+    },
     {
       "key": "search",
       "label": "Station or route search",
@@ -49,12 +60,12 @@
       "key": "darwinToken",
       "label": "National Rail Darwin token",
       "kind": "secret",
-      "required": true,
+      "required": false,
       "help": "Subscribe to the Live Departure Boards Public Version in Rail Data Marketplace, then enter its token. Kept in Lens secure settings and sent only to National Rail."
     },
     {
       "key": "testConnection",
-      "label": "Test National Rail connection",
+      "label": "Test selected provider connection",
       "kind": "action"
     },
     {
@@ -65,7 +76,7 @@
       "max": 600,
       "step": 60,
       "default": 120,
-      "help": "Refresh while the app is open. Each refresh uses one Darwin request."
+      "help": "Refresh while the app is open. Darwin uses one request; Transitous refreshes its stop-time board."
     }
   ]
 }

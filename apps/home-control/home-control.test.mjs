@@ -102,19 +102,21 @@ async function waitFor(condition) {
 
 test("folder dashboard opens folders and keeps more than two folders navigable", async () => {
   const app = harness("folders");
-  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   assert.ok(app.frames.some((frame) => frame.some((text) => text.includes("Garage"))), JSON.stringify(app.frames));
   assert.ok(app.frames.at(-1).some((text) => text.includes("HOME CONTROL · Sample Home")), JSON.stringify(app.frames.at(-1)));
   assert.ok(app.frames.at(-1).some((text) => text.includes("FOLDERS")));
   app.handlers.press();
   assert.ok(app.frames.at(-1).some((text) => text.includes("Garage")), JSON.stringify(app.frames.at(-1)));
   assert.ok(app.frames.at(-1).some((text) => text.includes("Back to dashboard")));
+  assert.ok(app.frames.at(-1).some((text) => text.includes("CROWN: SELECT / PRESS: TOGGLE")));
+  assert.ok(app.frames.at(-1).some((text) => text.includes("ON")));
 });
 
 test("voice search starts on explicit press, presents navigation matches, and sends no command", async () => {
   let starts = 0, stops = 0;
   const app = harness("folders", { start() { starts++; }, stop() { stops++; } });
-  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   assert.equal(starts, 0);
   app.handlers.turn(5);
   assert.ok(app.frames.at(-1).some((text) => text.includes("Voice search")));
@@ -133,27 +135,28 @@ test("voice search starts on explicit press, presents navigation matches, and se
 
 test("voice search reports denied, problem and unavailable access", async () => {
   const denied = harness("folders", { start() { throw new Error("denied"); }, stop() {} });
-  await waitFor(() => denied.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => denied.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   denied.handlers.turn(5); denied.handlers.press();
   assert.ok(denied.frames.at(-1).some((text) => text.includes("Speech unavailable or permission denied")));
 
   const problem = harness("folders", { start() {}, stop() {} });
-  await waitFor(() => problem.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => problem.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   problem.handlers.turn(5); problem.handlers.press();
   problem.handlers.listen({ problem: "permission denied" });
   assert.ok(problem.frames.at(-1).some((text) => text.includes("Speech unavailable or permission denied")));
 
   const unavailable = harness("folders", {});
-  await waitFor(() => unavailable.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => unavailable.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   unavailable.handlers.turn(5); unavailable.handlers.press();
   assert.ok(unavailable.frames.at(-1).some((text) => text.includes("Speech search unavailable")));
 });
 
 test("Clean Folder View is the default and scrolls through Heating, Alarm, rooms, voice and settings", async () => {
   const app = harness("clean-folder-view");
-  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("ONLINE"))));
   assert.equal(JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8")).settings.find((field) => field.key === "dashboard").default, "clean-folder-view");
-  assert.ok(app.frames.at(-1).some((text) => text.includes("CLEAN FOLDER VIEW")));
+  assert.equal(app.frames.at(-1).some((text) => text.includes("CLEAN FOLDER VIEW")), false);
+  assert.ok(app.frames.at(-1).some((text) => (text.includes("Updated via home") || text.includes("ONLINE"))));
   assert.ok(app.frames.at(-1).some((text) => text.includes("19°")));
   assert.equal(app.frames.at(-1).includes("FOLDER"), false);
   assert.ok(app.frames.at(-1).some((text) => text.includes("Garage")));
@@ -169,7 +172,7 @@ test("Clean Folder View is the default and scrolls through Heating, Alarm, rooms
 
 test("Heating hub includes the main boiler and two air conditioners; selecting an HVAC mode stays on that unit", async () => {
   const app = harness("clean-folder-view");
-  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   await app.handlers.offer("airconEntities");
   assert.equal(app.offers.at(-1).key, "airconEntities");
   assert.deepEqual(app.offers.at(-1).items.map((item) => item.value), ["climate.ac_lounge", "climate.ac_bedroom"]);
@@ -195,7 +198,7 @@ test("Heating hub includes the main boiler and two air conditioners; selecting a
 
 test("light assignments keep the user folder instead of falling into Controls", async () => {
   const app = harness("clean-folder-view");
-  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   app.settingsValues.switchFolders = [{ name: "Lights", items: ["light.kitchen"] }];
   app.handlers.settings();
   await waitFor(() => app.frames.at(-1).some((text) => text.includes("Lights")));
@@ -205,7 +208,7 @@ test("light assignments keep the user folder instead of falling into Controls", 
 
 test("quick dashboard requires confirmation before sending All off", async () => {
   const app = harness("quick");
-  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   app.handlers.turn(5);
   assert.ok(app.frames.at(-1).some((text) => text.includes("All off")));
   app.handlers.press();
@@ -219,7 +222,7 @@ test("quick dashboard requires confirmation before sending All off", async () =>
 
 test("tiles dashboard renders two columns and scrolls beyond the first pair", async () => {
   const app = harness("tiles");
-  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   assert.ok(app.frames.at(-1).some((text) => text.includes("Garage")));
   assert.ok(app.frames.at(-1).some((text) => text.includes("TILES")));
   app.handlers.turn(2);
@@ -227,9 +230,9 @@ test("tiles dashboard renders two columns and scrolls beyond the first pair", as
 });
 
 test("new dashboard concepts render the custom home name and selectable controls", async () => {
-  for (const [mode, marker] of [["clean-folder-view", "CLEAN FOLDER VIEW"], ["at-a-glance", "AT A GLANCE"], ["clean-list", "CLEAN-LIST"]]) {
+  for (const [mode, marker] of [["clean-folder-view", "HOME CONTROL"], ["at-a-glance", "AT A GLANCE"], ["clean-list", "CLEAN-LIST"]]) {
     const app = harness(mode);
-    await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+    await waitFor(() => app.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
     if (mode === "clean-folder-view") app.handlers.turn(3);
     const frame = app.frames.at(-1);
     assert.ok(frame.some((text) => text.includes("Sample Home")), JSON.stringify(frame));
@@ -240,7 +243,7 @@ test("new dashboard concepts render the custom home name and selectable controls
 
 test("nested settings and device menus provide working back navigation", async () => {
   const app = harness();
-  await waitFor(() => app.frames.some((frame) => frame.some((text) => text.includes("Updated via home"))));
+  await waitFor(() => app.frames.some((frame) => frame.some((text) => (text.includes("Updated via home") || text.includes("ONLINE")))));
   app.handlers.turn(7);
   app.handlers.press();
   app.handlers.turn(5);

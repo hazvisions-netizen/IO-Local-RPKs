@@ -8,7 +8,7 @@ const AIRPORTS = [
   { code: "EWR", name: "Newark", lat: 40.6895, lon: -74.1745 },
 ];
 const AIRPORT_PICK_ITEMS = AIRPORTS.map(({ code, name }) => ({ value: code, label: name, detail: code }));
-const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack", speedKmh: null };
+const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", notice: "", busy: false, refreshQueued: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack", speedKmh: null };
 const MENU_ITEMS = ["Choose airport", "Voice search", "Find nearest airport", "Back"];
 let refreshTimer;
 let finishListening;
@@ -28,7 +28,7 @@ function distanceKm(a, b) {
 
 async function voiceSearch() {
   if (typeof iolocal.listen?.start !== "function" || typeof iolocal.listen?.stop !== "function") { S.message = "Speech search unavailable"; draw(); return; }
-  S.page = "board"; S.message = "Listening - say an airport, then wait"; draw();
+  S.page = "board"; S.notice = "Listening - say an airport, then wait"; draw();
   let timeout;
   try {
     const transcript = new Promise((resolve, reject) => {
@@ -37,16 +37,19 @@ async function voiceSearch() {
     });
     await iolocal.listen.start();
     const query = await transcript;
-    if (!query) { S.message = "No airport recognised - try again"; return; }
+    if (!query) { S.notice = "No airport recognised - try again"; return; }
     S.overrideAirport = query; S.resolvedQuery = ""; S.flights = []; S.page = "board";
     await refresh();
-  } catch (error) { S.message = String(error?.message || "Speech unavailable or permission denied").includes("timed out") ? "No speech heard - try again" : "Speech unavailable or permission denied"; }
+  } catch (error) {
+    const detail = String(error?.message || "").toLowerCase();
+    S.notice = detail.includes("timed out") ? "No speech heard - try again" : detail.includes("denied") ? "Speech permission denied" : "Speech unavailable";
+  }
   finally { finishListening = null; clearTimeout(timeout); try { await iolocal.listen.stop(); } catch {} draw(); }
 }
 
 async function findNearestAirport() {
-  if (typeof iolocal.location?.get !== "function") { S.message = "Location unavailable"; draw(); return; }
-  S.message = "Getting one location fix"; draw();
+  if (typeof iolocal.location?.get !== "function") { S.notice = "Location unavailable"; draw(); return; }
+  S.notice = "Getting one location fix"; draw();
   try {
     const fix = await iolocal.location.get();
     if (!Number.isFinite(fix?.latitude) || !Number.isFinite(fix?.longitude)) throw new Error("Location unavailable");
@@ -55,7 +58,7 @@ async function findNearestAirport() {
     S.resolvedQuery = nearest.airport.code; S.speedKmh = Number.isFinite(fix.speed) && fix.speed >= 0 ? Math.round(fix.speed * 3.6) : null;
     S.message = `${nearest.airport.name} is nearest (${Math.round(nearest.km)} km)`;
     await refresh();
-  } catch { S.message = "Location unavailable or permission denied"; }
+  } catch { S.notice = "Location unavailable or permission denied"; }
   finally { draw(); }
 }
 
@@ -205,7 +208,7 @@ function mcpPayload(raw) {
 async function airportiaBoard(airport) {
   const endpoint = "https://www.airportia.com/mcp";
   const headers = { Accept: "application/json, text/event-stream", "Content-Type": "application/json", "MCP-Protocol-Version": "2025-03-26" };
-  const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.6.0" } } }) });
+  const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.7.0" } } }) });
   if (!init.ok) throw new Error(`Airportia connection failed (${init.status})`);
   const session = init.headers?.get?.("mcp-session-id");
   const callHeaders = { ...headers, ...(session ? { "Mcp-Session-Id": session } : {}) };
@@ -272,7 +275,8 @@ async function resolveAirport(settings) {
 }
 
 async function refresh() {
-  if (S.busy || S.page === "airport-menu") return;
+  if (S.page === "airport-menu") return;
+  if (S.busy) { S.refreshQueued = true; return; }
   const settings = config();
   if (settings.error) { S.message = settings.error; draw(); return; }
   S.busy = true;
@@ -307,11 +311,17 @@ async function refresh() {
     S.selected = Math.min(S.selected, Math.max(0, S.flights.length - 1));
     S.updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     S.message = S.flights.length ? `${S.flights.length} departures - Updated ${S.updatedAt}` : `No departures returned - Updated ${S.updatedAt}`;
+    S.notice = "";
   } catch (error) {
     S.message = String(error?.message || "Could not load departures").slice(0, 58);
+    S.notice = S.message;
   } finally {
     S.busy = false;
     draw();
+    if (S.refreshQueued) {
+      S.refreshQueued = false;
+      await refresh();
+    }
   }
 }
 
@@ -373,7 +383,7 @@ function draw() {
         const status = `${flight.status}${flight.details ? ` | ${flight.details}` : ""}`;
         c.text(status.slice(0, 58), 146, y + 15, { size: 13, tone: selected ? "peak" : "quiet" });
       });
-      c.text(`${S.selected + 1}/${S.flights.length} - turn to scroll - press for airports`, 270, 207, { size: 14, align: "center", tone: "quiet" });
+      c.text(S.notice || `${S.selected + 1}/${S.flights.length} - turn to scroll - press for airports`, 270, 207, { size: 14, align: "center", tone: S.notice ? "peak" : "quiet" });
     }
     if (!S.flights.length) c.text(S.message.slice(0, 56), 270, 190, { size: 13, align: "center", tone: "quiet" });
   });
@@ -411,8 +421,8 @@ iolocal.on("offer", (key) => {
 iolocal.on("press", () => {
   if (S.page === "airport-menu") {
     if (S.menuIndex === 0) { S.page = "airport-menu"; S.menuIndex = MENU_ITEMS.length; draw(); return; }
-    if (S.menuIndex === 1) { S.page = "board"; voiceSearch(); return; }
-    if (S.menuIndex === 2) { S.page = "board"; findNearestAirport(); return; }
+    if (S.menuIndex === 1) { S.page = "board"; return voiceSearch(); }
+    if (S.menuIndex === 2) { S.page = "board"; return findNearestAirport(); }
     if (S.menuIndex === 3) { S.page = "board"; draw(); return; }
     const airport = AIRPORTS[S.menuIndex - MENU_ITEMS.length];
     if (!airport) { S.page = "board"; draw(); return; }

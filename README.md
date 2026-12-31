@@ -9,7 +9,7 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 - [RPK app development guide](docs/rpk-app-development.md) explains the package format, Lens setup forms, permissions, network access, security, testing and installation.
 - [Apps](Apps.md) lists the currently published apps with emulator screenshots.
 - [Home Control app](apps/home-control/README.md) is the current real app case study for Home Assistant.
-- [Home Control RPK 0.6.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.6.0.rpk) is the credential-free package for Lens.
+- [Home Control RPK 0.6.1](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.6.1.rpk) is the credential-free package for Lens.
 
 ## Apps
 
@@ -17,9 +17,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Home Control
 
-**Version:** 0.6.0 - Restores the split Clean Folder View as the default, fixes folder screens and action return behavior, adds up to two AC controls alongside the boiler thermostat, and keeps press-started speech navigation.
+**Version:** 0.6.1 - Restores the split Clean Folder View as the default, fixes folder screens and action return behavior, adds up to two AC controls alongside the boiler thermostat, and keeps press-started speech navigation.
 
-**Aim:** View and control selected Home Assistant devices, a boiler thermostat, up to two air conditioners and alarm functions from the glasses. Organise supported controls into folders, see room contents beside the folder list and the selected thermostat's current temperature in every header, and use explicitly started speech text to navigate.
+**Aim:** View and control selected Home Assistant devices, a boiler thermostat, up to two air conditioners and alarm functions from the glasses. Organise supported controls into folders, see selected folder contents beside the folder list and the selected thermostat's current temperature in every header, and use explicitly started speech text to navigate.
 
 ![Home Control dashboard preview](screenshots/apps/home-control-dashboard.png)
 
@@ -29,7 +29,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Version:** 0.6.0 - Adds press-started voice airport search and a one-time nearest-airport lookup.
+**Version:** 0.6.1 - Adds press-started voice airport search and a one-time nearest-airport lookup.
 
 **Aim:** Choose or find an airport and browse its departures on the glasses, using Aviationstack or an optional user-run API Anything adapter.
 
@@ -39,9 +39,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Trains
 
-**Version:** 1.6.0 - 30 FPS scrolling, quicker falls and a small boost for a quick second flap.
+**Version:** 1.6.0 - Optional Transitous open timetable source alongside National Rail Darwin; retains typed and press-started speech searches.
 
-**Aim:** Search a UK station's live arrivals or direct departures to a destination by typed or explicitly started speech query, browse times, status and available platform information, and save favourite searches on the phone.
+**Aim:** Search UK arrivals or direct departures using live National Rail Darwin or no-token Transitous open timetable data; type or explicitly start a speech query, browse times and available platform information, and save favourite searches on the phone.
 
 ![Trains synthetic Crown menu preview](screenshots/apps/trains-route-board.png)
 
@@ -90,7 +90,7 @@ The same changelog says these permissions had not been tried on real glasses bef
 - Access raw microphone audio, contacts, photos or arbitrary files through the hosted-app API.
 - Use the full native RayNeo RApp API or draw a full-colour interface with unrestricted images.
 
-Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.6.0 offers Home Assistant entities during phone setup, keeps runtime polling to selected items, and requests only speech-text permission for explicit voice navigation. Voice selects a screen and never executes a device action. Dynamic setup, address permissions, Tailscale behavior and speech permissions still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
+Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.6.1 offers Home Assistant entities during phone setup, keeps runtime polling to selected items, and requests only speech-text permission for explicit voice navigation. Voice selects a screen and never executes a device action. Dynamic setup, address permissions, Tailscale behavior and speech permissions still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
 
 ### Use your own home server as a data adapter
 
