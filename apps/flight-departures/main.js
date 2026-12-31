@@ -1,6 +1,13 @@
 "use strict";
 
-const S = { query: "", airport: "", airportName: "", flights: [], matches: [], page: "board", selected: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "" };
+const AIRPORTS = [
+  { code: "LHR", name: "Heathrow" }, { code: "LGW", name: "Gatwick" },
+  { code: "MCO", name: "Orlando" }, { code: "MIA", name: "Miami" },
+  { code: "FLL", name: "Fort Lauderdale" }, { code: "TPA", name: "Tampa" },
+  { code: "JFK", name: "New York JFK" }, { code: "LGA", name: "New York LaGuardia" },
+  { code: "EWR", name: "Newark" },
+];
+const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "" };
 let refreshTimer;
 
 function config() {
@@ -100,14 +107,14 @@ async function resolveAirport(settings) {
 }
 
 async function refresh() {
-  if (S.busy) return;
+  if (S.busy || S.page === "airport-menu") return;
   const settings = config();
   if (settings.error) { S.message = settings.error; draw(); return; }
   S.busy = true;
   S.message = `Loading ${settings.airport} departures`;
   draw();
   try {
-    const airport = await resolveAirport(settings);
+    const airport = await resolveAirport({ ...settings, airport: S.overrideAirport || settings.airport });
     if (!airport) return;
     S.airport = airport.code;
     S.airportName = airport.name || S.airportName;
@@ -128,6 +135,17 @@ async function refresh() {
 
 function draw() {
   iolocal.draw((c) => {
+    if (S.page === "airport-menu") {
+      c.text("CHOOSE AIRPORT", 18, 20, { size: 22, tone: "peak" });
+      const first = Math.max(0, Math.min(S.menuIndex - 2, AIRPORTS.length - 4));
+      AIRPORTS.slice(first, first + 4).forEach((airport, index) => {
+        const position = first + index, y = 65 + index * 34, selected = position === S.menuIndex;
+        if (selected) c.brackets(14, y - 13, 512, 29, { tone: "trace" });
+        c.text(`${airport.code}  ${airport.name}`, 26, y, { size: 18, tone: selected ? "text" : "quiet" });
+      });
+      c.text("Turn Crown to choose - press to switch", 270, 207, { size: 14, align: "center", tone: "quiet" });
+      return;
+    }
     c.text(`${S.airport || "AIRPORT"}  DEPARTURES`, 18, 18, { size: 22, tone: "peak" });
     if (S.previewOnly) c.text("SYNTHETIC DEMO / NOT LIVE", 522, 19, { size: 12, align: "right", tone: "quiet" });
     if (S.page === "choose-airport") {
@@ -147,7 +165,7 @@ function draw() {
     c.line(18, 55, 522, 55, { tone: "trace" });
     if (!S.flights.length) {
       c.text(S.message.slice(0, 48), 270, 104, { size: 18, align: "center", tone: "text" });
-      c.text("Press Crown to refresh", 270, 139, { size: 15, align: "center", tone: "quiet" });
+      c.text("Press Crown to change airport", 270, 139, { size: 15, align: "center", tone: "quiet" });
     } else {
       const first = Math.max(0, Math.min(S.selected - 2, S.flights.length - 4));
       const visible = S.flights.slice(first, first + 4);
@@ -161,7 +179,7 @@ function draw() {
         const status = `${flight.status}${flight.details ? ` | ${flight.details}` : ""}`;
         c.text(status.slice(0, 58), 146, y + 15, { size: 13, tone: selected ? "peak" : "quiet" });
       });
-      c.text(`${S.selected + 1}/${S.flights.length} - turn to scroll - press to refresh`, 270, 207, { size: 14, align: "center", tone: "quiet" });
+      c.text(`${S.selected + 1}/${S.flights.length} - turn to scroll - press for airports`, 270, 207, { size: 14, align: "center", tone: "quiet" });
     }
     if (!S.flights.length) c.text(S.message.slice(0, 56), 270, 190, { size: 13, align: "center", tone: "quiet" });
   });
@@ -174,6 +192,11 @@ function schedule() {
 }
 
 iolocal.on("turn", (steps) => {
+  if (S.page === "airport-menu") {
+    S.menuIndex = (S.menuIndex + Number(steps || 0) + AIRPORTS.length) % AIRPORTS.length;
+    draw();
+    return;
+  }
   if (S.page === "choose-airport" && S.matches.length) {
     S.selected = (S.selected + Number(steps || 0) + S.matches.length) % S.matches.length;
     draw();
@@ -184,17 +207,34 @@ iolocal.on("turn", (steps) => {
   draw();
 });
 iolocal.on("press", () => {
+  if (S.page === "airport-menu") {
+    const airport = AIRPORTS[S.menuIndex];
+    S.overrideAirport = airport.code;
+    S.airport = airport.code;
+    S.airportName = airport.name;
+    S.resolvedQuery = airport.code;
+    S.selected = 0;
+    S.flights = [];
+    S.page = "board";
+    refresh();
+    return;
+  }
   if (S.page === "choose-airport" && S.matches[S.selected]) {
     const airport = S.matches[S.selected];
     S.airport = airport.code;
     S.airportName = airport.name;
+    S.overrideAirport = airport.code;
     S.resolvedQuery = String(iolocal.settings.get("airport") || "").trim();
     S.page = "board";
     S.matches = [];
+    refresh();
+    return;
   }
-  refresh();
+  S.menuIndex = Math.max(0, AIRPORTS.findIndex((airport) => airport.code === S.airport));
+  S.page = "airport-menu";
+  draw();
 });
-iolocal.on("settings", () => { S.flights = []; S.matches = []; S.selected = 0; S.airport = ""; S.resolvedQuery = ""; S.page = "board"; schedule(); refresh(); });
+iolocal.on("settings", () => { S.flights = []; S.matches = []; S.selected = 0; S.menuIndex = 0; S.airport = ""; S.airportName = ""; S.overrideAirport = ""; S.resolvedQuery = ""; S.page = "board"; schedule(); refresh(); });
 iolocal.on("resume", () => { schedule(); refresh(); });
 iolocal.on("stop", () => clearInterval(refreshTimer));
 

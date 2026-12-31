@@ -1,6 +1,6 @@
 {
   "package": "local.haz.flight-departures",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "Flight Departures",
   "iolocalIcon": "navigation",
   "permissions": [],
@@ -11,7 +11,7 @@
       "label": "Airport name or IATA code",
       "kind": "text",
       "required": true,
-      "help": "Enter an airport name, city, or three-letter IATA code. You can use iPhone keyboard dictation in this text field if Lens shows the standard keyboard."
+      "help": "Enter an airport name, city, or three-letter IATA code. The Crown menu also switches between Heathrow, Gatwick, Orlando, Miami, Fort Lauderdale, Tampa, JFK, LaGuardia, and Newark. Use iPhone keyboard dictation here if Lens shows the standard keyboard."
     },
     {
       "key": "apiKey",
@@ -28,7 +28,7 @@
       "max": 600,
       "step": 60,
       "default": 300,
-      "help": "Each refresh uses one API request. Airport-name lookup uses one additional request when the app starts. The airport timetable endpoint requires a paid Aviationstack plan."
+      "help": "The Crown menu switches airports while the app is open. Each refresh uses one API request. Airport-name lookup uses one additional request when the app starts. The airport timetable endpoint requires a paid Aviationstack plan."
     }
   ]
 }

@@ -32,6 +32,7 @@ function setup(overrides = {}) {
 
 test("manifest declares only Aviationstack host and stores its key as a secret", () => {
   assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com"]);
+  assert.equal(manifest.version, "0.3.0");
   assert.equal(manifest.settings.find((setting) => setting.key === "apiKey")?.kind, "secret");
   assert.equal(manifest.settings.find((setting) => setting.key === "airport")?.kind, "text");
 });
@@ -67,14 +68,18 @@ test("requests live departures and renders provider response without arrivals", 
   assert.doesNotMatch(rendered, /XX1/);
 });
 
-test("turn scrolls selected departure and press refreshes", async () => {
+test("Crown press opens the built-in airport menu and switches to Gatwick", async () => {
   const app = setup();
   await new Promise((resolve) => setTimeout(resolve, 0));
   const before = app.requests.length;
+  app.handlers.press();
+  assert.match(app.frames.at(-1).flat().join(" "), /CHOOSE AIRPORT/);
   app.handlers.turn(1);
   app.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(app.requests.length, before + 1);
+  assert.equal(new URL(app.requests.at(-1).url).searchParams.get("iataCode"), "LGW");
+  assert.match(app.frames.at(-1).flat().join(" "), /LGW  DEPARTURES/);
 });
 
 test("marks emulator-only fixture data as synthetic", async () => {

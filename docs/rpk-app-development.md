@@ -141,6 +141,11 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 - Keep emulator network access blocked by default. If a future emulator mode adds real upstream requests, scope it to an explicit per-app host allowlist, keep credentials temporary and in memory only, and clearly show the destination before the user opts in. Synthetic provider fixtures should be visibly labelled and remain outside the released RPK.
 - Phone keyboard dictation into a manifest `text` setting is distinct from an RPK microphone API. Do not claim in-app speech recognition or location-based airport detection unless the installed Lens build exposes and documents those capabilities.
 
+### 31 December 2026
+
+- Public airport departure boards are not automatically reusable APIs. Keep airport-specific feeds out of a release until their endpoint, response schema, access rules, rate limits, and Lens reachability are verified. A public web board can be a useful reference without being a supported app data source.
+- When one manifest text field cannot provide a dynamic airport picker, a static Crown menu can switch among known IATA codes inside the glasses. This still does not add microphone or voice-recognition access; iPhone keyboard dictation remains separate.
+
 ## Preparing a GitHub Pages site
 
 Before publishing a Pages site, verify commands from a clean checkout, add the guide to the Pages navigation, and review the published tree for private addresses, tokens, machine logs, and credential-bearing old build artifacts.
