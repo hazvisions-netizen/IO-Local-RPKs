@@ -7,14 +7,15 @@ Hosted app for Lens and io-local glasses. It reads selected Home Assistant entit
 Open **Glasses → Apps → Home Control → Set up**. Lens draws this form from `manifest.json`.
 
 - Enter the home Home Assistant address and a long-lived access token.
-- Optionally enter an away address. For Tailscale, configure the phone to reach the HA LAN address through a subnet route. A direct `100.x` Tailscale IP is not accepted by the current Lens address policy.
+- Optionally enter an away address. Lens build `202612301754` supports owner-entered Tailscale IPv4 (`100.64.0.0`–`100.127.255.255`), Tailscale IPv6 (`fd7a:115c:a1e0::/48`) and `.ts.net` addresses in an `address` field. The phone's Tailscale VPN must be active, and you must enable the exact address for this app in Lens. Older Lens builds may still need a subnet route to the Home Assistant LAN address.
+- The published 0.2.0 setup form has older helper text saying direct Tailscale IPs are unsupported. That text predates the Lens update; follow the installed Lens build's address validation.
 - Enter comma-separated entity IDs for other controls and read-only status items.
 - Assign switch folders with pairs such as `switch.lounge=Living room, switch.desk=Office`.
 - Select one climate entity for Heating and one alarm panel for Alarm.
 - Choose Folders, Tiles or Quick for the glasses dashboard.
 - Store an alarm code in the optional secret field only if that alarm panel needs one. If omitted, the app prompts on the glasses when an action needs it.
 
-Lens settings do not currently offer a live entity picker populated from Home Assistant, so these IDs are entered as text. Only the chosen IDs are requested.
+This RPK version still asks for entity IDs as text. Lens build `202612301754` adds app-populated pickers and folders, but Home Control has not yet been updated to use them. Only the chosen IDs are requested.
 
 ## Glasses dashboard
 

@@ -20,7 +20,12 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 - Keep only current source files at the root of `apps/<app>/`. The packer must exclude `previous-versions/` so archived packages and snapshots never get bundled into a new RPK.
 - Keep `Apps.md` as the catalogue of currently published apps. Link it from the root `README.md` with the visible label **Apps**; list each current app, its aim, version, app instructions, latest RPK and screenshots of its main screens.
 - When an app is created or its visible glasses UI changes, run it in `tools/rpk-emulator/` with synthetic preview data and save representative glasses-screen screenshots as `screenshots/apps/<app>-<screen>.png`. Refresh the relevant images when an app version or layout changes. Keep `screenshots/emulator-overview.png` as the general emulator example.
+- The local emulator is not Lens: until implemented, do not claim it previews app-populated `pick`/`groups`, `offer`/`action` setup flows, Tailscale routing, permission switches, notices or sensor APIs. Add explicit synthetic behavior and tests before using emulator output as evidence for those features.
 - Screenshots must use fake settings and synthetic services only. Check screenshots for real names, addresses, entity inventories, API keys and other personal or secret data before pushing. Label screenshots as emulator previews; they do not prove physical-glasses behavior.
+- Before using a Lens capability, check the upstream hosted-app guide's **Which build has what** table. Separate APIs in a released Lens build from APIs documented as `Next build`; do not ship against an unreleased capability without marking and testing that dependency.
+- For phone setup that depends on live app data, prefer Lens `pick`/`groups` with `from: "app"` and populate them with `iolocal.settings.offer()` from an `offer` handler. Use `action` for an explicit phone-side operation, `settings.status()` for brief card status, and `sections`/`subtitle` for form layout. Follow upstream item, field, time and call limits and handle failures visibly.
+- Declare every optional capability in manifest `permissions` and handle denied/unavailable errors. Location, heading, speech text and motion are privacy-sensitive; only use them while needed and explain what data is read. Stop motion/listening when no longer needed. Never use nod or glance input as confirmation for an irreversible action.
+- `address` fields now support user-entered home LAN and Tailscale targets, including private IPs and `.ts.net` names, in Lens build `202612301754` according to upstream. The user must type and enable the exact address; never put Tailscale addresses in `networkHosts`, `homeHosts` or a default. Check the upstream rules and the installed Lens build before diagnosing address failures.
 
 ## Security
 
@@ -37,11 +42,11 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 
 - Preserve package ID `local.haz.home-control` for updates; increase the version for a release.
 - The manifest declares separate home and away addresses, token and alarm-code secrets, selected entity IDs, switch-to-folder mappings, refresh interval and the Folders, Tiles and Quick dashboard choice.
-- Lens setup forms are manifest-defined and cannot currently populate dynamic entity choices from Home Assistant. Describe entity-ID fields honestly.
+- Lens setup forms can ask the running app to populate `pick` and `groups` values dynamically using `from: "app"` and `iolocal.settings.offer()`. For Home Assistant device selection, use this flow when the installed Lens build supports it; retain a clear fallback/error state if the app cannot reach Home Assistant. Do not claim this is already implemented in the current Home Control release unless that app is updated and tested.
 - Home Assistant route failover is for reads. Never retry a write automatically when its response is ambiguous.
 - Confirm alarm and bulk actions. Keep Cancel as the default selection.
 - The dashboard should remain usable with more than two folders; crown scrolling moves through the full item list.
-- Direct Tailscale `100.x` addresses are not accepted by the current Lens private-address policy. Use a supported HA LAN address through a configured Tailscale subnet route for away access.
+- On Lens build `202612301754`, a user-entered `address` can target a Tailscale `100.64.0.0/10`, `fd7a:115c:a1e0::/48` or `.ts.net` address. Confirm the phone's Tailscale VPN is active and the exact address is enabled in Lens. Tailscale values must stay user-entered; do not bake them into the manifest or package.
 - The RPK emulator runs only on `127.0.0.1`, executes loaded apps in an isolated worker and blocks live network access. Secret values must stay fake and non-editable. Keep the Home Assistant fixture generic and clearly label Lens/firmware limits.
 
 ## Build and validation

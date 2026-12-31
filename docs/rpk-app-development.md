@@ -46,7 +46,7 @@ If the app has a synthetic test, run it too. Inspect the archive listing and man
 
 ## 4. Add a phone setup form
 
-Lens builds the app's phone form from the `settings` array in `manifest.json`. It currently supports:
+Lens builds the app's phone form from the `settings` array in `manifest.json`. As of Lens build `202612301754`, upstream documents these setting kinds:
 
 | Kind | Use |
 |---|---|
@@ -55,11 +55,16 @@ Lens builds the app's phone form from the `settings` array in `manifest.json`. I
 | `number` | Bounded numeric options with `min`, `max`, `step`, and optional `default` |
 | `switch` | A true/false preference |
 | `choice` | A fixed list of two to twenty options |
-| `address` | A device address on the home network |
+| `address` | An exact user-entered home LAN or Tailscale address, including private IPs and `.ts.net` names |
+| `pick` | A single or multiple choice, optionally filled by the running app |
+| `groups` | Named folders with selectable items, optionally filled by the running app |
+| `action` | A button that asks the app to perform a phone-side operation |
 
 Each field needs a unique `key`, a `label`, and a supported `kind`. Add a short help string when the expected format is not obvious. Validate values again in `main.js`; a phone form is not a substitute for runtime validation.
 
-The settings choices are declared in the package. They cannot query an API to populate dynamic entity pickers. If users must choose from a changing inventory, provide a clear entity-ID field or a supported in-app selection flow and document the limitation.
+For app-populated lists, declare `"from": "app"` on a `pick`, `groups`, or compatible `choice`, then handle `iolocal.on('offer', ...)` and call `iolocal.settings.offer(key, items)`. This allows setup to query a permitted service such as Home Assistant on the phone and show returned devices or folders without requiring a glasses connection. An app can use `iolocal.settings.status(section, { text, tone })` for brief card status and `iolocal.on('action', ...)` for setup buttons. Organise fields with `subtitle` and `sections`. Follow the upstream guide's current field, item, time and call limits. Never include credentials in offered items or status. Handle unavailable network, denied access, empty results and errors in the setup form.
+
+These form and list features first appear in upstream's Lens build matrix at `202612301754`. Verify the installed Lens version before relying on them. Our current Home Control RPK still uses manual entity-ID fields; do not describe the dynamic Home Assistant picker as already shipped until that app is updated and tested.
 
 ## 5. Keep credentials and network access safe
 
@@ -71,11 +76,15 @@ The settings choices are declared in the package. They cannot query an API to po
 - Keep requests narrow. Fetch only the records the user selected instead of downloading unrelated data.
 - Do not log request headers, tokens, alarm codes, or response bodies that could contain private data.
 
-Home-network `address` fields can reach the RFC1918 LAN ranges (10/8, 172.16/12, and 192.168/16) and supported private IPv6 ranges. A direct Tailscale `100.x` address is not treated as a private LAN address by the current Lens network policy. For an away connection, a phone can use a LAN address reached through a Tailscale subnet route, provided that route and the phone's Tailscale connection are configured.
+In Lens build `202612301754`, `address` fields can target home LAN ranges and user-entered Tailscale addresses. Tailscale includes `100.64.0.0`–`100.127.255.255`, `fd7a:115c:a1e0::/48` and `.ts.net` names. The phone's Tailscale VPN must be active. The owner types and enables the exact address; do not place Tailscale targets in `networkHosts`, `homeHosts` or a setting default. `networkHosts` is for exact internet HTTPS hosts. Lens checks destinations and redirects and does not pass a secret to a different destination. Prefer HTTPS; Lens may ask the owner to accept the fingerprint of a self-signed device certificate. See upstream's [network and device rules](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md#what-an-app-may-reach).
 
 ### Current Lens permission and sensor findings
 
-Lens currently offers hosted apps two user-controlled capability groups: calendar access and approved network destinations. It does not expose location, compass, gyroscope, accelerometer, or microphone APIs to RPKs. A Location Probe tested on a phone and glasses on 2026-12-30 reported `navigator`, `navigator.geolocation`, and `iolocal.location` as unavailable. Lens using a capability internally does not mean hosted apps can use it. Recheck this against the Lens build under test; new capabilities need explicit app declarations, user consent, and a documented RPK API.
+The current upstream hosted-app guide documents per-app switches for calendar, network destinations and notices in build `202612301754`. It also documents a future permission API for exact/coarse location, heading, speech text and motion, but marks those APIs as **Next build**. Do not assume these calls work in a released Lens build until the upstream build matrix says so and the installed version is checked.
+
+When sensor capabilities are available, each must be named in manifest `permissions` and allowed by the user. Location can expose exact position, speed and course; coarse location is about 1 km and omits speed/course. Heading exposes facing direction. Listening returns nearby speech as text, not audio. Motion can return nod/glance events and raw accelerometer/gyroscope samples. The upstream guide says these run only while the app is displayed, are stopped on exit, and do not write their values to Lens logs. Listening starts only from a user press handler and captures words from people nearby. Tell users clearly, request only what the app needs, catch permission errors, and stop listening/motion when no longer needed. Never make nod/glance the sole confirmation for an irreversible action.
+
+The earlier Location Probe reported `navigator`, `navigator.geolocation` and `iolocal.location` unavailable in the then-tested Lens build. Treat that as a historical result; it predates the new upstream API documentation and does not establish support in the current released build. Re-test only with the documented API and a build that lists it as released.
 
 ## 6. Use the hosted app API
 
@@ -84,11 +93,13 @@ The hosted screen is 540 × 220 pixels. The main calls are:
 - `iolocal.draw(callback)` to replace the whole screen with a drawing.
 - `iolocal.on('turn', handler)` and `iolocal.on('press', handler)` for Crown input.
 - `iolocal.settings.get(key)` and `iolocal.settings.missing` for phone form values.
+- In Lens build `202612301754`, `iolocal.settings.all()`, `iolocal.settings.offer()` and `iolocal.settings.status()` support setup data returned by the app.
 - `iolocal.fetch(url, options)` for network calls that Lens has allowed.
 - `iolocal.storage.get/set/remove/keys` for non-secret preferences saved on the phone.
 - `iolocal.on('pause'/'resume'/'stop'/'settings', handler)` for app lifecycle and settings changes.
+- `iolocal.calendar.next()`, when calendar permission is declared and enabled, and `iolocal.notice`, when notice permission is declared and enabled.
 
-Use the installed `examples/hosted/README.md` as the source of truth for draw commands, API details, resource limits, and the current Lens version. Do not assume this API is the full native RApp SDK.
+Use the upstream [hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) as the source of truth for draw commands, setting kinds, APIs, permissions, limits and build availability. In particular, check **Which build has what** before using an API. Do not assume this is the full native RApp SDK.
 
 ## 7. Make controls safe and predictable
 
@@ -130,23 +141,25 @@ Home Control's switch, thermostat, and alarm behavior was carried forward from a
 - Confirmed the intended target is an io-local hosted RPK, not a standalone native RayNeo RApp.
 - The historical switch/thermostat smoke test passes with fake Home Assistant responses. This does not prove real Home Assistant access or physical glasses behavior.
 - Lens can store app secrets on iPhone, so the package should read the secret from its `secret` setting rather than inject it at build time.
-- Lens settings are declared in the manifest and cannot dynamically fill options from Home Assistant. Use clear entity-ID setup fields unless Lens adds a supported dynamic picker.
-- Current Lens network policy does not accept direct Tailscale `100.x` targets as private LAN addresses. A Tailscale subnet route to the HA LAN address is the supported route to test.
-- Lens setup fields are declared in the manifest. A `choice` field can select a dashboard mode, but it cannot populate a dynamic device list from Home Assistant; use clear text fields for entity IDs and document this limit.
+- At the time of the 30 December 2026 investigation, dynamic app-populated settings and direct Tailscale targets were not available in the tested Lens build. Upstream's later build matrix now documents both for build `202612301754`; see the 31 December update below.
+- At the time of the 30 December 2026 investigation, Lens setup fields could not populate a dynamic device list from Home Assistant. Upstream now documents app-populated `pick` and `groups` fields in build `202612301754`. The current Home Control package has not yet adopted them.
 - Keep multi-folder dashboards scrollable. A small-window drawing can show only a few rows/cards at a time while Crown selection still traverses the full item list.
 - Store group data separately from presentation labels. Reusing one object property for both a folder object and its display text can make a folder open with no devices.
 - Bulk off should use explicit `turn_off` calls for devices currently on and should sit behind a confirmation step. Do not retry a write automatically when its result is unclear.
 - A public third-party API plan may separate current live data from future schedules and may impose monthly quotas even when no per-second limit is published. Check the exact endpoint entitlement, terms, quota and coverage before committing an app to a provider; secret settings protect credentials in the RPK but do not change provider licensing or quota rules.
 - `networkHosts` should contain only the external hostname needed by a hosted app. Keep API keys in Lens `secret` settings and avoid logging full request URLs when the provider authenticates with a query parameter.
 - Keep emulator network access blocked by default. If a future emulator mode adds real upstream requests, scope it to an explicit per-app host allowlist, keep credentials temporary and in memory only, and clearly show the destination before the user opts in. Synthetic provider fixtures should be visibly labelled and remain outside the released RPK.
-- Phone keyboard dictation into a manifest `text` setting is distinct from an RPK microphone API. Do not claim in-app speech recognition or location-based airport detection unless the installed Lens build exposes and documents those capabilities.
+- Phone keyboard dictation into a manifest `text` setting was the available workaround in the tested 30 December build. Upstream now documents `iolocal.listen`, location, heading and motion APIs as **Next build**; do not claim they work until a released build includes them.
 - The National Rail Darwin Live Departure Board public JSON feed provides live UK arrival and departure board data, including scheduled/live times, service status and platform when available. The public board can filter departures to a destination; this does not replace the separately licensed Real Time Journey Planner for multi-leg route planning. Check Rail Data Marketplace terms, attribution, per-account quotas and current setup before using Darwin.
 
 ### 31 December 2026
 
 - Public airport departure boards are not automatically reusable APIs. Keep airport-specific feeds out of a release until their endpoint, response schema, access rules, rate limits, and Lens reachability are verified. A public web board can be a useful reference without being a supported app data source.
 - When one manifest text field cannot provide a dynamic airport picker, a static Crown menu can switch among known IATA codes inside the glasses. This still does not add microphone or voice-recognition access; iPhone keyboard dictation remains separate.
-- A user-hosted HTTPS adapter can be an optional RPK data source when the underlying site has no public API. Keep its bearer credential in a Lens `secret`, its URL in a user-configured `address`, require HTTPS, and document that reverse-engineered page requests can break or be disallowed. A Lens `address` is not a wildcard internet permission; direct Tailscale `100.x` targets remain unsupported, so test a trusted HTTPS LAN address through the phone's subnet route.
+- A user-hosted HTTPS adapter can be an optional RPK data source when the underlying site has no public API. Keep its bearer credential in a Lens `secret`, its URL in a user-configured `address`, require HTTPS, and document that reverse-engineered page requests can break or be disallowed. A Lens `address` is not a wildcard internet permission. Build `202612301754` supports owner-entered Tailscale targets; older builds may still require a LAN address through a configured subnet route.
+- Upstream's hosted-app guide now lists Lens build `202612301754` as adding app-populated `pick`/`groups`, setup cards, actions/status, notices, and user-entered Tailscale addresses. Update app manifests to use those phone GUI features only after confirming the user's Lens build; do not hard-code Tailscale targets.
+- A new Lens permission can exist in source before it ships. The current upstream build matrix marks location, heading, listening and motion as **Next build**, despite documenting their API. Keep these behind release-version checks, explicit per-app permissions and user-facing explanations; add physical/device checks once available.
+- App-populated setup lists can make Home Control entity selection easier: fetch only the Home Assistant domains needed, use `settings.offer()` to populate groups/picks, and show connection status with `settings.status()`. Update the Home Control release and emulator support separately before claiming this is shipped.
 
 ## Preparing a GitHub Pages site
 

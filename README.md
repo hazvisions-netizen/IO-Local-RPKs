@@ -43,24 +43,27 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ## Current Capabilities and Limitations
 
-This is a snapshot of the hosted-app API, which is evolving. Check the [current io-local hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) against the Lens build you are using; capabilities and restrictions may change.
+This is a changing snapshot, checked against the upstream [hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md#which-build-has-what) on 31 December 2026. That guide's build matrix says the features below through Tailscale access first appear in Lens build `202612301754`. Check the Lens build installed on your iPhone before relying on them.
 
-### RPKs can
+### Available in Lens build 202612301754
 
 - Run JavaScript inside Lens on the iPhone and draw a monochrome 540 × 220 glasses screen.
 - Respond to Crown turns and presses, app lifecycle events, and settings changes.
-- Use Lens-generated setup forms for text, secrets, numbers, switches, choices and device addresses.
+- Use Lens-generated setup forms for text, secrets, numbers, switches, choices, device addresses, dynamic multi-select lists (`pick`), dynamic folders (`groups`) and buttons (`action`).
+- Organise phone settings into cards with subtitles, and return app-populated options and short status through `iolocal.settings.offer()` and `iolocal.settings.status()`.
+- Leave a Lens notice for when an app is closed, when `iolocal.notice` is declared and allowed.
 - Keep app preferences in per-app storage and make network requests to destinations the user has enabled in Lens.
+- Reach user-entered home LAN and Tailscale addresses through an `address` field, including private IPs and `.ts.net` names. Lens requires the exact destination to be enabled for that app.
 - Use the documented hosted `iolocal` APIs and a limited subset of `rapp` exports.
 
-### RPKs currently cannot
+### Not available in that released build, or still restricted
 
 - Run independently on the glasses; Lens on the iPhone must be connected.
-- Access the microphone, location/GPS, compass, gyro, contacts, photos or arbitrary files through the hosted-app API.
-- Build setup pickers dynamically from a service such as Home Assistant; manifest choices are fixed.
+- Use the newly documented location/GPS, compass heading, speech-to-text listening, motion sensor, nod or glance APIs: upstream marks these as **Next build**, not as part of `202612301754`. Recheck the build matrix before use.
+- Access raw microphone audio, contacts, photos or arbitrary files through the hosted-app API.
 - Use the full native RayNeo RApp API or draw a full-colour interface with unrestricted images.
 
-Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; local-device addresses follow separate Lens checks. The emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
+Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Dynamic lists let apps such as Home Control offer entities from Home Assistant during setup; our current Home Control RPK has not yet been updated to use that new flow. The emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
 
 ## Build and check Home Control
 
