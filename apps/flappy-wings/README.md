@@ -12,7 +12,7 @@ The game uses a 100 ms timer and redraws on each game tick or input. Version 1.1
 
 ## Install in Lens
 
-Open the current RPK from Files or the iOS share sheet, or use Lens → Glasses → Apps → Look on my computer. Start Flappy IO from Apps. Lens must be connected to the glasses. The repository emulator preview is approximate; test input timing and pause behavior on the target Lens build.
+Open the current RPK from Files or the iOS share sheet, or use Lens > Glasses > Apps > Look on my computer. Start Flappy IO from Apps. Lens must be connected to the glasses. The repository emulator preview is approximate; test input timing and pause behavior on the target Lens build.
 
 ## Build and checks
 

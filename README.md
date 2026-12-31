@@ -9,7 +9,7 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 - [RPK app development guide](docs/rpk-app-development.md) explains the package format, Lens setup forms, permissions, network access, security, testing and installation.
 - [Apps](Apps.md) lists the currently published apps with emulator screenshots.
 - [Home Control app](apps/home-control/README.md) is the current real app case study for Home Assistant.
-- [Home Control RPK 0.3.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.3.0.rpk) is the credential-free package for Lens.
+- [Home Control RPK 0.4.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.4.0.rpk) is the credential-free package for Lens.
 
 ## Apps
 
@@ -27,7 +27,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Aim:** Look up an airport by name, city or IATA code, then browse its departures on the glasses.
+**Aim:** Choose a common airport from Lens's app-filled quick picker or type an airport by name, city or IATA code, then browse its departures on the glasses. Select Aviationstack or a private API Anything bridge, including a user-entered Tailscale address on supported Lens builds.
 
 ![Flight Departures board preview](screenshots/apps/flight-departures-board.png)
 
@@ -63,7 +63,7 @@ This is a changing snapshot, checked against the upstream [hosted-app guide](htt
 - Access raw microphone audio, contacts, photos or arbitrary files through the hosted-app API.
 - Use the full native RayNeo RApp API or draw a full-colour interface with unrestricted images.
 
-Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.3.0 offers Home Assistant entities during phone setup and keeps its runtime polling to selected items. Dynamic setup, address permissions and Tailscale behavior still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
+Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.4.0 offers Home Assistant entities during phone setup and keeps its runtime polling to selected items. Dynamic setup, address permissions and Tailscale behavior still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
 
 ## Build and check Home Control
 
@@ -72,7 +72,7 @@ Use Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.3.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.4.0.rpk"
 ```
 
 The test uses fake Home Assistant data and a fake token. The checked-in RPK contains secret field declarations only; enter real credentials in the Lens setup form on your iPhone.

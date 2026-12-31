@@ -8,10 +8,14 @@ const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.me
 const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
 
 function setup(overrides = {}) {
-  const handlers = {}, frames = [], requests = [];
+  const handlers = {}, frames = [], requests = [], offered = [], statuses = [];
   const settings = { airport: "LHR", source: "aviationstack", apiKey: "fake-preview-key", refreshSeconds: "300", ...overrides };
   const iolocal = {
-    settings: { missing: [], get: (key) => settings[key] },
+    settings: {
+      missing: [], get: (key) => settings[key],
+      offer: (key, items) => offered.push({ key, items }),
+      status: (section, value) => statuses.push({ section, value }),
+    },
     on(name, fn) { handlers[name] = fn; },
     draw(fn) { const calls = []; fn({ text: (...args) => calls.push(["text", ...args]), line() {}, brackets() {} }); frames.push(calls); },
     async fetch(url, init) {
@@ -30,16 +34,38 @@ function setup(overrides = {}) {
   };
   const sandbox = { iolocal, URL, URLSearchParams, setInterval: () => 1, clearInterval() {}, Date, console };
   vm.runInNewContext(source, sandbox);
-  return { handlers, frames, requests };
+  return { handlers, frames, requests, offered, statuses };
 }
 
 test("manifest declares Aviationstack host and stores both provider credentials as secrets", () => {
   assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com"]);
-  assert.equal(manifest.version, "0.4.0");
+  assert.equal(manifest.version, "0.5.0");
   assert.equal(manifest.settings.find((setting) => setting.key === "apiKey")?.kind, "secret");
   assert.equal(manifest.settings.find((setting) => setting.key === "airport")?.kind, "text");
+  assert.equal(manifest.settings.find((setting) => setting.key === "airport")?.required, undefined);
+  assert.deepEqual(manifest.settings.find((setting) => setting.key === "airportPicker"), {
+    key: "airportPicker", label: "Quick airport", kind: "pick", from: "app", max: 1, inline: true,
+    help: "Choose one common airport. You can still type any airport name or IATA code above.",
+  });
+  assert.equal(manifest.sections.length, 4);
   assert.equal(manifest.settings.find((setting) => setting.key === "apiAnythingToken")?.kind, "secret");
   assert.equal(manifest.settings.find((setting) => setting.key === "apiAnythingAddress")?.kind, "address");
+});
+
+test("Lens offer handler returns common airports and selection supplies the airport when text is blank", async () => {
+  const app = setup({ airport: "", airportPicker: ["LGW"] });
+  const result = app.handlers.offer("airportPicker");
+  assert.equal(result, "9 common airports");
+  assert.equal(app.offered.length, 1);
+  assert.equal(app.offered[0].key, "airportPicker");
+  assert.deepEqual(Array.from(app.offered[0].items, (item) => item.value), ["LHR", "LGW", "MCO", "MIA", "FLL", "TPA", "JFK", "LGA", "EWR"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(app.statuses)), [{ section: "airports", value: { text: "9 airports ready", tone: "ok" } }]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(new URL(app.requests.at(-1).url).searchParams.get("iataCode"), "LGW");
+
+  const typed = setup({ airport: "London Heathrow", airportPicker: ["LGW"] });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(new URL(typed.requests.at(-1).url).searchParams.get("iataCode"), "LHR");
 });
 
 test("airport setup accepts a name, resolves it, then requests departures by IATA code", async () => {

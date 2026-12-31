@@ -42,7 +42,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 ## Home Control
 
 - Preserve package ID `local.haz.home-control` for updates; increase the version for a release.
-- The manifest declares separate home and away addresses, token and alarm-code secrets, selected entity IDs, switch folders, Heating and Alarm choices, refresh interval and the Folders, Tiles and Quick dashboard choice. Home Control `0.3.0` fills the entity list on demand with Lens `offer` callbacks and provides a connection test action.
+- The manifest declares separate home and away addresses, token and alarm-code secrets, selected entity IDs, switch folders, Heating and Alarm choices, refresh interval and the Folders, Tiles and Quick dashboard choice. Home Control `0.4.0` fills the entity list on demand with Lens `offer` callbacks and provides a connection test action; its refreshed dashboard layout still needs Lens/glasses review.
 - Lens setup forms can ask the running app to populate `pick` and `groups` values dynamically using `from: "app"` and `iolocal.settings.offer()`. For Home Assistant device selection, use this flow when the installed Lens build supports it; retain a clear fallback/error state if the app cannot reach Home Assistant. Do not claim this is already implemented in the current Home Control release unless that app is updated and tested.
 - Home Assistant route failover is for reads. Never retry a write automatically when its response is ambiguous.
 - Confirm alarm and bulk actions. Keep Cancel as the default selection.
@@ -57,7 +57,7 @@ From the repository root, using Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.3.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.4.0.rpk"
 node --check tools/rpk-emulator/server.mjs
 node --check tools/rpk-emulator/emulator.js
 ```

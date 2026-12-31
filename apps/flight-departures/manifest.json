@@ -1,6 +1,6 @@
 {
   "package": "local.haz.flight-departures",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "name": "Flight Departures",
   "iolocalIcon": "navigation",
   "permissions": [],
@@ -19,10 +19,18 @@
     },
     {
       "key": "airport",
-      "label": "Airport name or IATA code",
+      "label": "Airport name or IATA code (optional)",
       "kind": "text",
-      "required": true,
-      "help": "Enter an airport name, city, or three-letter IATA code. The Crown menu also switches between Heathrow, Gatwick, Orlando, Miami, Fort Lauderdale, Tampa, JFK, LaGuardia, and Newark. Use iPhone keyboard dictation here if Lens shows the standard keyboard."
+      "help": "Type an airport name, city, or IATA code to use it instead of the quick selection. Leave this empty to use the selected quick airport. The Crown menu can switch airports while the app is open."
+    },
+    {
+      "key": "airportPicker",
+      "label": "Quick airport",
+      "kind": "pick",
+      "from": "app",
+      "max": 1,
+      "inline": true,
+      "help": "Choose one common airport. You can still type any airport name or IATA code above."
     },
     {
       "key": "apiKey",
@@ -34,7 +42,7 @@
       "key": "apiAnythingAddress",
       "label": "API Anything HTTPS address",
       "kind": "address",
-      "help": "Required only for Home server. Enter the HTTPS address of your API Anything server, for example https://home-server.example:8787. Use a LAN address reachable through your Tailscale subnet route; a direct Tailscale 100.x address is not accepted by Lens."
+      "help": "Required only for Home server. Enter the exact HTTPS address of your API Anything service. On Lens build 202612301754 or newer, you can enter your own Tailscale IP or .ts.net name here and enable that exact address in Lens. Keep the phone's Tailscale VPN on."
     },
     {
       "key": "apiAnythingToken",
@@ -71,5 +79,12 @@
       "default": 300,
       "help": "The Crown menu switches airports while the app is open. Each refresh uses one request to the selected source. Aviationstack name lookup uses one additional request when the app starts."
     }
+  ],
+  "subtitle": "Choose an airport and a departures data source.",
+  "sections": [
+    { "key": "airports", "title": "Airport", "icon": "map", "fields": ["airport", "airportPicker"] },
+    { "key": "provider", "title": "Data source", "icon": "cloud", "fields": ["source", "refreshSeconds"] },
+    { "key": "aviationstack", "title": "Aviationstack", "icon": "cloud", "fields": ["apiKey"] },
+    { "key": "home", "title": "Home server", "icon": "server", "fields": ["apiAnythingAddress", "apiAnythingToken", "apiAnythingSite", "apiAnythingOperation", "apiAnythingAirportArg"] }
   ]
 }

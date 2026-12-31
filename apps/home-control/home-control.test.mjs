@@ -48,7 +48,7 @@ function harness(dashboard = "folders") {
     on(name, work) { handlers[name] = work; },
     draw(work) {
       const text = [];
-      const c = { text: (value) => text.push(String(value)), line() {}, rect() {}, brackets() {} };
+      const c = { text: (value) => text.push(String(value)), line() {}, rect() {}, circle() {}, brackets() {} };
       work(c);
       frames.push(text);
     },
@@ -97,6 +97,8 @@ test("folder dashboard opens folders and keeps more than two folders navigable",
   const app = harness("folders");
   await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
   assert.ok(app.frames.some((frame) => frame.includes("Garage")), JSON.stringify(app.frames));
+  assert.ok(app.frames.at(-1).includes("HOME"));
+  assert.ok(app.frames.at(-1).includes("FOLDERS"));
   app.handlers.press();
   assert.ok(app.frames.at(-1).includes("Garage"), JSON.stringify(app.frames.at(-1)));
   assert.ok(app.frames.at(-1).includes("Back to dashboard"));
@@ -120,6 +122,7 @@ test("tiles dashboard renders two columns and scrolls beyond the first pair", as
   const app = harness("tiles");
   await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
   assert.ok(app.frames.at(-1).includes("Garage"));
+  assert.ok(app.frames.at(-1).includes("TILES"));
   app.handlers.turn(2);
   assert.ok(app.frames.at(-1).includes("House alarm"));
 });
@@ -171,6 +174,7 @@ test("RPK contains the secret setting and no credential values", () => {
   const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
   const source = entries.get("main.js").toString("utf8");
   assert.equal(manifest.package, "local.haz.home-control");
+  assert.equal(manifest.version, "0.4.0");
   assert.equal(manifest.settings.find((field) => field.key === "token")?.kind, "secret");
   assert.equal(source.includes(fakeToken), false);
   assert.equal(source.includes("__HOME_CONTROL_TOKEN__"), false);

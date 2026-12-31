@@ -29,9 +29,7 @@ The Heathrow public board is a possible API Anything learning target. API Anythi
 2. Teach and verify a read operation for the airport board. Confirm it returns a `data` array with flight number, destination, scheduled time and status. If it is to support Crown airport switching, confirm the operation accepts an airport argument such as `airport=LHR`.
 3. Start API Anything `serve` with writes off and learning disabled after setup. Keep it bound to loopback behind a TLS reverse proxy on the home server. Configure API Anything's `--public-url` with the HTTPS URL the iPhone will use. API Anything requires a bearer token for calls.
 4. In Lens setup select **Home server (API Anything)**, enter the HTTPS URL, bearer token, site ID, operation name, and airport argument name. The bearer token is stored as a Lens secret and is sent only to the configured address.
-5. On Lens build `202612301754`, the API Anything HTTPS address may be a user-entered Tailscale IPv4 (`100.64.0.0`–`100.127.255.255`), Tailscale IPv6 (`fd7a:115c:a1e0::/48`) or `.ts.net` name. The phone's Tailscale VPN must be active, and you must enable that exact address for the app. Older Lens builds may need a subnet route to a home-LAN address. The iPhone must trust the TLS certificate for the address.
-
-The published 0.4.0 setup form has older helper text that says direct Tailscale IPs are unsupported. That text predates the Lens update; follow the installed Lens build's address validation.
+5. On Lens build `202612301754`, the API Anything HTTPS address may be a user-entered Tailscale IPv4 (`100.64.0.0`-`100.127.255.255`), Tailscale IPv6 (`fd7a:115c:a1e0::/48`) or `.ts.net` name. The phone's Tailscale VPN must be active, and you must enable that exact address for the app. Older Lens builds may need a subnet route to a home-LAN address. The iPhone must trust the TLS certificate for the address.
 
 API Anything is an adapter around the website's own request, not an official Heathrow API. It can break when Heathrow changes its page, may be blocked, and must be used under the website's terms. Its local bridge uses a bearer token, so keep the endpoint private and use HTTPS. See the [API Anything README](https://github.com/goodnight000/api-anything), [quickstart and learning guide](https://github.com/goodnight000/api-anything/blob/main/docs/QUICKSTART.md), [serve guide](https://github.com/goodnight000/api-anything/blob/main/docs/SERVE.md), and [Heathrow departures page](https://www.heathrow.com/departures).
 
@@ -42,15 +40,15 @@ AeroDataBox was also evaluated. Although its board endpoint and low-cost marketp
 ## Configure in Lens
 
 1. Choose **Aviationstack** and use a plan that includes the timetable endpoint, then copy the API key from its dashboard. For API Anything, follow the home-service instructions above instead.
-2. Open **Glasses → Apps → Flight Departures → Set up**.
-3. Enter an IATA code, airport name, or city. For example, use `LHR`, `Heathrow`, or `London`. If Lens shows the standard iPhone keyboard, use its Dictation button to speak the airport name into this text field. For ambiguous names, choose the matching airport on the glasses.
+2. Open **Glasses → Apps → Flight Departures → Set up**. The app uses Lens setup cards, available from Lens build `202612301754`.
+3. Choose one of the app-filled **Quick airport** entries or type an IATA code, airport name, or city. Clear the text field to use the picker; a typed value takes precedence. The picker includes Heathrow, Gatwick, Orlando, Miami, Fort Lauderdale, Tampa, JFK, LaGuardia and Newark. Typed names can still be resolved by Aviationstack; API Anything accepts these built-in names or IATA codes. Use the Crown airport menu to switch after the app starts.
 4. For Aviationstack, paste the key in **Aviationstack API key**. For API Anything, enter the HTTPS service address and bearer token, plus its site and operation IDs. Lens stores both provider credentials as app secrets; they are never placed in source or the RPK.
 5. Choose a refresh interval from 60 to 600 seconds. Each refresh uses one API request. Turn the Crown to scroll departures; press it to open the airport switcher. Switching airports loads that airport immediately.
-6. Approve only the provider address you configured in Lens network settings. `api.aviationstack.com` is the app's only fixed internet host; the home service uses the user-entered `address` setting.
+6. Approve only the provider address you configured in Lens network settings. `api.aviationstack.com` is the app's only fixed internet host; the home service uses a user-entered `address` setting. On build `202612301754`, that address may be your own direct Tailscale IP or `.ts.net` name; Lens requires the phone's Tailscale VPN and explicit approval for that exact destination.
 
-The Aviationstack key is sent as its documented `access_key` query parameter over HTTPS. API Anything's bearer token is sent in an `Authorization` header to the configured HTTPS home-service address. In Lens build `202612301754`, the app cannot use microphone speech-text or location APIs; upstream lists `listen` and location as **Next build**. Phone keyboard Dictation can fill the text setup field when the standard iPhone keyboard is available; this is not in-app speech capture or automatic location detection. Airport results are fetched by the app; Lens setup itself has no dynamic airport picker in this RPK version.
+The Aviationstack key is sent as its documented `access_key` query parameter over HTTPS. API Anything's bearer token is sent in an `Authorization` header to the configured HTTPS home-service address. In Lens build `202612301754`, the app cannot use microphone speech-text or location APIs; upstream lists `listen` and location as **Next build**. Phone keyboard Dictation can fill the text setup field when the standard iPhone keyboard is available; this is not in-app speech capture or automatic location detection. The quick-airport picker is app-populated during Lens setup; it is a curated list, not a live airport search.
 
-The installed app contains no sample or hardcoded live flights. If the provider returns no rows or omits gate/terminal values, the board says so or leaves those fields out. The local emulator has a separate, clearly labelled synthetic fixture so the screen layout can be inspected without a real API key or network request.
+The installed app contains no sample or hardcoded live flights. If the provider returns no rows or omits gate/terminal values, the board says so or leaves those fields out. The local emulator has a separate, clearly labelled synthetic fixture so the screen layout can be inspected without a real API key or network request. Its quick-airport list is a static preview fixture; Lens loads the options by calling the app's `offer` handler.
 
 ## Build and inspect
 
@@ -59,7 +57,7 @@ From the repository root:
 ```powershell
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.4.0.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.5.0.rpk"
 ```
 
-The emulator uses synthetic departures for both sources. Its separate, session-only live option remains limited to Aviationstack; API Anything never contacts a configured home service in the emulator. See [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate provider credentials, site terms, feed coverage, Lens network approval, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.
+The emulator uses synthetic departures for both sources. Its separate, session-only live option remains limited to Aviationstack; API Anything never contacts a configured home service in the emulator. It shows a synthetic quick-airport list but does not run the real `offer` callback. See [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate provider credentials, site terms, feed coverage, Lens network approval, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.

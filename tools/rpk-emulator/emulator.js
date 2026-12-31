@@ -19,6 +19,13 @@ const homeControlEntities = [
   { value: "climate.hall", label: "Hall heating", group: "Climate" },
   { value: "alarm_control_panel.house", label: "House alarm", group: "Alarms" },
 ];
+const flightAirportOptions = [
+  { value: "LHR", label: "Heathrow", detail: "LHR" }, { value: "LGW", label: "Gatwick", detail: "LGW" },
+  { value: "MCO", label: "Orlando", detail: "MCO" }, { value: "MIA", label: "Miami", detail: "MIA" },
+  { value: "FLL", label: "Fort Lauderdale", detail: "FLL" }, { value: "TPA", label: "Tampa", detail: "TPA" },
+  { value: "JFK", label: "New York JFK", detail: "JFK" }, { value: "LGA", label: "New York LaGuardia", detail: "LGA" },
+  { value: "EWR", label: "Newark", detail: "EWR" },
+];
 
 function say(text, error = false) {
   message.textContent = String(text);
@@ -106,7 +113,7 @@ function homeControlDemo(manifest) {
 function flightDeparturesDemo(manifest) {
   if (manifest.package !== "local.haz.flight-departures") return {};
   return {
-    source: "aviationstack", airport: "London Heathrow", refreshSeconds: 300,
+    source: "aviationstack", airport: "", airportPicker: ["LHR"], refreshSeconds: 300,
     apiAnythingAddress: "https://home-server.example.test:8787", apiAnythingToken: "preview-only-apiAnythingToken",
     apiAnythingSite: "heathrow", apiAnythingOperation: "departures", apiAnythingAirportArg: "airport",
   };
@@ -135,6 +142,20 @@ function addDynamicSetting(field, value, wrap) {
     return true;
   }
   if (field.kind === "pick") {
+    if (loaded?.manifest.package === "local.haz.flight-departures" && field.key === "airportPicker") {
+      const input = document.createElement("select");
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = "Select a synthetic preview airport"; input.append(empty);
+      for (const item of flightAirportOptions) {
+        const option = document.createElement("option"); option.value = item.value; option.textContent = `${item.label} · ${item.value}`; input.append(option);
+      }
+      const selected = Array.isArray(value) ? value[0] : value;
+      input.value = String(selected || "");
+      currentSettings[field.key] = input.value ? [input.value] : [];
+      input.addEventListener("change", () => { currentSettings[field.key] = input.value ? [input.value] : []; });
+      note.textContent = "Synthetic preview list matching the app's common airports. Lens runs the app's offer handler in setup.";
+      wrap.append(input, note);
+      return true;
+    }
     const selected = new Set(Array.isArray(value) ? value : []);
     currentSettings[field.key] = [...selected];
     let group = "";
@@ -184,7 +205,7 @@ function addDynamicSetting(field, value, wrap) {
   return false;
 }
 
-function addSetting(field, presets) {
+function addSetting(field, presets, parent = settingsPanel) {
   const wrap = document.createElement("div");
   wrap.className = "setting";
   const liveAviationSecret = field.kind === "secret" && field.key === "apiKey" && loaded?.manifest.package === "local.haz.flight-departures";
@@ -194,7 +215,7 @@ function addSetting(field, presets) {
   wrap.append(label);
   const value = Object.hasOwn(presets, field.key) ? presets[field.key] : settingDefault(field);
   if ((field.from === "app" || field.kind === "action") && addDynamicSetting(field, value, wrap)) {
-    settingsPanel.append(wrap);
+    parent.append(wrap);
     if (field.help) { const help = document.createElement("div"); help.className = "help"; help.textContent = field.help; wrap.append(help); }
     return;
   }
@@ -267,7 +288,7 @@ function addSetting(field, presets) {
     note.textContent = liveAviationSecret ? "Emulator only: held in page memory for this session and never included in the RPK." : "Kept in this iPhone's keychain. It is not included in the RPK.";
     wrap.append(note);
   }
-  settingsPanel.append(wrap);
+  parent.append(wrap);
 }
 
 function showManifest(manifest) {
@@ -304,7 +325,22 @@ function showManifest(manifest) {
     consent.append(note); settingsPanel.append(consent);
   }
   const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest), ...trainsDemo(manifest) };
-  for (const field of Array.isArray(manifest.settings) ? manifest.settings : []) addSetting(field, presets);
+  const fields = Array.isArray(manifest.settings) ? manifest.settings : [];
+  const fieldsByKey = new Map(fields.map((field) => [field.key, field]));
+  const rendered = new Set();
+  for (const section of Array.isArray(manifest.sections) ? manifest.sections : []) {
+    const card = document.createElement("section"); card.className = "setup-section";
+    const title = document.createElement("h3"); title.textContent = section.title || section.key || "Settings";
+    card.append(title);
+    if (section.subtitle) { const subtitle = document.createElement("div"); subtitle.className = "help"; subtitle.textContent = section.subtitle; card.append(subtitle); }
+    for (const key of Array.isArray(section.fields) ? section.fields : []) {
+      const field = fieldsByKey.get(key);
+      if (!field || rendered.has(key)) continue;
+      addSetting(field, presets, card); rendered.add(key);
+    }
+    if (card.children.length > 1) settingsPanel.append(card);
+  }
+  for (const field of fields) if (!rendered.has(field.key)) addSetting(field, presets);
   if (!manifest.settings?.length) settingsPanel.innerHTML = '<div class="subtle">This RPK declares no phone settings.</div>';
   document.querySelector("#run-state").textContent = "RPK loaded";
   setControls(true);

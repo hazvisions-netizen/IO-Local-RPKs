@@ -367,59 +367,67 @@ function title() {
 }
 
 function drawHome(c, list) {
+  c.text("HOME", 24, 21, { size: 18, tone: "quiet" });
+  c.text(S.dashboard.toUpperCase(), 516, 21, { size: 16, align: "right", tone: "peak" });
+  c.line(20, 39, 520, 39, { tone: "trace" });
   if (S.dashboard === "tiles") {
     const lastFullStart = Math.max(0, Math.ceil(list.length / 2) * 2 - 4);
     const start = Math.min(Math.floor(S.index / 2) * 2, lastFullStart);
     for (let row = 0; row < 2; row++) for (let column = 0; column < 2; column++) {
       const at = start + row * 2 + column, item = list[at];
       if (!item) continue;
-      const x = column === 0 ? 14 : 276, y = row === 0 ? 55 : 126, selected = at === S.index;
-      c.rect(x, y, 250, 68, { width: 2, tone: selected ? "peak" : "trace" });
-      c.text(String(item.kind === "folder-open" ? "FOLDER" : item.folder || "CONTROL").slice(0, 20), x + 10, y + 15, { size: 16, tone: "quiet" });
-      c.text(String(item.label || "").slice(0, 22), x + 10, y + 38, { size: 19, tone: selected ? "text" : "quiet" });
-      if (item.status) c.text(String(item.status).slice(0, 25), x + 10, y + 58, { size: 16, tone: selected ? "peak" : "quiet" });
-      if (selected) c.brackets(x + 3, y + 3, 244, 62, { tone: "peak" });
+      const x = column === 0 ? 18 : 278, y = row === 0 ? 51 : 119, selected = at === S.index;
+      c.rect(x, y, 244, 60, { width: 2, tone: selected ? "peak" : "trace" });
+      c.circle(x + 15, y + 15, 4, { tone: selected ? "peak" : "trace" });
+      c.text(String(item.kind === "folder-open" ? "FOLDER" : item.folder || "CONTROL").slice(0, 18), x + 28, y + 15, { size: 14, tone: "quiet" });
+      c.text(String(item.label || "").slice(0, 20), x + 12, y + 36, { size: 18, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 25), x + 12, y + 52, { size: 14, tone: selected ? "peak" : "quiet" });
     }
   } else if (S.dashboard === "quick") {
     for (let at = 0; at < 2; at++) {
-      const item = list[at], x = 14, y = at === 0 ? 51 : 125, selected = at === S.index;
+      const item = list[at], x = 18, y = at === 0 ? 51 : 119, selected = at === S.index;
       if (!item) continue;
-      c.rect(x, y, 286, 64, { width: 2, tone: selected ? "peak" : "trace" });
-      c.text(String(item.folder || "").slice(0, 18), x + 12, y + 15, { size: 16, tone: "quiet" });
-      c.text(String(item.label || "").slice(0, 23), x + 12, y + 37, { size: 19, tone: selected ? "text" : "quiet" });
-      if (item.status) c.text(String(item.status).slice(0, 20), x + 12, y + 56, { size: 16, tone: selected ? "peak" : "quiet" });
+      c.rect(x, y, 246, 60, { width: 2, tone: selected ? "peak" : "trace" });
+      c.text(String(item.folder || "").slice(0, 18), x + 12, y + 15, { size: 14, tone: "quiet" });
+      c.text(String(item.label || "").slice(0, 21), x + 12, y + 36, { size: 17, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 20), x + 12, y + 52, { size: 14, tone: selected ? "peak" : "quiet" });
     }
-    c.text("FOLDERS", 418, 29, { size: 16, align: "center", tone: "quiet" });
+    c.text("YOUR FOLDERS", 404, 46, { size: 14, align: "center", tone: "quiet" });
     const start = Math.max(2, Math.min(S.index - 1, Math.max(2, list.length - 4)));
     for (let row = 0; row < 4; row++) {
       const at = start + row, item = list[at];
       if (!item) continue;
-      const y = 49 + row * 37, selected = at === S.index;
-      if (selected) c.brackets(314, y - 15, 211, 34, { tone: "peak" });
-      c.text(String(item.label || "").slice(0, 17), 324, y + 4, { size: 19, tone: selected ? "text" : "quiet" });
-      if (item.status) c.text(String(item.status).slice(0, 12), 516, y + 4, { size: 16, align: "right", tone: selected ? "peak" : "quiet" });
+      const y = 63 + row * 31, selected = at === S.index;
+      if (selected) c.rect(280, y - 13, 240, 27, { width: 2, tone: "peak" });
+      c.text(String(item.label || "").slice(0, 16), 291, y, { size: 17, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 11), 511, y, { size: 14, align: "right", tone: selected ? "peak" : "quiet" });
     }
   } else {
     const start = Math.max(0, Math.min(S.index - 1, list.length - 4));
     for (let row = 0; row < 4; row++) {
       const at = start + row, item = list[at];
       if (!item) continue;
-      const y = 61 + row * 35, selected = at === S.index;
-      c.text(item.kind === "folder-open" ? "FOLDER" : String(item.folder || "").slice(0, 16), 48, y - 8, { size: 16, tone: "quiet" });
+      const y = 53 + row * 33, selected = at === S.index;
+      if (selected) c.rect(18, y - 13, 504, 28, { width: 2, tone: "peak" });
+      c.circle(31, y, 3, { tone: selected ? "peak" : "trace" });
+      c.text(item.kind === "folder-open" ? "FOLDER" : String(item.folder || "").slice(0, 14), 44, y - 7, { size: 13, tone: "quiet" });
       c.text(selected ? "›" : " ", 25, y + 10, { size: 22, tone: selected ? "peak" : "quiet" });
-      c.text(String(item.label || "").slice(0, 27), 48, y + 10, { size: 19, tone: selected ? "text" : "quiet" });
-      if (item.status) c.text(String(item.status).slice(0, 24), 512, y + 10, { size: 16, align: "right", tone: selected ? "peak" : "quiet" });
+      c.text(String(item.label || "").slice(0, 26), 44, y + 7, { size: 17, tone: selected ? "text" : "quiet" });
+      if (item.status) c.text(String(item.status).slice(0, 23), 510, y + 2, { size: 14, align: "right", tone: selected ? "peak" : "quiet" });
     }
   }
   const footer = S.busy ? "Contacting Home Assistant…" : S.message;
-  c.text(String(footer).slice(0, 62), 270, 204, { size: 16, align: "center", tone: "quiet" });
+  c.line(20, 190, 520, 190, { tone: "trace" });
+  c.text(String(footer).slice(0, 62), 270, 205, { size: 14, align: "center", tone: "quiet" });
 }
 
 function draw() {
   const list = items();
   iolocal.draw((c) => {
-    c.text(title(), 270, 22, { size: 22, align: "center", tone: "peak" });
-    c.line(30, 42, 510, 42, { tone: "trace" });
+    if (S.page !== "home") {
+      c.text(title(), 270, 22, { size: 22, align: "center", tone: "peak" });
+      c.line(30, 42, 510, 42, { tone: "trace" });
+    }
     if (S.page === "alarm-code") {
       const choice = S.codeChoice;
       const shown = choice < 10 ? String(choice) : choice === 10 ? "SEND" : "DELETE";

@@ -4,7 +4,7 @@ Current published io-local hosted RPK apps. Screenshots show the emulator's glas
 
 ## Home Control
 
-**Version:** 0.3.0 · Home Assistant entity picker, switch folders, heating and alarm controls, and Folders, Tiles and Quick dashboard modes.
+**Version:** 0.4.0 · refreshed Folders, Tiles and Quick dashboards, plus Home Assistant entity picker, switch folders, heating and alarm controls.
 
 **Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Switches can be grouped into folders; the dashboard supports Folders, Tiles and Quick layouts.
 
@@ -17,18 +17,18 @@ Current published io-local hosted RPK apps. Screenshots show the emulator's glas
 ![Home Control heating screen preview](screenshots/apps/home-control-heating.png)
 
 - [App setup and usage](apps/home-control/README.md)
-- [Download Home Control 0.3.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.3.0.rpk)
+- [Download Home Control 0.4.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.4.0.rpk)
 
 ## Flight Departures
 
-**Version:** 0.4.0 · Airport departure board with airport lookup, Crown switching, and Aviationstack or API Anything as the data source.
+**Version:** 0.5.0 · Airport departure board with an app-filled Lens quick picker, typed airport lookup, Crown switching, and Aviationstack or API Anything as the data source.
 
 **Aim:** Look up an airport by name, city or IATA code, then browse its departures on the glasses.
 
 ![Flight Departures synthetic board preview](screenshots/apps/flight-departures-board.png)
 
 - [App setup and usage](apps/flight-departures/README.md)
-- [Download Flight Departures 0.4.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Flight%20Departures/flight-departures-0.4.0.rpk)
+- [Download Flight Departures 0.5.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Flight%20Departures/flight-departures-0.5.0.rpk)
 
 The emulator shows sample data where appropriate. Live service access, Lens permissions and physical-glasses behavior need separate checks.
 

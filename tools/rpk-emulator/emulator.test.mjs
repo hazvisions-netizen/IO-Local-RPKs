@@ -15,3 +15,9 @@ test("generated worker scripts parse for each supported RPK", () => {
     assert.doesNotThrow(() => new vm.Script(`${worker}\n;(()=>{})();`), packageId);
   }
 });
+
+test("Flight Departures preview exposes only labelled synthetic quick-airport options", () => {
+  assert.match(source, /const flightAirportOptions = \[/);
+  assert.match(source, /Synthetic preview list matching the app's common airports/);
+  assert.match(source, /does not call app action callbacks/);
+});

@@ -1,6 +1,6 @@
 # Home Control
 
-Hosted Home Assistant controls for io-local glasses through Lens. Release `0.3.0` keeps the Folders, Tiles and Quick dashboards, switch controls, heating, alarm, and read-only home/away failover.
+Hosted Home Assistant controls for io-local glasses through Lens. Release `0.4.0` refreshes the Folders, Tiles and Quick dashboards while keeping switch controls, heating, alarm, and read-only home/away failover.
 
 ## Set it up in Lens
 
@@ -27,6 +27,12 @@ The user enters and enables each exact address in Lens. For an away address over
 - **Quick** pins Heating and Alarm beside the folder/control list and confirmed **All off** action.
 - Alarm and bulk actions require confirmation, with Cancel selected by default.
 
+The refreshed home screen uses a compact mode header, clearer selected rows/cards and a separated connection/status footer. Crown navigation still spans the complete folder list in every mode.
+
+## Voice search status
+
+Home Control `0.4.0` does not request microphone or speech access. Upstream documents speech-text listening as a **Next build** capability, so it must not be used until the hosted-app build matrix lists it as released and the installed Lens version is confirmed. For a future voice-search release, Lens would need to ship and expose its documented listening permission/API; then add that permission to the manifest, explain that nearby speech is transcribed to text, start listening only from a user press, stop it after one search or when leaving the screen, and handle denial or unavailability visibly. The emulator cannot verify this capability.
+
 ## Build and synthetic checks
 
 From the repository root with Node.js 22.18 or newer:
@@ -34,7 +40,7 @@ From the repository root with Node.js 22.18 or newer:
 ```powershell
 node --check apps/home-control/main.js
 node --test apps/home-control/home-control.test.mjs
-node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.3.0.rpk"
+node tools/pack-rpk.mjs apps/home-control "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.4.0.rpk"
 ```
 
 The tests use synthetic Home Assistant responses. They do not prove that a real Lens install can reach a Home Assistant server or that a physical glasses display behaves as expected.

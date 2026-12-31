@@ -1,7 +1,9 @@
-# Flight Departures 0.4.0
+# Flight Departures 0.5.0
 
-Hosted io-local RPK for Lens. Choose Aviationstack or a user-hosted API Anything HTTPS service in Lens setup. The Crown menu switches airports; each refresh uses the selected source.
+Hosted io-local RPK for Lens. Choose a common airport from the Lens app-filled quick picker or type an airport name or IATA code. Use Aviationstack or a user-hosted API Anything HTTPS service, including a direct user-entered Tailscale address in Lens build 202612301754 or newer.
 
-Aviationstack requires its API key and a plan with timetable access. API Anything requires a user-owned HTTPS bridge address, its bearer token, and a configured read operation that returns departure records. Use a trusted HTTPS address reachable through the home LAN or Tailscale subnet route; direct Tailscale 100.x addresses are not accepted by current Lens policy. API Anything does not guarantee Heathrow data access or bypass site terms. Provider credentials are Lens secrets and are not in this package.
+The picker returns IATA codes and leaves the text field available for airports outside its curated list. Speech-to-text remains unavailable in the released Lens build matrix. The emulator shows synthetic departures and a synthetic airport list; it does not contact an API Anything service or run Lens offer callbacks.
 
-The package contains `manifest.json` and `main.js` only. Emulator data is synthetic. It has not been installed on physical glasses.
+Aviationstack and API Anything credentials are declared as Lens secrets and are not embedded in this package. The only fixed internet host is api.aviationstack.com; API Anything uses the user's exact address setting.
+
+No physical glasses test was performed.

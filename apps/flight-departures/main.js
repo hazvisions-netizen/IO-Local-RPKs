@@ -7,12 +7,18 @@ const AIRPORTS = [
   { code: "JFK", name: "New York JFK" }, { code: "LGA", name: "New York LaGuardia" },
   { code: "EWR", name: "Newark" },
 ];
+const AIRPORT_PICK_ITEMS = AIRPORTS.map(({ code, name }) => ({ value: code, label: name, detail: code }));
 const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", busy: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack" };
 let refreshTimer;
 
+function selectedAirport() {
+  const picked = iolocal.settings.get("airportPicker");
+  return Array.isArray(picked) ? String(picked[0] || "").trim() : String(picked || "").trim();
+}
+
 function config() {
   const missing = iolocal.settings.missing || [];
-  const airport = String(iolocal.settings.get("airport") || "").trim();
+  const airport = String(iolocal.settings.get("airport") || "").trim() || selectedAirport();
   const source = String(iolocal.settings.get("source") || "aviationstack").trim();
   const apiKey = String(iolocal.settings.get("apiKey") || "").trim();
   const seconds = Number(iolocal.settings.get("refreshSeconds") || 300);
@@ -288,6 +294,14 @@ iolocal.on("turn", (steps) => {
   if (!S.flights.length) return;
   S.selected = (S.selected + Number(steps || 0) + S.flights.length) % S.flights.length;
   draw();
+});
+iolocal.on("offer", (key) => {
+  if (key !== "airportPicker") return "No airport list for this setting";
+  iolocal.settings.offer("airportPicker", AIRPORT_PICK_ITEMS);
+  if (typeof iolocal.settings.status === "function") {
+    iolocal.settings.status("airports", { text: `${AIRPORT_PICK_ITEMS.length} airports ready`, tone: "ok" });
+  }
+  return `${AIRPORT_PICK_ITEMS.length} common airports`;
 });
 iolocal.on("press", () => {
   if (S.page === "airport-menu") {
