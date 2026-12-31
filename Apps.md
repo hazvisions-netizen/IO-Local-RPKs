@@ -21,13 +21,13 @@ Current published io-local hosted RPK apps. Screenshots show the emulator's glas
 
 ## Flight Departures
 
-**Version:** 0.2.0 · Airport departure board with airport-name lookup, flight, destination, time and status.
+**Version:** 0.3.0 · Airport departure board with airport lookup and a Crown-operated airport switcher.
 
 **Aim:** Look up an airport by name, city or IATA code, then browse its departures on the glasses.
 
 ![Flight Departures synthetic board preview](screenshots/apps/flight-departures-board.png)
 
 - [App setup and usage](apps/flight-departures/README.md)
-- [Download Flight Departures 0.2.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Flight%20Departures/flight-departures-0.2.0.rpk)
+- [Download Flight Departures 0.3.0 RPK](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Flight%20Departures/flight-departures-0.3.0.rpk)
 
 The emulator shows sample data where appropriate. Live service access, Lens permissions and physical-glasses behavior need separate checks.

@@ -11,6 +11,28 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 - [Home Control app](apps/home-control/README.md) is the current real app case study for Home Assistant.
 - [Home Control RPK 0.2.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.2.0.rpk) is the credential-free package for Lens.
 
+## Apps
+
+These previews show synthetic emulator data, not live Home Assistant or flight information.
+
+### Home Control
+
+**Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Switches can be grouped into folders; the dashboard supports Folders, Tiles and Quick layouts.
+
+![Home Control dashboard preview](screenshots/apps/home-control-dashboard.png)
+
+![Home Control heating screen preview](screenshots/apps/home-control-heating.png)
+
+[Home Control setup and usage](apps/home-control/README.md) · [App catalogue](Apps.md)
+
+### Flight Departures
+
+**Aim:** Look up an airport by name, city or IATA code, then browse its departures on the glasses.
+
+![Flight Departures board preview](screenshots/apps/flight-departures-board.png)
+
+[Flight Departures setup and usage](apps/flight-departures/README.md) · [App catalogue](Apps.md)
+
 ## Build and check Home Control
 
 Use Node.js 22.18 or newer:
