@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "name": "Driving HUD",
   "iolocalIcon": "navigation",
-  "permissions": ["iolocal.location"],
+  "permissions": ["iolocal.location", "iolocal.heading"],
   "subtitle": "Speed, road limits and bends in three switchable cards.",
   "settings": [
     {
@@ -15,13 +15,13 @@
     },
     {
       "key": "serviceAddress",
-      "label": "API Anything HTTPS address",
+      "label": "Road service HTTPS address",
       "kind": "address",
       "help": "Enter the exact HTTPS address of your own read-only road-data adapter. Enable this address in Lens."
     },
     {
       "key": "serviceToken",
-      "label": "API Anything bearer token",
+      "label": "Road service bearer token",
       "kind": "secret",
       "help": "Lens stores this privately and sends it only to your configured HTTPS address."
     },
@@ -29,7 +29,7 @@
       "key": "serviceSite",
       "label": "API Anything site ID",
       "kind": "text",
-      "help": "The site identifier from API Anything."
+      "help": "Leave site and operation blank for the Driving HUD map bridge."
     },
     {
       "key": "serviceOperation",
@@ -40,6 +40,6 @@
   ],
   "sections": [
     { "key": "preview", "title": "Layout preview", "icon": "glasses", "fields": ["previewMode"] },
-    { "key": "road-data", "title": "Live road data", "icon": "map", "fields": ["serviceAddress", "serviceToken", "serviceSite", "serviceOperation"] }
+    { "key": "road_data", "title": "OpenFreeMap or API Anything", "icon": "map", "fields": ["serviceAddress", "serviceToken", "serviceSite", "serviceOperation"] }
   ]
 }

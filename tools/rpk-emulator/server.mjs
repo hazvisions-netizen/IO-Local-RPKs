@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const toolsDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(toolsDir, "..", "..");
-const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Home Control", "home-control-0.6.5.rpk");
+const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Home Control", "home-control-0.6.6.rpk");
 const flightExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Flight Departures", "flight-departures-0.5.0.rpk");
 const trainsExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Trains", "trains-1.4.0.rpk");
 const drivingHudExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Driving HUD", "driving-hud-0.1.0.rpk");

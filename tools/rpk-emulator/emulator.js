@@ -1,6 +1,6 @@
 const screen = document.querySelector("#screen");
 const context = screen.getContext("2d");
-const palette = { trace: "#53685a", quiet: "#9eaea2", text: "#edf6ef", peak: "#70f2a0" };
+const palette = { trace: "#31c7dc", quiet: "#a6b3bd", text: "#f4f7fa", peak: "#ffb12b" };
 const fileInput = document.querySelector("#file");
 const message = document.querySelector("#message");
 const settingsPanel = document.querySelector("#settings");
@@ -75,7 +75,7 @@ function render(commands = []) {
     context.lineWidth = options.width || 2;
     if (type === "text" || type === "number") {
       const [value, x, y] = args;
-      drawText(value, x, type === "number" ? y + (options.height || 28) / 2 : y, { ...options, size: options.size || (type === "number" ? 28 : 19), ...(type === "number" ? { font: "monospace" } : {}) });
+      drawText(value, x, type === "number" ? y + (options.height || 28) / 2 : y, { ...options, size: options.size || (type === "number" ? options.height || 28 : 19), ...(type === "number" ? { font: "monospace" } : {}) });
     } else if (type === "line") {
       context.beginPath(); context.moveTo(args[0], args[1]); context.lineTo(args[2], args[3]); context.stroke();
     } else if (type === "rect") {

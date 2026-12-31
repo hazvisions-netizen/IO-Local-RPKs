@@ -6,7 +6,17 @@ Driving HUD is a Lens hosted RPK for io-local glasses. It shows live GPS speed i
 
 Enable **Location** on the app page in Lens. The app reads the current GPS position, speed and course while it is open. Speed is calculated locally from the GPS speed. It does not save location.
 
-Live road limits and road geometry need a read-only API Anything operation because public OSM Overpass servers are not a suitable high-frequency production source for a driving app. Set the exact HTTPS service address, bearer token, site ID and operation name in Lens, then enable that address for this app. The app sends a small location snapshot request at most once every 30 seconds. It sends latitude, longitude, course and the requested 900 m ahead radius only to the address you configured. The Lens secret is sent only to that address.
+Enable **Heading** for a calibrated glasses compass fallback when GPS course is missing. Looking sideways can affect this fallback. GPS course has priority. The display identifies the source. Lens build 392923 reports sensor switches, while the upstream table says Next build. Lens 1.0 (202612302023) and firmware 261231.0412 are separate identifiers.
+
+### OpenFreeMap bridge
+
+Run the included [bridge](../../tools/driving-hud-map/) on a computer reachable from the phone. In that directory run `npm ci` with Node 22.18+, set `HUD_TOKEN` to a random secret of at least 24 characters, then run `node server.mjs`. Forward HTTPS POST /road through your HTTPS reverse proxy to loopback port 8787. Enter the HTTPS origin and token in Lens, enable the address and leave site and operation empty.
+
+The bridge receives coordinates and course at most once per six seconds. It fetches approximate area tiles from [OpenFreeMap](https://openfreemap.org/) using [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). For posted limits set `HUD_OVERPASS` to a trusted private Overpass interpreter URL before starting the bridge. This sends precise coordinates to that endpoint. A matched OSM way supplies both geometry and explicit limits. Otherwise vector tiles provide geometry only. The preview stops at the matched feature boundary. It cannot predict a junction choice or guarantee a correct match on parallel roads. Unknown limits show --.
+
+### Optional API Anything adapter
+
+Use a read-only operation. Set the exact HTTPS service address, bearer token, site ID and operation name in Lens, then enable that address for this app. The app sends a small location snapshot request at most once every 30 seconds. It sends latitude, longitude, course and the requested 900 m ahead radius only to the address you configured. The Lens secret is sent only to that address.
 
 The operation receives a POST body like:
 

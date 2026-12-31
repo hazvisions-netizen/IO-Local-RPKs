@@ -2,7 +2,7 @@
 
 // Credentials are supplied at runtime through Lens secret settings.
 const S = { page: "home", index: 0, switches: [], climates: [], alarms: [], readOnly: [], folderMap: {}, message: "Connecting to Home Assistant", busy: false,
-  showPower: true, confirmActions: true, lastEvent: "Starting", lastAt: 0, logs: [], confirm: null, confirmTimer: undefined,
+  showPower: true, confirmActions: false, lastEvent: "Starting", lastAt: 0, logs: [], confirm: null, confirmTimer: undefined,
   activeRoute: "", connectionStatus: "connecting", updatedAt: 0, dashboard: "clean-folder-view", homeName: "Home", code: "", codeChoice: 0, codeAction: null, voiceMatches: [], mainClimate: null };
 let heatingTimer;
 let refreshTimer;
@@ -303,6 +303,12 @@ async function refresh(quiet = false) {
     S.mainClimate = S.climates.find((x) => x.entity_id === config.heating) || null;
     S.alarms = values.filter((x) => x?.entity_id === config.alarm);
     S.readOnly = values.filter((x) => !S.switches.includes(x) && !S.climates.includes(x) && !S.alarms.includes(x));
+    if (S.selectedFolder) {
+      const name = S.selectedFolder.name;
+      const currentFolder = deviceFolders().find((folder) => folder.name === name);
+      if (currentFolder) S.selectedFolder = currentFolder;
+      else if (S.page === "folder") { S.selectedFolder = null; S.page = "home"; S.index = 0; }
+    }
     S.updatedAt = Date.now();
     S.connectionStatus = failed ? "partial" : "online";
     if (S.selectedClimate) S.selectedClimate = S.climates.find((x) => x.entity_id === S.selectedClimate.entity_id) || S.selectedClimate;
@@ -710,7 +716,7 @@ function draw() {
       const at = start + row, item = list[at];
       if (!item) continue;
       const y = 70 + row * 39, selected = at === S.index;
-      c.text(selected ? "›" : " ", 26, y, { size: 22, tone: selected ? "peak" : "quiet" });
+      c.text(selected ? "→" : " ", 26, y, { size: 20, tone: selected ? "peak" : "quiet" });
       c.text(String(item.label).slice(0, 36), 52, y, { size: 19, tone: selected ? "text" : "quiet" });
       if (item.status) c.text(S.page === "folder" && item.item ? stateLabel(item.item).slice(0, 14) : String(item.status).slice(0, 14), 512, y, { size: 16, align: "right", tone: item.item ? stateTone(item.item) : selected ? "peak" : "text" });
     }
@@ -943,7 +949,7 @@ function activate(item) {
   if (item.kind === "folder-open") { S.selectedFolder = item.group; S.page = "folder"; S.index = 0; draw(); return; }
   if (item.kind === "climates-open") { S.page = "climates"; S.index = 0; draw(); return; }
   if (item.kind === "all-off") {
-    submitAction("turn off all supported devices", turnEverythingOff, "home");
+    submitAction("turn off all supported devices", turnEverythingOff, "home", true);
     return;
   }
   if (item.kind === "back") {

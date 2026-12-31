@@ -6,7 +6,21 @@ const S = {
   fix: null, updatedAt: 0, lastLookupAt: 0, busy: false, message: "Waiting for location",
   preview: false, paused: false,
 };
-let lookupTimer = null;
+let lookupTimer = null, compass = null, generation = 0;
+function clearRoad() {
+  S.road = [];
+  S.limitMph = S.bend = null;
+  S.roadName = "";
+}
+function stop() {
+  generation++;
+  S.paused = true;
+  clearTimeout(lookupTimer);
+  S.fix = S.speedMph = compass = null;
+  S.busy = false;
+  S.lastLookupAt = 0;
+  clearRoad();
+}
 
 function config() {
   const preview = iolocal.settings.get("previewMode") === true;
@@ -16,10 +30,11 @@ function config() {
   const site = String(iolocal.settings.get("serviceSite") || "").trim();
   const operation = String(iolocal.settings.get("serviceOperation") || "").trim();
   let base;
-  try { base = new URL(address); } catch { return { error: "Add an API Anything road-data address in Lens setup" }; }
+  try { base = new URL(address); } catch { return { error: "Add road service in Lens setup" }; }
   if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) {
     return { error: "Road-data address must be HTTPS, without credentials or query text" };
   }
+  if (!site && !operation && token) return { base, token, bridge: true };
   if (!token || !/^[a-zA-Z0-9_-]{1,64}$/.test(site) || !/^[a-zA-Z0-9_-]{1,64}$/.test(operation)) {
     return { error: "Complete the API Anything token, site and read operation" };
   }
@@ -30,7 +45,7 @@ function config() {
 function apiEndpoint(settings) {
   const base = new URL(settings.base.href);
   base.pathname = `${base.pathname.replace(/\/+$/, "")}/v1/call/${encodeURIComponent(settings.site)}/${encodeURIComponent(settings.operation)}`;
-  return base.href;
+  return settings.bridge ? new URL("/road", settings.base.href).href : base.href;
 }
 
 function radians(degrees) { return degrees * Math.PI / 180; }
@@ -50,7 +65,7 @@ function analyseBends(points, course) {
   const headings = [];
   for (let index = 0; index < line.length - 1; index++) headings.push(bearing(line[index], line[index + 1]));
   let start = 0;
-  if (Number.isFinite(course)) {
+  if (Number.isFinite(course) && !S.preview && points[0] !== S.fix) {
     let best = 181;
     headings.forEach((value, index) => {
       const difference = Math.abs(angleDelta(course, value));
@@ -60,7 +75,7 @@ function analyseBends(points, course) {
   let travelled = 0;
   for (let index = start + 1; index < headings.length; index++) {
     const turn = angleDelta(headings[index - 1], headings[index]);
-    const a = line[index], b = line[index + 1];
+    const a = line[index - 1], b = line[index];
     const segmentLength = Math.hypot((b.latitude - a.latitude) * 111320, (b.longitude - a.longitude) * 111320 * Math.cos(radians(a.latitude)));
     travelled += segmentLength;
     if (travelled > 1000) break;
@@ -88,11 +103,13 @@ function metresAhead(point, fix) {
 }
 function projectRoad(fix) {
   const projected = S.road.map((point) => ({ ...metresAhead(point, fix), point }))
-    .filter((point) => point.forward >= -15 && point.forward <= 1200)
+    .filter((point) => point.forward >= 0 && point.forward <= 1200)
     .sort((a, b) => a.forward - b.forward);
+  if (projected.length && projected[0].forward > 1) projected.unshift({ forward: 0, lateral: 0 });
+  projected.length = Math.min(26, projected.length);
   return projected.map((point) => {
     const scale = 920 / (point.forward + 145);
-    return { x: Math.max(45, Math.min(495, 270 + point.lateral * scale)), y: Math.max(42, Math.min(206, 204 - Math.sqrt(point.forward) * 6.2)), forward: point.forward };
+    return { x: Math.max(45, Math.min(495, 270 + point.lateral * scale)), y: Math.max(92, Math.min(206, 204 - Math.sqrt(Math.max(0, point.forward)) * 6)), forward: point.forward };
   });
 }
 function drawTriangle(c, x, y, size = 12) {
@@ -102,61 +119,67 @@ function drawTriangle(c, x, y, size = 12) {
 }
 function drawHeader(c) {
   c.text(MODES[S.mode], 18, 18, { size: 16, tone: "quiet" });
+  if (!S.preview && S.fix?.course != null) c.text((S.fix.gps ? "GPS " : "COMPASS ") + Math.round(S.fix.course) % 360 + "°", 270, 18, { size: 16, align: "center", tone: "text" });
+  if (!S.preview && S.fix?.course != null) c.text((S.fix.gps ? "GPS " : "COMPASS ") + Math.round(S.fix.course) % 360 + "°", 270, 18, { size: 16, align: "center", tone: "text" });
   c.text(`${S.mode + 1}/3`, 522, 18, { size: 16, align: "right", tone: "quiet" });
   c.line(18, 34, 522, 34, { width: 2, tone: "quiet" });
 }
 function speedText() { return Number.isFinite(S.speedMph) ? String(Math.max(0, Math.round(S.speedMph))) : "--"; }
 function limitText() { return Number.isFinite(S.limitMph) ? String(Math.round(S.limitMph)) : "--"; }
 function bendLabel() { return S.bend ? `${S.bend.severity} ${S.bend.direction}  ${S.bend.distanceM} M` : "NO SHARP BEND AHEAD"; }
+function bendDistance() { return S.bend ? `${Math.max(0.1, S.bend.distanceM / 1609.344).toFixed(1)} MI` : ""; }
 
 function drawSpeedCard(c) {
-  c.number(speedText(), 35, 56, { height: 104, tone: "text" });
-  c.text("MPH", 43, 181, { size: 19, tone: "quiet" });
-  c.circle(430, 109, 48, { width: 3, tone: "text" });
-  c.number(limitText(), 396, 88, { height: 40, tone: "peak" });
-  c.text("LIMIT", 430, 164, { size: 16, align: "center", tone: "quiet" });
+  c.number(speedText(), 34, 55, { height: 108, tone: "text" });
+  c.text("MPH", 43, 178, { size: 19, tone: "quiet" });
+  c.circle(445, 116, 47, { width: 3, tone: "text" });
+  c.number(limitText(), 414, 94, { height: 44, tone: "peak" });
+  c.text("LIMIT", 445, 174, { size: 16, align: "center", tone: "quiet" });
   if (S.bend && S.bend.distanceM <= 900) {
-    c.icon(S.bend.direction === "LEFT" ? "left" : "right", 235, 58, { size: 24, tone: "peak" });
-    c.text(bendLabel(), 256, 58, { size: 16, tone: "peak" });
+    c.icon(S.bend.direction === "LEFT" ? "left" : "right", 245, 56, { size: 30, tone: "peak" });
+    c.text(`${S.bend.severity} ${S.bend.direction}`, 271, 53, { size: 19, tone: "peak" });
+    c.text(`${bendDistance()} AHEAD`, 271, 77, { size: 16, tone: "quiet" });
   }
-  c.text(S.roadName || "ROAD LIMIT", 300, 176, { size: 16, tone: "quiet" });
+  if (S.roadName) c.text(S.roadName, 300, 201, { size: 16, align: "center", tone: "quiet" });
 }
 
 function drawRoadCard(c) {
-  const points = S.fix ? projectRoad(S.fix) : [];
+  const points = S.fix?.course != null ? projectRoad(S.fix) : [];
   if (points.length >= 2) {
     for (let index = 1; index < points.length; index++) {
-      c.line(points[index - 1].x - 3, points[index - 1].y, points[index].x - 3, points[index].y, { width: 3, tone: "quiet" });
-      c.line(points[index - 1].x + 3, points[index - 1].y, points[index].x + 3, points[index].y, { width: 3, tone: "quiet" });
-      if (index % 2 === 0) c.line(points[index - 1].x, points[index - 1].y, points[index].x, points[index].y, { width: 2, tone: "trace" });
+      const nearWidth = 12 + 96 / (1 + points[index - 1].forward / 45);
+      const farWidth = 12 + 96 / (1 + points[index].forward / 45);
+      c.line(points[index - 1].x - nearWidth, points[index - 1].y, points[index].x - farWidth, points[index].y, { width: 3, tone: "trace" });
+      c.line(points[index - 1].x + nearWidth, points[index - 1].y, points[index].x + farWidth, points[index].y, { width: 3, tone: "trace" });
+      if (index % 2 === 0) c.line(points[index - 1].x, points[index - 1].y, points[index].x, points[index].y, { width: 3, tone: "text" });
     }
-    drawTriangle(c, 270, 184, 9);
+    drawTriangle(c, 232, 190, 10);
     if (S.bend) {
       const mark = points.reduce((best, point) => Math.abs(point.forward - S.bend.distanceM) < Math.abs(best.forward - S.bend.distanceM) ? point : best, points[0]);
       const edgeX = Math.max(63, Math.min(477, mark.x - 24));
-      c.icon(S.bend.direction === "LEFT" ? "left" : "right", edgeX, mark.y, { size: 26, tone: "peak" });
+      c.icon(S.bend.direction === "LEFT" ? "left" : "right", edgeX, mark.y, { size: 34, tone: "peak" });
     }
   } else {
-    c.text("ROAD PREVIEW NEEDS LIVE DATA", 270, 103, { size: 19, align: "center", tone: "quiet" });
-    c.text(S.message.slice(0, 42), 270, 133, { size: 16, align: "center", tone: "quiet" });
-    drawTriangle(c, 270, 184, 9);
+    c.text("ROAD PREVIEW NEEDS LIVE DATA", 270, 111, { size: 19, align: "center", tone: "quiet" });
+    c.text(S.message.slice(0, 42), 270, 140, { size: 16, align: "center", tone: "quiet" });
+    drawTriangle(c, 270, 190, 10);
   }
-  c.number(speedText(), 16, 47, { height: 32, tone: "text" });
-  c.text(`MPH  /  ${limitText()} LIMIT`, 522, 61, { size: 16, align: "right", tone: "text" });
-  if (S.bend) c.text(`${S.bend.severity} ${S.bend.direction}  ${S.bend.distanceM} M`, 18, 82, { size: 16, tone: "peak" });
+  c.text(`${speedText()} MPH`, 18, 53, { size: 19, tone: "text" });
+  c.text(`${limitText()} LIMIT`, 522, 53, { size: 19, align: "right", tone: "text" });
+  if (S.bend) c.text(`${S.bend.severity} ${S.bend.direction}  ${bendDistance()}`, 270, 78, { size: 16, align: "center", tone: "peak" });
 }
 
 function drawQuietCard(c) {
-  c.number(speedText(), 42, 68, { height: 76, tone: "text" });
-  c.text("MPH", 46, 167, { size: 19, tone: "quiet" });
-  c.circle(455, 111, 38, { width: 3, tone: "text" });
-  c.number(limitText(), 432, 97, { height: 28, tone: "peak" });
+  c.number(speedText(), 38, 54, { height: 98, tone: "text" });
+  c.text("MPH", 47, 169, { size: 19, tone: "quiet" });
+  c.circle(458, 82, 39, { width: 3, tone: "text" });
+  c.number(limitText(), 433, 60, { height: 44, tone: "peak" });
   if (S.bend && S.bend.distanceM <= 650) {
-    c.icon(S.bend.direction === "LEFT" ? "left" : "right", 282, 92, { size: 30, tone: "peak" });
-    c.text(`${S.bend.severity} ${S.bend.direction}`, 318, 92, { size: 19, tone: "peak" });
-    c.text(`${S.bend.distanceM} M`, 318, 124, { size: 16, tone: "quiet" });
+    c.icon(S.bend.direction === "LEFT" ? "left" : "right", 257, 133, { size: 34, tone: "peak" });
+    c.text(`${S.bend.severity} ${S.bend.direction}`, 285, 127, { size: 19, tone: "peak" });
+    c.text(`${bendDistance()} AHEAD`, 285, 153, { size: 16, tone: "quiet" });
   }
-  c.text(S.roadName || "", 270, 189, { size: 16, align: "center", tone: "quiet" });
+  if (S.roadName) c.text(S.roadName, 270, 202, { size: 16, align: "center", tone: "quiet" });
 }
 
 function draw() {
@@ -165,7 +188,6 @@ function draw() {
     if (S.mode === 0) drawSpeedCard(c);
     else if (S.mode === 1) drawRoadCard(c);
     else drawQuietCard(c);
-    c.text("TURN OR PRESS  /  SWITCH CARD", 270, 215, { size: 16, align: "center", tone: "quiet" });
   });
 }
 
@@ -183,9 +205,10 @@ function parseSnapshot(body) {
 async function refreshRoad(force = false) {
   if (!S.fix || S.paused || S.busy) return;
   const settings = config();
+  if (!settings.preview && S.fix.course == null) { S.message = "Waiting for GPS course or compass"; draw(); return; }
   if (settings.error) { S.message = settings.error; draw(); return; }
   const now = Date.now();
-  if (!force && now - S.lastLookupAt < 30000) return;
+  if (!force && now - S.lastLookupAt < (settings.bridge ? 6000 : 30000)) return;
   S.lastLookupAt = now;
   if (settings.preview) {
     S.speedMph = 38;
@@ -194,6 +217,7 @@ async function refreshRoad(force = false) {
     draw();
     return;
   }
+  const session = generation;
   S.busy = true;
   try {
     const endpoint = apiEndpoint(settings);
@@ -203,23 +227,47 @@ async function refreshRoad(force = false) {
       body: JSON.stringify({ args: { latitude: S.fix.latitude, longitude: S.fix.longitude, course: S.fix.course, radiusM: 900, speedUnit: "mph", sideOfRoad: "left" } }),
     });
     if (!response.ok) throw new Error(`Road-data service returned HTTP ${response.status}`);
-    parseSnapshot(await response.json());
+    const body = await response.json();
+    if (session !== generation) return;
+    parseSnapshot(body);
+    S.updatedAt = Date.now();
   } catch (error) {
+    if (session !== generation) return;
+    clearRoad();
     S.message = String(error?.message || "Road-data service unavailable").slice(0, 52);
-  } finally { S.busy = false; draw(); }
+  } finally { if (session === generation) { S.busy = false; draw(); } }
 }
 
 function acceptFix(fix) {
-  if (fix?.problem) { S.message = String(fix.problem).slice(0, 48); draw(); return; }
+  if (S.paused) return;
+  if (fix?.problem) { stop(); S.paused = false; S.message = String(fix.problem).slice(0, 48); draw(); return; }
   if (!Number.isFinite(fix?.latitude) || !Number.isFinite(fix?.longitude)) return;
-  S.fix = { latitude: fix.latitude, longitude: fix.longitude, course: Number.isFinite(fix.course) ? fix.course : null, time: Date.now() };
+  S.fix = { latitude: fix.latitude, longitude: fix.longitude, course: Number.isFinite(fix.course) && fix.course >= 0 && fix.course < 360 ? fix.course : null, time: Date.now() };
   S.speedMph = Number.isFinite(fix.speed) && fix.speed >= 0 ? fix.speed * 2.236936 : null;
   if (S.preview) { draw(); return; }
+  S.fix.gps = S.fix.course != null;
+  if (!S.fix.gps && compass && Date.now() - compass.time < 3000) S.fix.course = compass.degrees;
+  clearTimeout(lookupTimer);
+  lookupTimer = setTimeout(() => {
+    stop();
+    S.paused = false;
+    S.message = "Waiting for fresh GPS";
+    draw();
+  }, 11000);
+  if ((S.road.length || S.limitMph) && Date.now() - S.updatedAt > 35000) clearRoad();
+  if (S.road.length && S.fix.course != null) {
+    const ahead = S.road.filter(p => metresAhead(p, S.fix).forward >= 0);
+    if (!ahead.length) clearRoad();
+    else S.bend = analyseBends([S.fix, ...ahead], S.fix.course);
+  }
   draw();
-  if (!S.lastLookupAt || Date.now() - S.lastLookupAt >= 30000) void refreshRoad();
+  void refreshRoad();
 }
 
 function requestLocation() {
+  stop();
+  S.paused = false;
+  const session = generation;
   S.preview = config().preview === true;
   if (S.preview) {
     acceptFix({ latitude: 51.50025, longitude: -0.12001, course: 2, speed: 17 });
@@ -229,18 +277,29 @@ function requestLocation() {
   if (typeof iolocal.location?.get !== "function") { S.message = "Location unavailable in this Lens build"; draw(); return; }
   S.message = "Waiting for location permission";
   draw();
-  iolocal.location.get().then(acceptFix).catch((error) => {
+  iolocal.location.get().then(fix => { if (session === generation && !S.fix) acceptFix(fix); }).catch((error) => {
+    if (session !== generation || S.fix) return;
     S.message = String(error?.message || "Location denied or unavailable").slice(0, 48);
     draw();
   });
 }
 
-iolocal.on("location", acceptFix);
+iolocal.on("location", fix => { if (!S.preview) acceptFix(fix); });
+iolocal.on("heading", h => {
+  if (S.preview || S.paused) return;
+  compass = h?.calibrated && !h.problem && Number.isFinite(h.degrees) && h.degrees >= 0 && h.degrees < 360
+    ? { degrees: h.degrees, time: Date.now() } : null;
+  if (!S.fix || S.fix.gps) return;
+  const previous = S.fix.course;
+  S.fix.course = compass?.degrees ?? null;
+  if (previous == null && compass) { draw(); void refreshRoad(); }
+  if (S.mode === 1 && previous !== S.fix.course) draw();
+});
 iolocal.on("turn", (steps) => { S.mode = (S.mode + steps % MODES.length + MODES.length) % MODES.length; draw(); });
 iolocal.on("press", () => { S.mode = (S.mode + 1) % MODES.length; draw(); });
 iolocal.on("resume", () => { S.paused = false; requestLocation(); });
-iolocal.on("pause", () => { S.paused = true; if (lookupTimer) clearTimeout(lookupTimer); lookupTimer = null; });
-iolocal.on("stop", () => { S.paused = true; if (lookupTimer) clearTimeout(lookupTimer); lookupTimer = null; });
+iolocal.on("pause", stop);
+iolocal.on("stop", stop);
 iolocal.on("settings", () => { S.lastLookupAt = 0; requestLocation(); });
 draw();
 requestLocation();

@@ -114,6 +114,23 @@ test("folder dashboard opens folders and keeps more than two folders navigable",
   assert.ok(app.frames.at(-1).some((text) => text.includes("Back to dashboard")));
   assert.ok(app.frames.at(-1).some((text) => text.includes("CROWN: SELECT / PRESS: TOGGLE")));
   assert.ok(app.frames.at(-1).some((text) => text.includes("ON")));
+  assert.ok(app.textRuns.at(-1).some((run) => run.value === "→" && run.x === 26 && run.y === 70));
+});
+
+test("pressing a folder device toggles immediately, stays in the folder and keeps the selected arrow", async () => {
+  const app = harness("clean-folder-view");
+  await waitFor(() => app.frames.at(-1)?.some((text) => text.includes("ONLINE")));
+  app.handlers.press();
+  assert.ok(app.frames.at(-1).some((text) => text.includes("GARAGE")));
+  assert.ok(app.textRuns.at(-1).some((run) => run.value === "→" && run.x === 26 && run.y === 70));
+  await waitFor(() => app.frames.at(-1)?.includes("CONNECTED"));
+  app.handlers.press();
+  await waitFor(() => app.requests.some((request) => request.method === "POST" && request.path === "/api/services/switch/turn_off"));
+  assert.equal(app.states.find((item) => item.entity_id === "switch.garage").state, "off");
+  await waitFor(() => app.frames.at(-1)?.includes("OFF"));
+  assert.ok(app.frames.at(-1).some((text) => text.includes("GARAGE")));
+  assert.ok(app.frames.at(-1).some((text) => text === "OFF"));
+  assert.ok(app.textRuns.at(-1).some((run) => run.value === "→" && run.x === 26 && run.y === 70));
 });
 
 test("voice search starts on explicit press, presents navigation matches, and sends no command", async () => {
@@ -237,12 +254,9 @@ test("Heating hub includes the main boiler and two air conditioners; selecting a
   app.handlers.press();
   assert.ok(app.frames.at(-1).some((text) => text.includes("Set cool")));
   app.handlers.press();
-  assert.ok(app.frames.at(-1).some((text) => text.includes("CONFIRM ACTION")));
-  assert.ok(app.frames.at(-1).some((text) => text.includes("Cancel")));
-  app.handlers.turn(-1);
-  app.handlers.press();
   await waitFor(() => app.states.find((item) => item.entity_id === "climate.ac_lounge").state === "cool");
   assert.ok(app.frames.at(-1).some((text) => text.includes("Set cool")));
+  assert.equal(app.frames.at(-1).some((text) => text.includes("CONFIRM ACTION")), false);
   assert.equal(app.states.find((item) => item.entity_id === "climate.ac_lounge").state, "cool");
   assert.ok(app.frames.at(-1).some((text) => text.includes("HOME CONTROL · Sample Home")));
 });
@@ -357,7 +371,7 @@ test("RPK contains the secret setting and no credential values", () => {
   const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
   const source = entries.get("main.js").toString("utf8");
   assert.equal(manifest.package, "local.haz.home-control");
-  assert.equal(manifest.version, "0.6.5");
+  assert.equal(manifest.version, "0.6.6");
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
   assert.ok(manifest.settings.some((field) => field.key === "homeName" && field.kind === "text"));
   assert.deepEqual(manifest.settings.find((field) => field.key === "dashboard").options.map(({ value }) => value), ["folders", "tiles", "quick", "clean-folder-view", "folder-wheel", "at-a-glance", "clean-list"]);

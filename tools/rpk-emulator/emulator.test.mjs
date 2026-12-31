@@ -24,6 +24,7 @@ test("Driving HUD preview receives only a synthetic mode preset", () => {
   assert.match(source, /function drivingHudDemo\(manifest\)/);
   assert.match(source, /return \{ previewMode: true \}/);
   assert.match(source, /load-driving-hud-example/);
+  assert.match(source, /options\.height \|\| 28/);
   assert.match(fs.readFileSync(new URL("./README.md", import.meta.url), "utf8"), /fictional GPS speed, speed limit and road geometry/);
 });
 
