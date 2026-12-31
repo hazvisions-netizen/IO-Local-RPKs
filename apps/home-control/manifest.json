@@ -1,6 +1,6 @@
 {
   "package": "local.haz.home-control",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "name": "Home Control",
   "subtitle": "Choose the Home Assistant devices shown on your glasses",
   "iolocalIcon": "apps",
@@ -10,7 +10,7 @@
     { "key": "server", "title": "Home Assistant", "icon": "home", "fields": ["homeAddress", "awayAddress", "testConnection"] },
     { "key": "access", "title": "Secure access", "icon": "lock", "fields": ["token", "alarmCode"] },
     { "key": "devices", "title": "Choose devices", "icon": "folder", "fields": ["entities", "switchFolders", "heatingEntity", "alarmEntity"] },
-    { "key": "layout", "title": "Glasses dashboard", "icon": "glasses", "fields": ["dashboard", "every"] }
+    { "key": "layout", "title": "Glasses dashboard", "icon": "glasses", "fields": ["homeName", "dashboard", "every"] }
   ],
   "settings": [
     {
@@ -81,13 +81,23 @@
       "help": "Optional. Lens stores this as an app secret; it is sent only to an allowed Home Assistant address."
     },
     {
+      "key": "homeName",
+      "label": "Home name",
+      "kind": "text",
+      "default": "Home",
+      "help": "Shown after Home Control in the glasses header, for example Haz Home."
+    },
+    {
       "key": "dashboard",
       "label": "Glasses dashboard",
       "kind": "choice",
       "options": [
         { "value": "folders", "label": "Folders" },
         { "value": "tiles", "label": "Tiles" },
-        { "value": "quick", "label": "Quick" }
+        { "value": "quick", "label": "Quick" },
+        { "value": "room-first", "label": "Room first" },
+        { "value": "at-a-glance", "label": "At a glance" },
+        { "value": "clean-list", "label": "Clean list" }
       ],
       "default": "folders"
     },

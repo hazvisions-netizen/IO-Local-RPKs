@@ -3,7 +3,7 @@
 // Credentials are supplied at runtime through Lens secret settings.
 const S = { page: "home", index: 0, switches: [], climates: [], alarms: [], readOnly: [], folderMap: {}, message: "Connecting to Home Assistant", busy: false,
   showPower: true, confirmActions: true, lastEvent: "Starting", lastAt: 0, logs: [], confirm: null, confirmTimer: undefined,
-  activeRoute: "", dashboard: "folders", code: "", codeChoice: 0, codeAction: null };
+  activeRoute: "", dashboard: "folders", homeName: "Home", code: "", codeChoice: 0, codeAction: null };
 let heatingTimer;
 let refreshTimer;
 
@@ -204,6 +204,7 @@ async function refresh(quiet = false) {
   if (S.busy) { S.refreshAgain = true; return; }
   const config = configuration();
   S.dashboard = String(iolocal.settings.get("dashboard") || "folders");
+  S.homeName = String(iolocal.settings.get("homeName") || "Home").trim().slice(0, 24) || "Home";
   if (config.error) {
     S.switches = []; S.climates = []; S.alarms = []; S.readOnly = [];
     S.message = config.error; draw(); return;
@@ -318,7 +319,7 @@ function dashboardItems() {
   const mode = S.dashboard;
   const help = { kind: "refresh", label: "Refresh", status: "↻", folder: "APP" };
   const settings = { kind: "page", page: "settings", label: "More settings", status: "›", folder: "APP" };
-  if (mode === "quick") return [...pins, ...folders, { kind: "all-off", label: "All off", status: "!", folder: "QUICK" }, help, settings];
+  if (["quick", "at-a-glance", "clean-list"].includes(mode)) return [...pins, ...folders, { kind: "all-off", label: "All off", status: "!", folder: "QUICK" }, help, settings];
   const selectedPins = [heating && pins[0], alarm && pins[1]].filter(Boolean);
   return [...folders, ...selectedPins, help, settings];
 }
@@ -366,10 +367,83 @@ function title() {
     diagnostics: "INPUT DIAGNOSTICS", activity: "RECENT ACTIVITY", "alarm-code": "ALARM CODE" })[S.page] || "HOME CONTROL";
 }
 
-function drawHome(c, list) {
-  c.text("HOME", 24, 21, { size: 18, tone: "quiet" });
-  c.text(S.dashboard.toUpperCase(), 516, 21, { size: 16, align: "right", tone: "peak" });
+function drawNamedHeader(c, modeLabel) {
+  c.text(`HOME CONTROL · ${S.homeName}`.slice(0, 31), 20, 21, { size: 15, tone: "quiet" });
+  c.text(modeLabel, 516, 21, { size: 14, align: "right", tone: "peak" });
   c.line(20, 39, 520, 39, { tone: "trace" });
+}
+
+function drawRoomFirst(c, list) {
+  drawNamedHeader(c, "ROOM FIRST");
+  const folders = list.filter((item) => item.kind === "folder-open");
+  const start = Math.max(0, Math.min(S.index, Math.max(0, folders.length - 4)));
+  for (let row = 0; row < 4; row++) {
+    const item = folders[start + row], y = 60 + row * 32;
+    if (!item) continue;
+    const selected = list[S.index] === item;
+    if (selected) c.rect(18, y - 12, 180, 28, { width: 2, tone: "peak" });
+    c.text(item.label.slice(0, 16), 30, y + 5, { size: 16, tone: selected ? "text" : "quiet" });
+    c.text(item.status.slice(0, 12), 190, y + 5, { size: 12, align: "right", tone: selected ? "peak" : "quiet" });
+  }
+  c.line(210, 50, 210, 178, { tone: "trace" });
+  const selected = list[S.index];
+  c.text(selected?.kind === "folder-open" ? selected.label : selected?.folder || "CONTROLS", 228, 64, { size: 17, tone: "peak" });
+  if (selected?.kind === "folder-open") {
+    const devices = selected.group?.devices || [];
+    if (!devices.length) c.text("No devices in this room", 232, 105, { size: 15, tone: "quiet" });
+    devices.slice(0, 3).forEach((device, row) => {
+      c.text(nameOf(device).slice(0, 20), 232, 94 + row * 27, { size: 15, tone: "text" });
+      c.text(stateOf(device).toUpperCase().slice(0, 12), 510, 94 + row * 27, { size: 13, align: "right", tone: "quiet" });
+    });
+    c.text("Press to open room", 232, 174, { size: 13, tone: "quiet" });
+  } else if (selected) {
+    c.text(selected.label.slice(0, 28), 232, 104, { size: 17, tone: "text" });
+    c.text(selected.status.slice(0, 28), 232, 132, { size: 14, tone: "quiet" });
+  }
+  c.line(20, 190, 520, 190, { tone: "trace" });
+  c.text(String(S.busy ? "Contacting Home Assistant." : S.message).slice(0, 58), 270, 205, { size: 13, align: "center", tone: "quiet" });
+}
+
+function drawAtAGlance(c, list) {
+  drawNamedHeader(c, "AT A GLANCE");
+  for (let at = 0; at < 2; at++) {
+    const item = list[at], x = at === 0 ? 20 : 273, selected = S.index === at;
+    if (!item) continue;
+    c.rect(x, 50, 247, 74, { width: 2, tone: selected ? "peak" : "trace" });
+    c.text(item.folder, x + 12, 67, { size: 13, tone: "quiet" });
+    c.text(item.label.slice(0, 20), x + 12, 88, { size: 17, tone: selected ? "text" : "quiet" });
+    c.text(item.status.slice(0, 24), x + 12, 110, { size: 14, tone: selected ? "peak" : "quiet" });
+  }
+  c.text("ROOMS", 22, 149, { size: 13, tone: "quiet" });
+  list.filter((item) => item.kind === "folder-open").slice(0, 3).forEach((item, at) => {
+    const x = 83 + at * 145, selected = list[S.index] === item;
+    c.rect(x, 135, 137, 35, { width: 2, tone: selected ? "peak" : "trace" });
+    c.text(item.label.slice(0, 10), x + 7, 151, { size: 13, tone: selected ? "text" : "quiet" });
+    c.text(`${item.group.active}/${item.group.devices.length}`, x + 129, 163, { size: 11, align: "right", tone: selected ? "peak" : "quiet" });
+  });
+  c.line(20, 190, 520, 190, { tone: "trace" });
+  c.text(String(S.busy ? "Contacting Home Assistant." : S.message).slice(0, 58), 270, 205, { size: 13, align: "center", tone: "quiet" });
+}
+
+function drawHome(c, list) {
+  if (S.dashboard === "room-first") { drawRoomFirst(c, list); return; }
+  if (S.dashboard === "at-a-glance") { drawAtAGlance(c, list); return; }
+  drawNamedHeader(c, S.dashboard.toUpperCase());
+  if (S.dashboard === "clean-list") {
+    const start = Math.max(0, Math.min(S.index - 1, list.length - 3));
+    for (let row = 0; row < 3; row++) {
+      const at = start + row, item = list[at];
+      if (!item) continue;
+      const y = 65 + row * 39, selected = at === S.index;
+      c.rect(20, y - 15, 500, 34, { width: 2, tone: selected ? "peak" : "trace" });
+      c.text(String(item.folder || "CONTROL").slice(0, 10), 30, y - 2, { size: 12, tone: "quiet" });
+      c.text(String(item.label || "").slice(0, 22), 126, y - 2, { size: 15, tone: selected ? "text" : "quiet" });
+      c.text(String(item.status || "").slice(0, 18), 508, y - 2, { size: 13, align: "right", tone: selected ? "peak" : "quiet" });
+    }
+    c.line(20, 190, 520, 190, { tone: "trace" });
+    c.text(String(S.busy ? "Contacting Home Assistant." : S.message).slice(0, 58), 270, 205, { size: 13, align: "center", tone: "quiet" });
+    return;
+  }
   if (S.dashboard === "tiles") {
     const lastFullStart = Math.max(0, Math.ceil(list.length / 2) * 2 - 4);
     const start = Math.min(Math.floor(S.index / 2) * 2, lastFullStart);
@@ -430,7 +504,7 @@ function draw() {
     }
     if (S.page === "alarm-code") {
       const choice = S.codeChoice;
-      const shown = choice < 10 ? String(choice) : choice === 10 ? "SEND" : "DELETE";
+      const shown = choice < 10 ? String(choice) : choice === 10 ? "SEND" : choice === 11 ? "DELETE" : "BACK";
       c.text("Code " + "•".repeat(Math.min(S.code.length, 10)), 270, 76, { size: 22, align: "center", tone: "text" });
       c.text("Choice: " + shown, 270, 120, { size: 22, align: "center", tone: "peak" });
       c.text("Turn to choose · press to enter", 270, 170, { size: 16, align: "center", tone: "quiet" });
@@ -630,6 +704,7 @@ function openCode(item, action) {
 }
 
 function pressCode() {
+  if (S.codeChoice === 12) { S.code = ""; S.codeAction = null; S.page = "alarm-detail"; S.index = 0; draw(); return; }
   if (S.codeChoice < 10) {
     if (S.code.length < 12) S.code += String(S.codeChoice);
     S.message = `Code entered · ${S.code.length} digits`;
@@ -663,7 +738,10 @@ function activate(item) {
     submitAction("turn off all supported devices", turnEverythingOff, "home");
     return;
   }
-  if (item.kind === "back") { S.page = S.page === "climate-detail" ? "climates" : S.page === "alarm-detail" ? "alarms" : S.page === "settings" || S.page === "diagnostics" || S.page === "activity" ? "home" : "home"; S.index = 0; draw(); return; }
+  if (item.kind === "back") {
+    S.page = S.page === "climate-detail" ? "climates" : S.page === "alarm-detail" ? "alarms" : S.page === "diagnostics" || S.page === "activity" ? "settings" : "home";
+    S.index = 0; draw(); return;
+  }
   if (item.kind === "refresh") { void refresh(); return; }
   if (item.kind === "show-power") { S.showPower = !S.showPower; S.message = "Power display changed for this run"; draw(); return; }
   if (item.kind === "confirm-actions") { S.confirmActions = !S.confirmActions; S.message = "Confirmation setting applies for this run"; draw(); return; }
@@ -694,7 +772,7 @@ iolocal.on("turn", (steps) => {
   const gap = S.lastAt ? Math.max(0, now - S.lastAt) : 0;
   S.lastAt = now;
   S.lastEvent = `turn ${steps > 0 ? "+" : ""}${steps}${gap ? ` · ${gap} ms` : ""}`;
-  if (S.page === "alarm-code") S.codeChoice = (S.codeChoice + Math.trunc(steps) % 12 + 12) % 12;
+  if (S.page === "alarm-code") S.codeChoice = (S.codeChoice + Math.trunc(steps) % 13 + 13) % 13;
   else {
     const list = items(), direction = Math.sign(Math.trunc(steps));
     let left = Math.min(32, Math.abs(Math.trunc(steps)));

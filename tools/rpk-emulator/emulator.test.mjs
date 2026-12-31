@@ -8,6 +8,10 @@ const start = source.indexOf("function workerBootstrap(manifest, settings) {");
 const end = source.indexOf("\nfunction runApp()", start);
 assert.ok(start >= 0 && end > 1, "workerBootstrap should be present");
 const workerBootstrap = vm.runInNewContext(`(function(){let aviationLiveOptIn=false;return (${source.slice(start, end)});})()`);
+const optionsStart = source.indexOf("const homeControlEntities = [");
+const optionsEnd = source.indexOf("\nfunction say(", optionsStart);
+assert.ok(optionsStart >= 0 && optionsEnd > optionsStart, "preview fixture options should be present");
+const dynamicOptionsFor = vm.runInNewContext(`(()=>{${source.slice(optionsStart, optionsEnd)};return dynamicOptionsFor;})()`);
 
 test("generated worker scripts parse for each supported RPK", () => {
   for (const packageId of ["local.haz.flappy-wings", "local.haz.flight-departures", "local.haz.trains", "local.haz.home-control"]) {
@@ -20,4 +24,13 @@ test("Flight Departures preview exposes only labelled synthetic quick-airport op
   assert.match(source, /const flightAirportOptions = \[/);
   assert.match(source, /Synthetic preview list matching the app's common airports/);
   assert.match(source, /does not call app action callbacks/);
+});
+
+test("Trains preview uses station fixtures and never Home Control entities", () => {
+  const stations = dynamicOptionsFor("local.haz.trains", { key: "stations", kind: "pick" });
+  const originChoices = dynamicOptionsFor("local.haz.trains", { key: "originStation", kind: "choice", list: "stations" });
+  assert.ok(stations.some((station) => station.value === "LST" && station.label === "London Liverpool Street"));
+  assert.deepEqual(JSON.parse(JSON.stringify(stations)), JSON.parse(JSON.stringify(originChoices)));
+  assert.equal(stations.some((station) => station.value.startsWith("switch.") || station.value.startsWith("light.") || station.value.startsWith("climate.") || station.value.startsWith("alarm_")), false);
+  assert.equal(dynamicOptionsFor("local.haz.home-control", { key: "stations", kind: "pick" }), null);
 });

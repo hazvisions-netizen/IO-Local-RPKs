@@ -3,13 +3,13 @@
 const WIDTH = 540;
 const HEIGHT = 220;
 const FLOOR = 204;
-const STEP_MS = 100;
-const GRAVITY = 0.42;
-const FLAP = -3.4;
-const PIPE_SPEED = 5.5;
+const STEP_MS = 50;
+const GRAVITY = 0.18;
+const FLAP = -3.1;
+const PIPE_SPEED = 7;
 const PIPE_WIDTH = 30;
 const GAP = 76;
-const S = { page: "title", menu: 0, score: 0, best: 0, birdY: 105, velocity: 0, pipes: [], frame: 0, running: false };
+const S = { page: "title", menu: 0, score: 0, best: 0, birdY: 105, velocity: 0, pipes: [], frame: 0, lastFlapAt: 0, running: false };
 let timer;
 
 function saveBest() {
@@ -38,6 +38,7 @@ function startGame() {
   S.velocity = FLAP;
   S.pipes = [];
   S.frame = 0;
+  S.lastFlapAt = 0;
   S.running = true;
   addPipe(360);
   draw();
@@ -53,7 +54,7 @@ function gameOver() {
 function tick() {
   if (!S.running || S.page !== "game") return;
   S.frame++;
-  S.velocity = Math.min(S.velocity + GRAVITY, 4.3);
+  S.velocity = Math.min(S.velocity + GRAVITY, 3.3);
   S.birdY += S.velocity;
   if (S.frame % 46 === 0) addPipe();
   for (const pipe of S.pipes) {
@@ -162,7 +163,14 @@ iolocal.on("turn", (steps) => {
     draw();
     return;
   }
-  if (S.page === "game") { S.velocity = FLAP; draw(); }
+  if (S.page === "game") {
+    const now = Date.now();
+    const elapsed = now - S.lastFlapAt;
+    const chainedFlap = S.lastFlapAt > 0 && elapsed >= 0 && elapsed <= 450;
+    S.lastFlapAt = now;
+    S.velocity = FLAP - (chainedFlap ? 0.3 : 0);
+    draw();
+  }
 });
 
 iolocal.on("resume", () => { if (S.page === "game") S.running = true; beginLoop(); draw(); });

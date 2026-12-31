@@ -1,6 +1,6 @@
 {
   "package": "local.haz.trains",
-  "version": "1.1.0",
+  "version": "1.4.0",
   "name": "Trains",
   "subtitle": "Choose UK stations and check your National Rail connection",
   "iolocalIcon": "navigation",

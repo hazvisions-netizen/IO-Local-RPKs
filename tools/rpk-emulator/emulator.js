@@ -26,6 +26,22 @@ const flightAirportOptions = [
   { value: "JFK", label: "New York JFK", detail: "JFK" }, { value: "LGA", label: "New York LaGuardia", detail: "LGA" },
   { value: "EWR", label: "Newark", detail: "EWR" },
 ];
+const trainsStationOptions = [
+  ["ABZ", "Aberdeen"], ["CBG", "Cambridge"], ["CDF", "Cardiff Central"], ["CHM", "Chelmsford"],
+  ["EUS", "London Euston"], ["KGX", "London Kings Cross"], ["LST", "London Liverpool Street"],
+  ["LBG", "London Bridge"], ["PAD", "London Paddington"], ["STP", "London St Pancras International"],
+  ["VIC", "London Victoria"], ["WAT", "London Waterloo"], ["MAN", "Manchester Piccadilly"],
+  ["BHM", "Birmingham New Street"], ["EDB", "Edinburgh"], ["GLC", "Glasgow Central"],
+  ["BRI", "Bristol Temple Meads"], ["IPS", "Ipswich"], ["SRA", "Stratford (London)"],
+  ["SFA", "Stratford International"], ["SAV", "Stratford-upon-Avon"],
+  ["STY", "Stratford-upon-Avon Parkway"], ["NRW", "Norwich"], ["YRK", "York"],
+].map(([value, label]) => ({ value, label, detail: value, group: "Stations", icon: "navigation" }));
+
+function dynamicOptionsFor(packageId, field) {
+  if (packageId === "local.haz.flight-departures" && field.key === "airportPicker") return flightAirportOptions;
+  if (packageId === "local.haz.trains" && (field.key === "stations" || field.list === "stations")) return trainsStationOptions;
+  return null;
+}
 
 function say(text, error = false) {
   message.textContent = String(text);
@@ -142,17 +158,22 @@ function addDynamicSetting(field, value, wrap) {
     return true;
   }
   if (field.kind === "pick") {
-    if (loaded?.manifest.package === "local.haz.flight-departures" && field.key === "airportPicker") {
+    const options = dynamicOptionsFor(loaded?.manifest.package, field);
+    if (options) {
       const input = document.createElement("select");
-      const empty = document.createElement("option"); empty.value = ""; empty.textContent = "Select a synthetic preview airport"; input.append(empty);
-      for (const item of flightAirportOptions) {
+      const isTrains = loaded?.manifest.package === "local.haz.trains";
+      if (isTrains) { input.multiple = true; input.size = 6; }
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = isTrains ? "Choose stations for preview" : "Select a synthetic preview airport"; input.append(empty);
+      for (const item of options) {
         const option = document.createElement("option"); option.value = item.value; option.textContent = `${item.label} · ${item.value}`; input.append(option);
       }
-      const selected = Array.isArray(value) ? value[0] : value;
-      input.value = String(selected || "");
-      currentSettings[field.key] = input.value ? [input.value] : [];
-      input.addEventListener("change", () => { currentSettings[field.key] = input.value ? [input.value] : []; });
-      note.textContent = "Synthetic preview list matching the app's common airports. Lens runs the app's offer handler in setup.";
+      const selected = new Set(Array.isArray(value) ? value : value ? [value] : []);
+      for (const option of input.options) option.selected = selected.has(option.value);
+      currentSettings[field.key] = [...selected];
+      input.addEventListener("change", () => { currentSettings[field.key] = [...input.selectedOptions].map((option) => option.value).filter(Boolean); });
+      note.textContent = loaded?.manifest.package === "local.haz.trains"
+        ? "Synthetic preview station list only. Lens populates the live list through the Trains app offer handler."
+        : "Synthetic preview list matching the app's common airports. Lens runs the app's offer handler in setup.";
       wrap.append(input, note);
       return true;
     }
@@ -192,7 +213,7 @@ function addDynamicSetting(field, value, wrap) {
   }
   if (field.kind === "choice") {
     const input = document.createElement("select");
-    const options = homeControlEntities.filter((item) => !field.group || item.group === field.group);
+    const options = dynamicOptionsFor(loaded?.manifest.package, field) || homeControlEntities.filter((item) => !field.group || item.group === field.group);
     for (const option of options) {
       const item = document.createElement("option"); item.value = option.value; item.textContent = `${option.label} · ${option.value}`; input.append(item);
     }

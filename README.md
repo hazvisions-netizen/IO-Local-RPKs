@@ -9,7 +9,7 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 - [RPK app development guide](docs/rpk-app-development.md) explains the package format, Lens setup forms, permissions, network access, security, testing and installation.
 - [Apps](Apps.md) lists the currently published apps with emulator screenshots.
 - [Home Control app](apps/home-control/README.md) is the current real app case study for Home Assistant.
-- [Home Control RPK 0.4.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.4.0.rpk) is the credential-free package for Lens.
+- [Home Control RPK 0.5.0](Latest%20RPK%27s%20Developed%20%28Current%20Versions%29/Home%20Control/home-control-0.5.0.rpk) is the credential-free package for Lens.
 
 ## Apps
 
@@ -17,7 +17,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Home Control
 
-**Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Choose entities from an app-filled Lens list, organise switches into folders, and select Folders, Tiles or Quick dashboards.
+**Version:** 0.5.0 · Adds Room first, At a glance and Clean list alongside Folders, Tiles and Quick, plus a configurable home name.
+
+**Aim:** View and control selected Home Assistant switches, heating and alarm functions from the glasses. Choose entities from an app-filled Lens list and organise switches into folders.
 
 ![Home Control dashboard preview](screenshots/apps/home-control-dashboard.png)
 
@@ -27,7 +29,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Aim:** Choose a common airport from Lens's app-filled quick picker or type an airport by name, city or IATA code, then browse its departures on the glasses. Select Aviationstack or a private API Anything bridge, including a user-entered Tailscale address on supported Lens builds.
+**Version:** 0.5.0 · App-filled quick-airport picker, typed lookup and Crown switching, with Aviationstack or an optional user-run API Anything adapter.
+
+**Aim:** Choose a common airport from Lens's app-filled quick picker or type an airport by name, city or IATA code, then browse its departures on the glasses.
 
 ![Flight Departures board preview](screenshots/apps/flight-departures-board.png)
 
@@ -35,11 +39,23 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Trains
 
+**Version:** 1.4.0 · Top-right Back button reopens origin selection, with visible menus and saved searches.
+
 **Aim:** Search a UK station's live arrivals or direct departures to a destination, browse times, status and available platform information, and save favourite searches on the phone.
 
 ![Trains synthetic direct departures preview](screenshots/apps/trains-route-board.png)
 
 [Trains setup and usage](apps/trains/README.md) · [App catalogue](Apps.md)
+
+### Flappy IO
+
+**Version:** 1.5.0 · Faster, smoother gameplay, stronger jumps and a small boost for a quick second flap.
+
+**Aim:** Fly through the gaps on the glasses display, score by passing pipes and beat the best score saved on the phone.
+
+![Flappy IO title screen emulator preview](screenshots/apps/flappy-io-title.png)
+
+[Flappy IO setup and controls](apps/flappy-wings/README.md) · [App catalogue](Apps.md)
 
 ## Current Capabilities and Limitations
 
@@ -63,7 +79,7 @@ This is a changing snapshot, checked against the upstream [hosted-app guide](htt
 - Access raw microphone audio, contacts, photos or arbitrary files through the hosted-app API.
 - Use the full native RayNeo RApp API or draw a full-colour interface with unrestricted images.
 
-Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.4.0 offers Home Assistant entities during phone setup and keeps its runtime polling to selected items. Dynamic setup, address permissions and Tailscale behavior still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
+Network access is off until the user allows an app's declared destination. Internet hosts must use HTTPS; home LAN and Tailscale addresses are entered by the user in an `address` field and follow separate Lens checks. Home Control 0.5.0 offers Home Assistant entities during phone setup and keeps its runtime polling to selected items. Dynamic setup, address permissions and Tailscale behavior still need a real Lens check; the emulator is only a preview and does not prove Lens permissions or physical-glasses behavior.
 
 ### Use your own home server as a data adapter
 
@@ -98,11 +114,3 @@ tools/      Packaging helpers and the standalone RPK emulator
 ```
 
 When app behavior or Lens capabilities are learned, update the general guide and the relevant app notes in the same change. See [AGENTS.md](AGENTS.md) for repository maintenance rules.
-
-### Flappy IO
-
-**Aim:** Fly through the gaps on the 540 × 220 glasses display, score by passing pipes, and try to beat the best score saved on the phone. Press the glasses button to flap; turn the Crown to pause/resume or navigate the title and game-over screens.
-
-![Flappy IO title screen emulator preview](screenshots/apps/flappy-io-title.png)
-
-[Flappy IO setup and controls](apps/flappy-wings/README.md) · [App catalogue](Apps.md)

@@ -18,7 +18,9 @@ const STATIONS = [
   ["HGS", "Hastings"], ["MKT", "Market Harborough"], ["NRW", "Norwich"], ["PBO", "Peterborough"],
   ["SWA", "Swansea"], ["TRU", "Truro"], ["WOK", "Woking"], ["YEO", "Yeovil Junction"],
 ];
-const S = { rows: [], mode: "board", station: null, destination: null, cursor: 0, message: "Starting trains", loading: false, updated: "", matches: [], matchRole: "origin", overrides: {}, menu: [], previewOnly: false, activeQuery: "" };
+const S = { rows: [], mode: "board", station: null, destination: null, cursor: 0, message: "Starting trains", loading: false, updated: "", matches: [], matchRole: "origin", overrides: {}, menu: [], previewOnly: false, activeQuery: "", lastBackTurn: 0 };
+const BACK_TURN_WINDOW_MS = 650;
+const MENU_ITEMS = ["Refresh", "Change origin", "Save current search", "Favourites", "Back"];
 let refreshTimer;
 
 function settings() {
@@ -109,6 +111,11 @@ function resolve(input, role) {
   return matches[0];
 }
 
+function openOriginPicker() {
+  S.matches = offeredStations().map(({ value: code, label: name }) => ({ code, name }));
+  S.cursor = 0; S.mode = "origin"; S.lastBackTurn = 0; draw();
+}
+
 function boardUrl(station, destination) {
   const q = new URLSearchParams({ numRows: "30", timeOffset: "0", timeWindow: "120" });
   if (destination) { q.set("filterCrs", destination.code); q.set("filterType", "to"); }
@@ -170,12 +177,31 @@ async function saveFavourite() {
 function draw() {
   iolocal.draw((c) => {
     c.text("TRAINS  /  GREAT BRITAIN", 16, 18, { size: 20, tone: "peak" });
-    c.text(S.previewOnly ? "SYNTHETIC PREVIEW" : "LIVE BOARD", 524, 18, { size: 12, align: "right", tone: "quiet" });
-    if (S.mode === "choose") {
-      c.text(S.message, 18, 46, { size: 16, tone: "text" });
+    if (S.station && (S.mode === "station" || S.mode === "route")) {
+      c.text(S.previewOnly ? "SYNTHETIC" : "LIVE", 435, 18, { size: 10, align: "right", tone: "quiet" });
+      c.brackets(444, 6, 80, 23, { tone: S.cursor === -1 ? "peak" : "trace" });
+      c.text("BACK", 484, 18, { size: 12, align: "center", tone: S.cursor === -1 ? "peak" : "quiet" });
+    } else {
+      c.text(S.previewOnly ? "SYNTHETIC PREVIEW" : "LIVE BOARD", 524, 18, { size: 12, align: "right", tone: "quiet" });
+    }
+    if (S.mode === "choose" || S.mode === "origin") {
+      c.text(S.mode === "origin" ? "CHOOSE A NEW ORIGIN" : S.message, 18, 46, { size: 16, tone: "text" });
       const start = Math.max(0, Math.min(S.cursor - 2, S.matches.length - 4));
       S.matches.slice(start, start + 4).forEach((item, i) => { const n = start + i, y = 78 + i * 30; if (n === S.cursor) c.brackets(12, y - 12, 512, 26, { tone: "trace" }); c.text(`${item.name}  ${item.code}`, 24, y, { size: 16, tone: n === S.cursor ? "text" : "quiet" }); });
-      c.text("Turn Crown to choose - press to confirm", 270, 207, { size: 13, align: "center", tone: "quiet" }); return;
+      c.text(S.mode === "origin" ? "Turn Crown to select - press to confirm, back twice to menu" : "Turn Crown to choose - press to confirm", 270, 207, { size: 13, align: "center", tone: "quiet" }); return;
+    }
+    if (S.mode === "menu" || S.mode === "favourites") {
+      const isFavourites = S.mode === "favourites";
+      const items = S.menu || [];
+      c.text(isFavourites ? "FAVOURITES" : "MENU", 18, 48, { size: 17, tone: "text" });
+      if (isFavourites && !items.length) c.text("No saved searches yet", 270, 118, { size: 16, align: "center", tone: "quiet" });
+      const start = Math.max(0, Math.min(S.cursor - 2, items.length - 4));
+      items.slice(start, start + 4).forEach((item, index) => {
+        const n = start + index, y = 82 + index * 27;
+        if (n === S.cursor) c.brackets(12, y - 12, 512, 24, { tone: "trace" });
+        c.text(String(item).slice(0, 48), 24, y, { size: 15, tone: n === S.cursor ? "text" : "quiet" });
+      });
+      c.text("Turn Crown back twice to return", 270, 207, { size: 13, align: "center", tone: "quiet" }); return;
     }
     const heading = S.station ? (S.destination ? `${S.station.name} - ${S.destination.name}` : `${S.station.name} ARRIVALS`) : "STATION OR ROUTE";
     c.text(heading.slice(0, 43), 16, 45, { size: 17, tone: "text" });
@@ -187,18 +213,42 @@ function draw() {
       const first = Math.max(0, Math.min(S.cursor - 2, S.rows.length - 4));
       S.rows.slice(first, first + 4).forEach((row, index) => { const n = first + index, y = 102 + index * 24; if (n === S.cursor) c.brackets(12, y - 11, 512, 22, { tone: "trace" }); c.text(row.time, 22, y, { size: 16, tone: "peak" }); c.text(row.place.slice(0, 29), 76, y, { size: 15 }); c.text(row.status.slice(0, 20), 360, y, { size: 13 }); c.text(row.platform, 518, y, { size: 14, align: "right" }); });
     }
-    c.text("Powered by National Rail Enquiries  |  Crown scroll / press for menu", 270, 207, { size: 12, align: "center", tone: "quiet" });
+    c.text(S.cursor === -1 ? "Back selected - press Crown to choose another origin" : "Powered by National Rail Enquiries  |  Crown up to Back / press for menu", 270, 207, { size: 12, align: "center", tone: "quiet" });
   });
 }
 
 iolocal.on("turn", (event) => {
   const delta = Math.sign(Number(event?.delta || event || 0));
-  if (S.mode === "choose") S.cursor = (S.cursor + delta + S.matches.length) % S.matches.length;
+  if (delta < 0 && (S.mode === "menu" || S.mode === "favourites" || S.mode === "origin")) {
+    const now = Date.now();
+    if (now - S.lastBackTurn <= BACK_TURN_WINDOW_MS) {
+      S.lastBackTurn = 0;
+      if (S.mode === "favourites") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 3; }
+      else if (S.mode === "origin") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 1; }
+      else { S.mode = "board"; S.cursor = 0; }
+      draw(); return;
+    }
+    S.lastBackTurn = now;
+  } else {
+    S.lastBackTurn = 0;
+  }
+  if (S.mode === "choose" || S.mode === "origin") S.cursor = (S.cursor + delta + S.matches.length) % S.matches.length;
   else if (S.mode === "menu" || S.mode === "favourites") { const list = S.menu || []; if (list.length) S.cursor = (S.cursor + delta + list.length) % list.length; }
-  else if (S.rows.length) S.cursor = Math.max(0, Math.min(S.rows.length - 1, S.cursor + delta));
+  else if (S.station) {
+    if (S.cursor === -1) { if (delta > 0) S.cursor = 0; }
+    else if (delta < 0 && S.cursor === 0) S.cursor = -1;
+    else S.cursor = Math.max(0, Math.min(Math.max(0, S.rows.length - 1), S.cursor + delta));
+  }
   draw();
 });
 iolocal.on("press", async () => {
+  if (S.station && S.cursor === -1 && (S.mode === "station" || S.mode === "route")) { openOriginPicker(); return; }
+  if (S.mode === "origin") {
+    const origin = S.matches[S.cursor];
+    if (!origin) return;
+    S.activeQuery = S.destination ? `trains from ${origin.code} to ${S.destination.code}` : origin.code;
+    S.overrides = {}; S.cursor = 0; S.mode = "board"; await getBoard(); return;
+  }
   if (S.mode === "choose") {
     S.overrides[S.matchRole] = S.matches[S.cursor];
     S.mode = "board"; getBoard(); return;
@@ -207,15 +257,17 @@ iolocal.on("press", async () => {
     const action = S.menu[S.cursor];
     if (action === "Refresh") { S.mode = "board"; S.cursor = 0; getBoard(); return; }
     if (action === "Save current search") { await saveFavourite(); S.mode = "board"; draw(); return; }
-    if (action === "Favourites") { S.menu = await getFavourites(); S.cursor = 0; S.mode = "favourites"; draw(); return; }
+    if (action === "Change origin") { openOriginPicker(); return; }
+    if (action === "Favourites") { S.menu = [...await getFavourites(), "Back"]; S.cursor = 0; S.mode = "favourites"; draw(); return; }
     S.mode = "board"; draw(); return;
   }
   if (S.mode === "favourites") {
     const selected = S.menu[S.cursor];
+    if (selected === "Back") { S.mode = "menu"; S.menu = [...MENU_ITEMS]; S.cursor = 3; draw(); return; }
     if (selected) { S.activeQuery = selected; S.overrides = {}; S.cursor = 0; S.mode = "board"; getBoard(); return; }
-    S.mode = "menu"; S.menu = ["Refresh", "Save current search", "Favourites", "Back"]; S.cursor = 0; draw(); return;
+    S.menu = ["Back"]; S.cursor = 0; draw(); return;
   }
-  S.menu = ["Refresh", "Save current search", "Favourites", "Back"]; S.cursor = 0; S.mode = "menu"; draw();
+  S.menu = [...MENU_ITEMS]; S.cursor = 0; S.mode = "menu"; draw();
 });
 iolocal.on("settings", () => { S.activeQuery = ""; S.overrides = {}; getBoard(); });
 iolocal.on("offer", (key) => key === "stations" ? offerStations() : Promise.reject(new Error("Unknown Trains setup list")));

@@ -1,14 +1,16 @@
-# Home Control 0.4.0
+# Home Control 0.5.0
 
 - App ID: `local.haz.home-control`.
-- Refreshed the 540 × 220 dashboard styling for Folders, Tiles and Quick modes, retaining Crown navigation, dedicated Heating and Alarm entries, and Cancel-first confirmations.
-- Keeps Lens app-populated device/group choices, separate home and away addresses, read-only failover, secret token/code settings, and selected-entity polling.
-- Speech search is not included. Upstream marks speech-text listening as Next build, and this environment cannot inspect the Lens version installed on the iPhone.
-- Built from `apps/home-control/`; the RPK contains only `manifest.json` and `main.js`. No real credentials are included.
-- Seven Home Control synthetic tests pass. Emulator visual review and screenshot refresh could not be completed because the local emulator port was unreachable from the available browser/UI session. Dynamic Lens callbacks, real Home Assistant access, Tailscale routing, and physical glasses rendering still need device checks.
+- Keeps the existing Folders, Tiles and Quick dashboards and adds Room first, At a glance and Clean list as selectable layouts.
+- Adds a Lens setup home-name field, rendered after “Home Control” in the dashboard header.
+- Adds explicit back navigation in submenus, including a BACK choice in alarm-code entry. Alarm and bulk action confirmation remains Cancel-first.
+- Preserves Home Assistant folder, Heating and Alarm controls, Lens-populated setup choices, secret token/code settings and read-only address failover.
+- Built from `apps/home-control/`; the RPK contains only `manifest.json` and `main.js`. It contains no credentials or user-configured home name.
+- Focused synthetic tests cover the new layouts and nested back navigation. The app gallery dashboard screenshot was refreshed in the emulator with fake settings and synthetic Home Assistant data; it is a visual preview only.
+- Dynamic Lens callbacks, Tailscale routing and physical-glasses behavior still require device checks.
 
 Verify on Windows:
 
 ```powershell
-Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.4.0.rpk" -Algorithm SHA256
+Get-FileHash "Latest RPK's Developed (Current Versions)/Home Control/home-control-0.5.0.rpk" -Algorithm SHA256
 ```

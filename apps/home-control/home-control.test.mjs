@@ -36,6 +36,7 @@ function harness(dashboard = "folders") {
     homeAddress: "http://homeassistant.local:8123", awayAddress: "", token: fakeToken,
     entities: "", switchFolders: "switch.kitchen=Kitchen, switch.office=Office, switch.garage=Garage",
     heatingEntity: "climate.hall", alarmEntity: "alarm_control_panel.house", alarmCode: "", every: "15", dashboard,
+    homeName: "Sample Home",
   };
   const copy = (value) => JSON.parse(JSON.stringify(value));
   const reply = (body, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => copy(body) });
@@ -97,7 +98,7 @@ test("folder dashboard opens folders and keeps more than two folders navigable",
   const app = harness("folders");
   await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
   assert.ok(app.frames.some((frame) => frame.includes("Garage")), JSON.stringify(app.frames));
-  assert.ok(app.frames.at(-1).includes("HOME"));
+  assert.ok(app.frames.at(-1).includes("HOME CONTROL · Sample Home"), JSON.stringify(app.frames.at(-1)));
   assert.ok(app.frames.at(-1).includes("FOLDERS"));
   app.handlers.press();
   assert.ok(app.frames.at(-1).includes("Garage"), JSON.stringify(app.frames.at(-1)));
@@ -125,6 +126,35 @@ test("tiles dashboard renders two columns and scrolls beyond the first pair", as
   assert.ok(app.frames.at(-1).includes("TILES"));
   app.handlers.turn(2);
   assert.ok(app.frames.at(-1).includes("House alarm"));
+});
+
+test("new dashboard concepts render the custom home name and selectable controls", async () => {
+  for (const [mode, marker] of [["room-first", "ROOM FIRST"], ["at-a-glance", "AT A GLANCE"], ["clean-list", "CLEAN-LIST"]]) {
+    const app = harness(mode);
+    await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+    if (mode === "room-first") app.handlers.turn(3);
+    const frame = app.frames.at(-1);
+    assert.ok(frame.some((text) => text.includes("Sample Home")), JSON.stringify(frame));
+    assert.ok(frame.includes(marker), JSON.stringify(frame));
+    assert.ok(frame.includes("Hall heating"), JSON.stringify(frame));
+  }
+});
+
+test("nested settings and device menus provide working back navigation", async () => {
+  const app = harness();
+  await waitFor(() => app.frames.some((frame) => frame.includes("Updated via home · 3 controls")));
+  app.handlers.turn(6);
+  app.handlers.press();
+  app.handlers.turn(5);
+  assert.ok(app.frames.at(-1).includes("Back to Home"));
+  app.handlers.turn(-3);
+  app.handlers.press();
+  app.handlers.turn(4);
+  assert.ok(app.frames.at(-1).includes("Back to Settings"));
+  app.handlers.press();
+  app.handlers.turn(5);
+  app.handlers.press();
+  assert.ok(app.frames.at(-1).includes("FOLDERS"));
 });
 
 test("Lens offer supplies grouped Home Assistant entities and reports status", async () => {
@@ -174,7 +204,9 @@ test("RPK contains the secret setting and no credential values", () => {
   const manifest = JSON.parse(entries.get("manifest.json").toString("utf8"));
   const source = entries.get("main.js").toString("utf8");
   assert.equal(manifest.package, "local.haz.home-control");
-  assert.equal(manifest.version, "0.4.0");
+  assert.equal(manifest.version, "0.5.0");
+  assert.ok(manifest.settings.some((field) => field.key === "homeName" && field.kind === "text"));
+  assert.deepEqual(manifest.settings.find((field) => field.key === "dashboard").options.map(({ value }) => value), ["folders", "tiles", "quick", "room-first", "at-a-glance", "clean-list"]);
   assert.equal(manifest.settings.find((field) => field.key === "token")?.kind, "secret");
   assert.equal(source.includes(fakeToken), false);
   assert.equal(source.includes("__HOME_CONTROL_TOKEN__"), false);

@@ -39,7 +39,7 @@ test("title loads saved best, Crown opens How to Play, and press starts Play", a
   app.handlers.press();
   app.handlers.turn(-1);
   app.handlers.press();
-  assert.equal(app.timers[0].delay, 100);
+  assert.equal(app.timers[0].delay, 50);
   assert.ok(hasText(app, "0"));
 });
 
@@ -54,6 +54,43 @@ test("glasses button pauses/resumes and Crown flap leaves gameplay active", () =
   assert.ok(hasText(app, "TURN TO FLAP  |  PRESS TO PAUSE"));
   app.timers[0].callback();
   assert.ok(app.frames.length >= 6);
+});
+
+test("Crown flap gives a stronger vertical response", () => {
+  const app = harness();
+  app.handlers.press();
+  app.handlers.turn(1);
+  app.timers[0].callback();
+  app.timers[0].callback();
+  const bird = app.frames.at(-1).find((command) => command[0] === "circle");
+  assert.ok(bird[2] < 100, `expected a stronger jump, got y=${bird[2]}`);
+});
+
+test("two quick flaps rise slightly higher than one flap", () => {
+  const single = harness();
+  single.handlers.press();
+  single.handlers.turn(1);
+  single.timers[0].callback();
+  single.timers[0].callback();
+  const singleY = single.frames.at(-1).find((command) => command[0] === "circle")[2];
+
+  const double = harness();
+  double.handlers.press();
+  double.handlers.turn(1);
+  double.handlers.turn(1);
+  double.timers[0].callback();
+  double.timers[0].callback();
+  const doubleY = double.frames.at(-1).find((command) => command[0] === "circle")[2];
+  assert.ok(doubleY < singleY - 0.4, `expected chained flap to rise higher (${singleY} -> ${doubleY})`);
+});
+
+test("game updates at 20 FPS and moves pipes faster", () => {
+  const app = harness();
+  app.handlers.press();
+  assert.equal(app.timers[0].delay, 50);
+  app.timers[0].callback();
+  const pipe = app.frames.at(-1).find((command) => command[0] === "rect");
+  assert.equal(pipe[1], 353);
 });
 
 test("collision enters game over and Crown returns to title", () => {

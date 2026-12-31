@@ -57,13 +57,77 @@ test("saves and reloads favourite searches using phone storage", async () => {
   await h.handlers.get("press")();
   await new Promise((resolve) => setTimeout(resolve, 0));
   h.handlers.get("turn")({ delta: 1 });
+  h.handlers.get("turn")({ delta: 1 });
   await h.handlers.get("press")();
   assert.deepEqual(JSON.parse(JSON.stringify(h.storage.get("favourites"))), ["London Liverpool Street"]);
   h.handlers.get("turn")({ delta: 1 });
   await h.handlers.get("press")();
   h.handlers.get("turn")({ delta: 1 });
   h.handlers.get("turn")({ delta: 1 });
+  h.handlers.get("turn")({ delta: 1 });
   await h.handlers.get("press")();
   await h.handlers.get("press")();
   assert.equal(h.state.activeQuery, "London Liverpool Street");
+});
+
+test("draws menu and favourites with a visible back item", async () => {
+  const h = harness("London Liverpool Street");
+  await h.handlers.get("press")();
+  assert.equal(h.state.mode, "menu");
+  assert.ok(h.drawings.some((item) => item[0] === "text" && item[1] === "MENU"));
+  assert.ok(h.drawings.some((item) => item[0] === "text" && item[1] === "Refresh"));
+  h.handlers.get("turn")({ delta: 1 });
+  h.handlers.get("turn")({ delta: 1 });
+  h.handlers.get("turn")({ delta: 1 });
+  await h.handlers.get("press")();
+  assert.equal(h.state.mode, "favourites");
+  assert.ok(h.drawings.some((item) => item[0] === "text" && item[1] === "FAVOURITES"));
+  assert.ok(h.drawings.some((item) => item[0] === "text" && item[1] === "Back"));
+});
+
+test("two quick backwards Crown turns back out of nested menus", async () => {
+  const h = harness("London Liverpool Street");
+  await h.handlers.get("press")();
+  h.handlers.get("turn")({ delta: -1 });
+  h.handlers.get("turn")({ delta: -1 });
+  assert.equal(h.state.mode, "board");
+
+  await h.handlers.get("press")();
+  h.handlers.get("turn")({ delta: 1 });
+  h.handlers.get("turn")({ delta: 1 });
+  h.handlers.get("turn")({ delta: 1 });
+  await h.handlers.get("press")();
+  assert.equal(h.state.mode, "favourites");
+  h.handlers.get("turn")({ delta: -1 });
+  h.handlers.get("turn")({ delta: -1 });
+  assert.equal(h.state.mode, "menu");
+});
+
+test("Change origin opens a station list and keeps the route destination", async () => {
+  const h = harness("trains from Stratford (London) to London Liverpool Street");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(h.state.destination.code, "LST");
+  await h.handlers.get("press")();
+  h.handlers.get("turn")({ delta: 1 });
+  await h.handlers.get("press")();
+  assert.equal(h.state.mode, "origin");
+  assert.ok(h.drawings.some((item) => item[0] === "text" && item[1] === "CHOOSE A NEW ORIGIN"));
+  h.handlers.get("turn")({ delta: 1 });
+  await h.handlers.get("press")();
+  assert.equal(h.state.station.code, "CBG");
+  assert.equal(h.state.destination.code, "LST");
+  const url = new URL(h.requests.at(-1).url);
+  assert.equal(url.pathname, "/LDBWS/api/20220120/GetDepBoardWithDetails/CBG");
+  assert.equal(url.searchParams.get("filterCrs"), "LST");
+});
+
+test("Crown up from the first train focuses the top-right Back button", async () => {
+  const h = harness("trains from Stratford (London) to London Liverpool Street");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  h.handlers.get("turn")({ delta: -1 });
+  assert.equal(h.state.cursor, -1);
+  assert.ok(h.drawings.some((item) => item[0] === "brackets" && item[1] === 444 && item[2] === 6));
+  assert.ok(h.drawings.some((item) => item[0] === "text" && item[1] === "BACK"));
+  await h.handlers.get("press")();
+  assert.equal(h.state.mode, "origin");
 });
