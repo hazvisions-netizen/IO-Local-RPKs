@@ -155,6 +155,7 @@ test("Clean Folder View is the default and scrolls through Heating, Alarm, rooms
   assert.equal(JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8")).settings.find((field) => field.key === "dashboard").default, "clean-folder-view");
   assert.ok(app.frames.at(-1).some((text) => text.includes("CLEAN FOLDER VIEW")));
   assert.ok(app.frames.at(-1).some((text) => text.includes("19°")));
+  assert.equal(app.frames.at(-1).includes("FOLDER"), false);
   assert.ok(app.frames.at(-1).some((text) => text.includes("Garage")));
   assert.ok(app.frames.at(-1).some((text) => text.includes("1 device")));
   app.handlers.turn(3);

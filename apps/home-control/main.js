@@ -3,7 +3,7 @@
 // Credentials are supplied at runtime through Lens secret settings.
 const S = { page: "home", index: 0, switches: [], climates: [], alarms: [], readOnly: [], folderMap: {}, message: "Connecting to Home Assistant", busy: false,
   showPower: true, confirmActions: true, lastEvent: "Starting", lastAt: 0, logs: [], confirm: null, confirmTimer: undefined,
-  activeRoute: "", dashboard: "clean-folder-view", homeName: "Home", code: "", codeChoice: 0, codeAction: null, voiceMatches: [], mainClimate: null };
+  activeRoute: "", connectionStatus: "connecting", updatedAt: 0, dashboard: "clean-folder-view", homeName: "Home", code: "", codeChoice: 0, codeAction: null, voiceMatches: [], mainClimate: null };
 let heatingTimer;
 let refreshTimer;
 let listening = false;
@@ -11,6 +11,19 @@ let listening = false;
 const nameOf = (item) => String(item?.attributes?.friendly_name || item?.entity_id || "Unknown").slice(0, 48);
 const shortId = (id) => String(id || "").slice(0, 64);
 const stateOf = (item) => String(item?.state || "unknown");
+const stateTone = (item) => {
+  const state = stateOf(item).toLowerCase();
+  if (["on", "playing", "open", "unlocked", "heat", "cool", "dry", "fan_only", "auto"].includes(state)) return "peak";
+  if (["unavailable", "unknown", "not found", "none"].includes(state)) return "text";
+  return "quiet";
+};
+const stateLabel = (item) => {
+  const state = stateOf(item).toLowerCase();
+  if (state === "unavailable") return "UNAVAILABLE";
+  if (state === "unknown") return "UNKNOWN";
+  if (state === "not found") return "NOT FOUND";
+  return state.toUpperCase();
+};
 const attr = (item, key) => item?.attributes && Object.hasOwn(item.attributes, key) ? item.attributes[key] : null;
 const modesOf = (item) => Array.isArray(attr(item, "hvac_modes")) ? attr(item, "hvac_modes") : [];
 const targetOf = (item) => stateOf(item) === "heat_cool" ? attr(item, "target_temp_low") : attr(item, "temperature");
@@ -232,7 +245,7 @@ async function refresh(quiet = false) {
   S.homeName = String(iolocal.settings.get("homeName") || "Home").trim().slice(0, 24) || "Home";
   if (config.error) {
     S.switches = []; S.climates = []; S.mainClimate = null; S.alarms = []; S.readOnly = [];
-    S.message = config.error; draw(); return;
+    S.connectionStatus = "setup"; S.message = config.error; draw(); return;
   }
   S.busy = true;
   S.folderMap = config.folders;
@@ -260,10 +273,13 @@ async function refresh(quiet = false) {
     S.mainClimate = S.climates.find((x) => x.entity_id === config.heating) || null;
     S.alarms = values.filter((x) => x?.entity_id === config.alarm);
     S.readOnly = values.filter((x) => !S.switches.includes(x) && !S.climates.includes(x) && !S.alarms.includes(x));
+    S.updatedAt = Date.now();
+    S.connectionStatus = failed ? "partial" : "online";
     if (S.selectedClimate) S.selectedClimate = S.climates.find((x) => x.entity_id === S.selectedClimate.entity_id) || S.selectedClimate;
     if (S.selectedAlarm) S.selectedAlarm = S.alarms.find((x) => x.entity_id === S.selectedAlarm.entity_id) || S.selectedAlarm;
     S.message = failed ? `Updated with ${failed} unavailable item${failed === 1 ? "" : "s"}` : `Updated via ${S.activeRoute || "home"} · ${S.switches.length} controls`;
   } catch (error) {
+    S.connectionStatus = "offline";
     S.message = String(error?.message || "Home Assistant unavailable").slice(0, 72);
   } finally {
     S.busy = false;
@@ -466,10 +482,9 @@ function drawCleanFolderView(c, list) {
   for (let row = 0; row < 4; row++) {
     const at = start + row, item = list[at];
     if (!item) continue;
-    const y = 70 + row * 31, selected = at === S.index;
-    if (selected) c.rect(18, y - 15, 224, 30, { width: 2, tone: "peak" });
-    c.text(String(item.folder || (item.kind === "folder-open" ? "FOLDER" : "CONTROL")).slice(0, 12).toUpperCase(), 27, y - 4, { size: 11, tone: "quiet" });
-    c.text(String(item.label || "").slice(0, 16), 27, y + 11, { size: 15, tone: selected ? "text" : "quiet" });
+    const y = 69 + row * 31, selected = at === S.index;
+    if (selected) c.brackets(18, y - 14, 224, 28, { width: 2, tone: "peak" });
+    c.text(String(item.label || "").slice(0, 20), 31, y, { size: 17, tone: selected ? "text" : "quiet" });
   }
   c.line(254, 58, 254, 181, { tone: "trace" });
   const selected = list[S.index];

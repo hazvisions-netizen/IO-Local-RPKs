@@ -81,9 +81,9 @@ test("voice search starts only after explicit menu selection and stops after tra
   const app = setup({ airport: "LHR", listen: { start: async () => { starts++; setTimeout(() => app.handlers.listen({ text: "JFK" }), 10); }, stop: async () => { stops++; } } });
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(starts, 0);
-  app.handlers.press();
+  await app.handlers.press();
   app.handlers.turn(1);
-  app.handlers.press();
+  await app.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(starts, 1);
   assert.equal(stops, 1);
@@ -92,11 +92,11 @@ test("voice search starts only after explicit menu selection and stops after tra
 
 test("voice search waits for the listen event and reports empty or failed transcription", async () => {
   const noWords = setup({ airport: "LHR", listen: { start: async () => { setTimeout(() => noWords.handlers.listen({ text: "   " }), 5); }, stop: async () => {} } });
-  await new Promise((resolve) => setTimeout(resolve, 0)); noWords.handlers.press(); noWords.handlers.turn(1); noWords.handlers.press();
+  await new Promise((resolve) => setTimeout(resolve, 0)); await noWords.handlers.press(); noWords.handlers.turn(1); await noWords.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 15));
-  assert.match(noWords.frames.at(-1).flat().join(" "), /No speech heard/);
+  assert.match(noWords.frames.at(-1).flat().join(" "), /No airport recognised/);
   const denied = setup({ airport: "LHR", listen: { start: async () => { throw new Error("permission denied"); }, stop: async () => {} } });
-  await new Promise((resolve) => setTimeout(resolve, 0)); denied.handlers.press(); denied.handlers.turn(1); denied.handlers.press();
+  await new Promise((resolve) => setTimeout(resolve, 0)); await denied.handlers.press(); denied.handlers.turn(1); await denied.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.match(denied.frames.at(-1).flat().join(" "), /permission denied/);
 });
@@ -105,9 +105,9 @@ test("nearest airport uses one location fix and exposes speed without starting a
   let gets = 0;
   const app = setup({ airport: "LHR", location: { get: async () => { gets++; return { latitude: 51.5, longitude: -0.1, speed: 10 }; } } });
   await new Promise((resolve) => setTimeout(resolve, 0));
-  app.handlers.press();
+  await app.handlers.press();
   app.handlers.turn(2);
-  app.handlers.press();
+  await app.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(gets, 1);
   assert.equal(new URL(app.requests.at(-1).url).searchParams.get("iataCode"), "LGW");
@@ -116,10 +116,10 @@ test("nearest airport uses one location fix and exposes speed without starting a
 
 test("sensor permission denial and unavailable APIs produce visible messages", async () => {
   const denied = setup({ airport: "LHR", listen: { start: async () => { throw new Error("denied"); }, stop: async () => {} } });
-  await new Promise((resolve) => setTimeout(resolve, 0)); denied.handlers.press(); denied.handlers.turn(1); denied.handlers.press();
+  await new Promise((resolve) => setTimeout(resolve, 0)); await denied.handlers.press(); denied.handlers.turn(1); await denied.handlers.press();
   assert.match(denied.frames.at(-1).flat().join(" "), /permission denied/);
   const unavailable = setup({ airport: "LHR" });
-  await new Promise((resolve) => setTimeout(resolve, 0)); unavailable.handlers.press(); unavailable.handlers.turn(2); unavailable.handlers.press();
+  await new Promise((resolve) => setTimeout(resolve, 0)); await unavailable.handlers.press(); unavailable.handlers.turn(2); await unavailable.handlers.press();
   assert.match(unavailable.frames.at(-1).flat().join(" "), /Location unavailable/);
 });
 
@@ -191,9 +191,10 @@ test("API Anything mode calls the configured HTTPS bridge with a bearer secret a
   assert.match(rendered, /New York JFK/);
   assert.match(rendered, /10:30/);
   assert.match(rendered, /T5  G B12/);
-  app.handlers.press();
+  await app.handlers.press();
+  app.handlers.turn(4);
   app.handlers.turn(1);
-  app.handlers.press();
+  await app.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(app.requests.length, 2);
   assert.deepEqual(JSON.parse(app.requests.at(-1).init.body), { args: { airport: "LGW" } });
@@ -213,10 +214,12 @@ test("Crown press opens the built-in airport menu and switches to Gatwick", asyn
   const app = setup();
   await new Promise((resolve) => setTimeout(resolve, 0));
   const before = app.requests.length;
-  app.handlers.press();
+  await app.handlers.press();
+  assert.match(app.frames.at(-1).flat().join(" "), /AIRPORT OPTIONS/);
+  app.handlers.turn(4);
   assert.match(app.frames.at(-1).flat().join(" "), /CHOOSE AIRPORT/);
   app.handlers.turn(1);
-  app.handlers.press();
+  await app.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(app.requests.length, before + 1);
   assert.equal(new URL(app.requests.at(-1).url).searchParams.get("iataCode"), "LGW");
