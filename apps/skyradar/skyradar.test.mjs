@@ -23,15 +23,29 @@ function run(settings = { previewMode: true, radiusNm: "10" }) {
     location: { get: async () => ({ latitude: 51.5, longitude: -0.1, altitude: 20 }) },
     fetch: async (url, options) => { calls.push([url, options]); return { ok: true, json: async () => ({ ac: [] }) }; },
   };
-  const app = vm.runInNewContext(`${source}\n;({S, normalizeAircraft, deriveAircraft, distanceBearing, onTurn, onPress, loadAircraft, parseRouteHint, draw})`, { iolocal, Date, Math, Number, String, Array, Map, Set, Object, Promise, Error, setInterval: () => 1, clearInterval() {} });
+  const app = vm.runInNewContext(`${source}\n;({S, normalizeAircraft, deriveAircraft, distanceBearing, onTurn, onPress, onMotion, radarRotation, loadAircraft, parseRouteHint, draw})`, { iolocal, Date, Math, Number, String, Array, Map, Set, Object, Promise, Error, setInterval: () => 1, clearInterval() {} });
   return { handlers, frames, calls, app, iolocal };
 }
 
 test("manifest has three cards, only needed permissions, and synthetic preview", () => {
-  assert.equal(manifest.version, "0.1.3");
+  assert.equal(manifest.version, "0.1.4");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion"]);
   assert.equal(manifest.settings.find(x => x.key === "previewMode").default, false);
   assert.ok(manifest.settings.some(x => x.key === "receiverAddress" && x.kind === "address"));
+  assert.equal(manifest.settings.find(x => x.key === "orientation").default, "heading");
+});
+
+test("looking up increases pitch and Radar View rotates to the wearer pointing direction", () => {
+  const app = run({ previewMode: true, radiusNm: "10", orientation: "heading" });
+  app.app.S.pitch = 0;
+  app.app.onMotion({ rate: 25, samples: [[0, 0, 0, 1, 0, 0]] });
+  assert.ok(app.app.S.pitch > 0);
+  app.app.S.heading = 90;
+  app.app.S.yaw = 15;
+  assert.equal(app.app.radarRotation(), 105);
+  app.app.S.card = 0;
+  app.app.draw();
+  assert.ok(app.frames.at(-1).some(command => command[0] === "text" && command[1] === "ESE"));
 });
 
 test("preview loads fictional aircraft and Crown switches all three cards", () => {

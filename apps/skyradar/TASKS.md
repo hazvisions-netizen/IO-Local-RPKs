@@ -1,8 +1,10 @@
 # SkyRadar development tasks
 
-## Implemented in 0.1.3
+## Implemented in 0.1.4
 
 - [x] Three switchable 540 × 220 monochrome cards: Radar View, Sky View and Nearby Aircraft.
+- [x] Radar View defaults to pointing-up orientation and rotates with compass heading plus relative head yaw.
+- [x] Sky View pitch increases when the wearer looks up.
 - [x] Nearby aircraft selection, Aircraft Details, approximate Find Aircraft guidance and a reachable Back to Radar item.
 - [x] Geographic distance, bearing, approximate elevation and slant-distance calculations with manual-coordinate fallback.
 - [x] ADS-B.lol and ADS-B.fi bounded position requests, plus user-entered HTTPS tar1090 receiver mode.

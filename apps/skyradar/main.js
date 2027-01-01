@@ -15,6 +15,12 @@ const SYNTHETIC = [
 
 function wrap360(n) { return ((n % 360) + 360) % 360; }
 function wrap180(n) { return ((n + 540) % 360) - 180; }
+function radarRotation() {
+  return iolocal.settings.get("orientation") === "heading" ? wrap360((S.heading ?? 0) + S.yaw) : 0;
+}
+function compassLabel(degrees) {
+  return ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"][Math.round(wrap360(degrees) / 22.5) % 16];
+}
 function point(lat, lon) { return Number.isFinite(Number(lat)) && Number.isFinite(Number(lon)) && Math.abs(Number(lat)) <= 90 && Math.abs(Number(lon)) <= 180; }
 function distanceBearing(a, b) {
   const p1 = a.lat * RAD, p2 = b.lat * RAD, dp = (b.lat - a.lat) * RAD, dl = (b.lon - a.lon) * RAD;
@@ -81,8 +87,9 @@ function drawRadar(d) {
   const radius = config().radius, cx = 118, cy = 113, limit = radius * 6076.12, max = 91;
   for (const fraction of [1, 2 / 3, 1 / 3]) d.circle(cx, cy, max * fraction, { tone: "trace", width: 2 });
   d.line(cx - max, cy, cx + max, cy, { tone: "trace", width: 2 }); d.line(cx, cy - max, cx, cy + max, { tone: "trace", width: 2 });
-  const headingUp = iolocal.settings.get("orientation") === "heading", rotate = headingUp && S.heading != null ? S.heading : 0;
-  text(d, headingUp && S.heading == null ? "N?" : "N", cx, 34, 9, "center"); text(d, "E", 218, cy + 3, 9); text(d, "W", 16, cy + 3, 9); text(d, "S", cx, 207, 9, "center");
+  const headingUp = iolocal.settings.get("orientation") === "heading", rotate = radarRotation();
+  const directions = headingUp ? (S.heading == null ? ["AHEAD", "R", "BACK", "L"] : [rotate, rotate + 90, rotate + 180, rotate + 270].map(compassLabel)) : ["N", "E", "S", "W"];
+  text(d, directions[0], cx, 34, 9, "center"); text(d, directions[1], 218, cy + 3, 9); text(d, directions[3], 16, cy + 3, 9); text(d, directions[2], cx, 207, 9, "center");
   for (const ac of S.aircraft) {
     if (ac.distanceNm > radius) continue;
     const angle = (ac.bearing - rotate - 90) * RAD, r = Math.min(1, ac.distanceNm / radius) * max;
@@ -263,7 +270,7 @@ function onMotion(event) {
     if (!Array.isArray(sample) || sample.length < 6) continue;
     const rate = Number(event.rate) || 25, dt = 1 / rate, gz = Number(sample[5]), gx = Number(sample[3]);
     if (Number.isFinite(gz)) S.yaw = wrap180(S.yaw - gz * dt * DEG);
-    if (Number.isFinite(gx)) S.pitch = Math.max(-50, Math.min(50, S.pitch - gx * dt * DEG));
+    if (Number.isFinite(gx)) S.pitch = Math.max(-50, Math.min(50, S.pitch + gx * dt * DEG));
   }
   if (S.card === 1) draw();
 }

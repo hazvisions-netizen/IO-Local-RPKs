@@ -1,6 +1,6 @@
 {
   "package": "local.haz.skyradar",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "name": "SkyRadar",
   "iolocalIcon": "navigation",
   "subtitle": "Three switchable views of nearby aircraft.",
@@ -20,7 +20,7 @@
     { "key": "units", "label": "Distance units", "kind": "choice", "default": "nm", "options": [{ "value": "nm", "label": "Nautical miles" }, { "value": "mi", "label": "Miles" }, { "value": "km", "label": "Kilometres" }] },
     { "key": "sort", "label": "Nearby list order", "kind": "choice", "default": "distance", "options": [{ "value": "distance", "label": "Nearest first" }, { "value": "altitude", "label": "Altitude" }, { "value": "flight", "label": "Flight number" }] },
     { "key": "defaultCard", "label": "Default card", "kind": "choice", "default": "0", "options": [{ "value": "0", "label": "Radar View" }, { "value": "1", "label": "Sky View" }, { "value": "2", "label": "Nearby Aircraft" }] },
-    { "key": "orientation", "label": "Radar orientation", "kind": "choice", "default": "north", "options": [{ "value": "north", "label": "North up" }, { "value": "heading", "label": "Heading up" }] },
+    { "key": "orientation", "label": "Radar orientation", "kind": "choice", "default": "heading", "options": [{ "value": "north", "label": "North up" }, { "value": "heading", "label": "Pointing up" }] },
     { "key": "headingCorrection", "label": "Heading correction (degrees)", "kind": "number", "min": -180, "max": 180, "step": 1, "default": 0, "help": "Manual compass offset. Lens does not provide a magnetic declination value." }
   ],
   "sections": [

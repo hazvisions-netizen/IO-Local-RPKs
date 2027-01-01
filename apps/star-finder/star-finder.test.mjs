@@ -88,13 +88,27 @@ test("head-up pitch follows documented axis direction and resets gyro yaw on abs
   app.handlers.get("heading")({ calibrated: true, degrees: 180 });
   app.handlers.get("motion")({ rate: 25, time: 40, samples: [[0, 0, 1, 90, 0, 90]] });
   assert.ok(app.screen.S.pitch > 0, "positive right-axis rotation should mean looking up");
+  assert.equal(app.screen.S.pitch, 3.6, "gyro degrees per second are integrated directly");
   assert.ok(app.screen.S.yaw < 0, "positive up-axis rotation points counter-clockwise");
   app.handlers.get("turn")(0);
   assert.match(app.frames.at(-1).flat().join(" "), /TURN </);
+  assert.match(app.frames.at(-1).flat().join(" "), /LOOK 180 S/);
   app.handlers.get("heading")({ calibrated: true, degrees: 176 });
   assert.equal(app.screen.S.yaw, 0, "a fresh absolute compass sample replaces integrated yaw");
   assert.equal(app.screen.relative({ az: 176, alt: 10 }).az, 0);
   assert.ok(app.screen.relative({ az: 176, alt: 1 }).alt < 0);
+});
+
+test("Neptune remains a selectable directional target but is omitted from naked-eye Visible Now", () => {
+  const app = run();
+  app.screen.S.objects = [
+    { name: "Neptune", type: "Planet", alt: 12, az: 260, mag: 7.8 },
+    { name: "Saturn", type: "Planet", alt: 10, az: 259, mag: null }
+  ];
+  app.handlers.get("turn")(3);
+  const frame = app.frames.at(-1).flat().join(" ");
+  assert.match(frame, /Saturn/);
+  assert.doesNotMatch(frame, /Neptune/);
 });
 
 test("reverse compass setting rotates the interpreted heading by 180 degrees", () => {
