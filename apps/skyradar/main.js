@@ -65,7 +65,7 @@ function distLabel(distanceNm) {
   if (units === "mi") return `${(distanceNm * 1.15078).toFixed(1)} MI`;
   return `${distanceNm.toFixed(1)} NM`;
 }
-function text(d, value, x, y, size = 12, align = "left", tone = "normal") { d.text(String(value), x, y, { size, align, tone }); }
+function text(d, value, x, y, size = 12, align = "left", tone = "text") { d.text(String(value), x, y, { size, align, tone }); }
 function base(d) {
   d.rect(0, 0, 540, 220, { stroke: "#00ff00", fill: "#000000" });
   text(d, "SKYR A D A R".replaceAll(" ", ""), 12, 18, 12, "left", "peak");
@@ -98,13 +98,13 @@ function drawRadar(d) {
   d.line(238, 35, 238, 202, { stroke: "#005d1a", width: 1 });
   const ac = selected();
   if (!ac) { text(d, S.error || "WAITING FOR AIRCRAFT", 256, 77, 13, "left", "peak"); text(d, S.status, 256, 100, 10); return; }
-  text(d, "SELECTED AIRCRAFT", 254, 43, 9, "left", "dim"); text(d, ac.flight, 254, 72, 25, "left", "peak");
+  text(d, "SELECTED AIRCRAFT", 254, 43, 9, "left", "quiet"); text(d, ac.flight, 254, 72, 25, "left", "peak");
   text(d, ac.type || "TYPE UNKNOWN", 254, 91, 10); text(d, "ROUTE UNKNOWN", 254, 111, 11);
   d.line(254, 122, 528, 122, { stroke: "#005d1a", width: 1 });
   text(d, `ALT ${ac.altitudeFt == null ? "—" : `${Math.round(ac.altitudeFt).toLocaleString()} FT`}`, 254, 143, 10);
   text(d, `DIST ${distLabel(ac.distanceNm)}  ·  BRG ${String(Math.round(ac.bearing)).padStart(3, "0")}°`, 254, 162, 10);
   text(d, `SPD ${ac.speedKts == null ? "—" : `${Math.round(ac.speedKts)} KT`}  ·  TRK ${ac.track == null ? "—" : `${Math.round(ac.track)}°`}`, 254, 181, 10);
-  text(d, "PRESS: NEXT AIRCRAFT", 254, 201, 9, "left", "dim");
+  text(d, "PRESS: NEXT AIRCRAFT", 254, 201, 9, "left", "quiet");
 }
 function drawSky(d) {
   const yaw = S.heading == null ? S.yaw : S.yaw + S.heading;
@@ -120,31 +120,31 @@ function drawSky(d) {
     if (y == null) continue;
     placed.push({ x, y });
     d.line(x, y + 8, x, y + 16, { stroke: "#00aa32", width: 1 }); d.circle(x, y, i === 0 ? 7 : 5, { stroke: "#00ff00", fill: "#001b08" });
-    text(d, item.ac.flight.slice(0, 8), x, y + 29, 10, "center", i === 0 ? "peak" : "normal");
-    text(d, distLabel(item.ac.distanceNm), x, y + 42, 8, "center", "dim");
+    text(d, item.ac.flight.slice(0, 8), x, y + 29, 10, "center", i === 0 ? "peak" : "text");
+    text(d, distLabel(item.ac.distanceNm), x, y + 42, 8, "center", "quiet");
   }
   const focus = visible[0];
-  if (!focus) text(d, S.error || "NO AIRCRAFT IN APPROXIMATE VIEW", 270, 191, 11, "center", "dim");
+  if (!focus) text(d, S.error || "NO AIRCRAFT IN APPROXIMATE VIEW", 270, 191, 11, "center", "quiet");
   else text(d, `${focus.ac.flight}  ·  ${Math.abs(Math.round(focus.az))}° ${focus.az < 0 ? "LEFT" : "RIGHT"}  ·  ${Math.round(focus.alt)}° UP`, 270, 191, 11, "center", "peak");
-  text(d, "EXPERIMENTAL · APPROXIMATE AIM", 270, 207, 8, "center", "dim");
+  text(d, "EXPERIMENTAL · APPROXIMATE AIM", 270, 207, 8, "center", "quiet");
 }
 function drawNearby(d) {
   const radius = config().radius, rows = aircraftOrder().slice(0, 5);
   text(d, `RADIUS ${radius} NM`, 528, 43, 9, "right");
-  text(d, "FLIGHT", 24, 63, 9, "left", "dim"); text(d, "TYPE", 164, 63, 9, "left", "dim"); text(d, "ALTITUDE", 300, 63, 9, "left", "dim"); text(d, "DISTANCE", 520, 63, 9, "right", "dim");
+  text(d, "FLIGHT", 24, 63, 9, "left", "quiet"); text(d, "TYPE", 164, 63, 9, "left", "quiet"); text(d, "ALTITUDE", 300, 63, 9, "left", "quiet"); text(d, "DISTANCE", 520, 63, 9, "right", "quiet");
   d.line(16, 69, 524, 69, { stroke: "#005d1a", width: 1 });
   rows.forEach((ac, i) => {
     const y = 91 + i * 25, isSelected = i === S.selected;
     if (isSelected) d.rect(16, y - 15, 508, 21, { stroke: "#003b12", fill: "#001b08", width: 1 });
-    text(d, ac.flight.slice(0, 11), 26, y, 11, "left", isSelected ? "peak" : "normal");
+    text(d, ac.flight.slice(0, 11), 26, y, 11, "left", isSelected ? "peak" : "text");
     text(d, ac.type || "—", 164, y, 10); text(d, ac.altitudeFt == null ? "—" : `${Math.round(ac.altitudeFt).toLocaleString()} FT`, 300, y, 10);
     text(d, distLabel(ac.distanceNm), 512, y, 10, "right");
   });
   if (!rows.length) text(d, S.error || "No aircraft in range", 270, 119, 12, "center");
   const backIndex = rows.length;
   if (S.selected === backIndex) d.rect(16, 91 + backIndex * 25 - 15, 508, 21, { stroke: "#003b12", fill: "#001b08", width: 1 });
-  if (backIndex < 5) text(d, "← BACK TO RADAR", 26, 91 + backIndex * 25, 10, "left", S.selected === backIndex ? "peak" : "normal");
-  text(d, `${S.error || `SOURCE ${S.source || "—"}`} · CROWN: SCROLL · PRESS: OPEN`, 270, 207, 8, "center", "dim");
+  if (backIndex < 5) text(d, "← BACK TO RADAR", 26, 91 + backIndex * 25, 10, "left", S.selected === backIndex ? "peak" : "text");
+  text(d, `${S.error || `SOURCE ${S.source || "—"}`} · CROWN: SCROLL · PRESS: OPEN`, 270, 207, 8, "center", "quiet");
 }
 function drawDetails(d) {
   const ac = selected();
@@ -153,18 +153,18 @@ function drawDetails(d) {
   text(d, `MODEL ${ac.type || "UNKNOWN"}  ·  AIRLINE UNKNOWN`, 14, 98, 10);
   if (S.detailPage === 0) {
     const route = ac.route;
-    text(d, route ? `ROUTE HINT  ${route}` : "ORIGIN / DESTINATION UNKNOWN", 14, 121, 10, "left", route ? "peak" : "normal");
+    text(d, route ? `ROUTE HINT  ${route}` : "ORIGIN / DESTINATION UNKNOWN", 14, 121, 10, "left", route ? "peak" : "text");
     text(d, `ALT ${ac.altitudeFt == null ? "—" : `${Math.round(ac.altitudeFt).toLocaleString()} FT`}  ·  VS ${ac.verticalFpm == null ? "—" : `${ac.verticalFpm > 0 ? "+" : ""}${Math.round(ac.verticalFpm)} FT/M (EST.)`}`, 14, 143, 10);
     text(d, `SPD ${ac.speedKts == null ? "—" : `${Math.round(ac.speedKts)} KT`}  ·  TRACK ${ac.track == null ? "—" : `${Math.round(ac.track)}°`}`, 14, 165, 10);
     text(d, `RANGE ${distLabel(ac.distanceNm)}  ·  BEARING ${Math.round(ac.bearing)}°`, 14, 187, 10);
-    text(d, route ? "ROUTE IS A HISTORIC CALLSIGN HINT · UNVERIFIED" : "CROWN: FIND AIRCRAFT · PRESS: BACK", 526, 207, 8, "right", "dim");
+    text(d, route ? "ROUTE IS A HISTORIC CALLSIGN HINT · UNVERIFIED" : "CROWN: FIND AIRCRAFT · PRESS: BACK", 526, 207, 8, "right", "quiet");
   } else {
     const yaw = S.heading == null ? S.yaw : S.yaw + S.heading, delta = wrap180(ac.bearing - yaw), up = ac.elevation == null ? null : ac.elevation - S.pitch;
     text(d, "FIND AIRCRAFT · APPROXIMATE GUIDANCE", 14, 121, 11, "left", "peak");
     text(d, `${Math.abs(Math.round(delta))}° ${delta < 0 ? "LEFT" : "RIGHT"}`, 14, 151, 20, "left", "peak");
     text(d, up == null ? "VERTICAL POSITION UNKNOWN" : `${Math.abs(Math.round(up))}° ${up < 0 ? "BELOW" : "ABOVE"}`, 14, 177, 13);
     text(d, `${distLabel(ac.distanceNm)}  ·  POSITION ${Math.round(ac.ageSeconds || 0)} S OLD`, 14, 197, 10);
-    text(d, "GUIDANCE IS APPROXIMATE · CROWN: AIRCRAFT INFO · PRESS: BACK", 526, 207, 8, "right", "dim");
+    text(d, "GUIDANCE IS APPROXIMATE · CROWN: AIRCRAFT INFO · PRESS: BACK", 526, 207, 8, "right", "quiet");
   }
 }
 function draw() {

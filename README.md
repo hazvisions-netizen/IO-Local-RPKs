@@ -117,13 +117,13 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### SkyRadar
 
-**Version:** 0.1.1 - Adds three switchable aircraft views, selected-aircraft details and optional ADS-B route hints.
+**Version:** 0.1.2 - Fixes Lens text tones so every SkyRadar card and detail screen draws.
 
 **Aim:** Spot nearby aircraft from a location-centred radar, experimental head-oriented Sky View and Crown-scrolling list. Use observed aircraft callsigns and telemetry, with route hints clearly marked unverified.
 
 ![SkyRadar Radar View synthetic emulator preview](screenshots/apps/skyradar-radar.png)
 
-[SkyRadar setup, sources and limitations](apps/skyradar/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/SkyRadar/skyradar-0.1.1.rpk)
+[SkyRadar setup, sources and limitations](apps/skyradar/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/SkyRadar/skyradar-0.1.2.rpk)
 
 ## Current Capabilities and Limitations
 

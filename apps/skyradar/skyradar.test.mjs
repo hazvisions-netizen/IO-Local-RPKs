@@ -7,7 +7,10 @@ const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.me
 const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
 function run(settings = { previewMode: true, radiusNm: "10" }) {
   const handlers = new Map(), frames = [], calls = [];
-  const drawProxy = new Proxy({}, { get: (_, key) => (...args) => frames.at(-1).push([String(key), ...args]) });
+  const drawProxy = new Proxy({}, { get: (_, key) => (...args) => {
+    if (key === "text" && !["trace", "quiet", "text", "peak"].includes(args[3]?.tone)) throw new Error(`Unsupported text tone: ${args[3]?.tone}`);
+    frames.at(-1).push([String(key), ...args]);
+  } });
   const iolocal = {
     settings: { get: key => settings[key] },
     on: (event, fn) => handlers.set(event, fn),
@@ -16,12 +19,12 @@ function run(settings = { previewMode: true, radiusNm: "10" }) {
     location: { get: async () => ({ latitude: 51.5, longitude: -0.1, altitude: 20 }) },
     fetch: async (url, options) => { calls.push([url, options]); return { ok: true, json: async () => ({ ac: [] }) }; },
   };
-  const app = vm.runInNewContext(`${source}\n;({S, normalizeAircraft, deriveAircraft, distanceBearing, onTurn, onPress, loadAircraft, parseRouteHint})`, { iolocal, Date, Math, Number, String, Array, Map, Set, Object, Promise, Error, setInterval: () => 1, clearInterval() {} });
+  const app = vm.runInNewContext(`${source}\n;({S, normalizeAircraft, deriveAircraft, distanceBearing, onTurn, onPress, loadAircraft, parseRouteHint, draw})`, { iolocal, Date, Math, Number, String, Array, Map, Set, Object, Promise, Error, setInterval: () => 1, clearInterval() {} });
   return { handlers, frames, calls, app, iolocal };
 }
 
 test("manifest has three cards, only needed permissions, and synthetic preview", () => {
-  assert.equal(manifest.version, "0.1.1");
+  assert.equal(manifest.version, "0.1.2");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion"]);
   assert.equal(manifest.settings.find(x => x.key === "previewMode").default, false);
   assert.ok(manifest.settings.some(x => x.key === "receiverAddress" && x.kind === "address"));
@@ -37,6 +40,23 @@ test("preview loads fictional aircraft and Crown switches all three cards", () =
   app.handlers.get("turn")(3);
   app.handlers.get("press")(); assert.equal(app.app.S.card, 0);
   assert.match(app.frames.at(-1).flat().join(" "), /SELECTED AIRCRAFT/);
+});
+
+test("all three cards and detail screens draw with supported Lens text tones", () => {
+  const app = run();
+  app.app.S.aircraft = app.app.deriveAircraft(app.app.normalizeAircraft([
+    { hex: "tone01", flight: "TEST01", lat: 0.03, lon: -0.07, alt_baro: 12500, gs: 320, track: 245 },
+  ]));
+  for (const card of [0, 1, 2]) {
+    app.app.S.card = card;
+    app.app.S.details = false;
+    app.app.draw();
+  }
+  app.app.S.card = 2;
+  app.app.S.details = true;
+  app.app.draw();
+  app.app.S.detailPage = 1;
+  app.app.draw();
 });
 
 test("geodesy and ADS-B normalization retain valid observations and sort proximity", () => {
