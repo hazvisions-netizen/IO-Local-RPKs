@@ -6,17 +6,18 @@ import { test } from "node:test";
 const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
 const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
 function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0 }) {
-  const handlers = new Map(), frames = [], draw = new Proxy({}, { get: (_, key) => (...args) => frames.at(-1).push([String(key), ...args]) });
-  const iolocal = { settings: { get: k => settings[k] }, on: (k, fn) => handlers.set(k, fn), draw: fn => { frames.push([]); fn(draw); }, motion: { start() {}, stop() {} }, listen: { start() {}, stop() {} } };
+  const handlers = new Map(), frames = [], motionCalls = { start: 0, stop: 0 }, draw = new Proxy({}, { get: (_, key) => (...args) => frames.at(-1).push([String(key), ...args]) });
+  const iolocal = { settings: { get: k => settings[k] }, on: (k, fn) => handlers.set(k, fn), draw: fn => { frames.push([]); fn(draw); }, motion: { start() { motionCalls.start++; }, stop() { motionCalls.stop++; } }, listen: { start() {}, stop() {} } };
   const screen = vm.runInNewContext(`${source}\n;({S,OBJECTS,calculateObjects,equatorialToHorizontal,moonPosition,sunTimes})`, { iolocal, Date, Math, Number, String, Array, Set, Object, Promise, setInterval: () => 1, setTimeout, clearTimeout });
-  return { handlers, frames, screen };
+  return { handlers, frames, motionCalls, screen };
 }
 
 test("manifest limits itself to location, heading and motion and provides manual/display settings", () => {
-  assert.equal(manifest.version, "0.1.2");
+  assert.equal(manifest.version, "0.1.3");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"]);
   assert.ok(manifest.settings.some(x => x.key === "latitude"));
   assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
+  assert.ok(manifest.settings.some(x => x.key === "headingDirection"));
   assert.equal(manifest.networkHosts, undefined);
 });
 
@@ -32,6 +33,7 @@ test("local sky calculation returns bright objects with valid horizontal coordin
   assert.ok(objects.length >= 35);
   assert.ok(objects.some(o => o.name === "Sirius"));
   assert.ok(objects.some(o => o.name === "Jupiter"));
+  assert.ok(objects.some(o => o.name === "Neptune"));
   for (const object of objects) {
     assert.ok(object.az >= 0 && object.az < 360, `${object.name} azimuth`);
     assert.ok(object.alt >= -90 && object.alt <= 90, `${object.name} altitude`);
@@ -65,6 +67,38 @@ test("uncalibrated heading is not presented as a compass fix", () => {
   assert.match(app.screen.S.message, /calibration/);
   app.handlers.get("heading")({ calibrated: true, degrees: 123 });
   assert.equal(app.screen.S.heading, 123);
+});
+
+test("app opens on forward calibration and starts raw motion only after Set", () => {
+  const app = run();
+  assert.equal(app.screen.S.page, "calibrate");
+  assert.equal(app.motionCalls.start, 0);
+  assert.match(app.frames.at(-1).flat().join(" "), /LOOK STRAIGHT AHEAD/);
+  app.handlers.get("heading")({ calibrated: true, degrees: 225 });
+  app.handlers.get("press")();
+  assert.equal(app.screen.S.page, "sky");
+  assert.equal(app.screen.S.calibrated, true);
+  assert.equal(app.screen.S.heading, 225);
+  assert.equal(app.motionCalls.start, 1);
+});
+
+test("head-up pitch follows documented axis direction and resets gyro yaw on absolute compass updates", () => {
+  const app = run();
+  app.handlers.get("heading")({ calibrated: true, degrees: 180 });
+  app.handlers.get("press")();
+  app.handlers.get("motion")({ rate: 25, time: 40, samples: [[0, 0, 1, 90, 0, 90]] });
+  assert.ok(app.screen.S.pitch > 0, "positive right-axis rotation should mean looking up");
+  assert.ok(app.screen.S.yaw < 0, "positive up-axis rotation points counter-clockwise");
+  app.handlers.get("heading")({ calibrated: true, degrees: 176 });
+  assert.equal(app.screen.S.yaw, 0, "a fresh absolute compass sample replaces integrated yaw");
+  assert.equal(app.screen.relative({ az: 176, alt: 10 }).az, 0);
+  assert.ok(app.screen.relative({ az: 176, alt: 10 }).alt < 0);
+});
+
+test("reverse compass setting rotates the interpreted heading by 180 degrees", () => {
+  const app = run({ automaticLocation: false, latitude: 51.5, longitude: 0, headingDirection: "reversed" });
+  app.handlers.get("heading")({ calibrated: true, degrees: 90 });
+  assert.equal(app.screen.relative({ az: 270, alt: 0 }).az, 0);
 });
 
 test("finder provides a Crown reachable back item and registers no unsupported back event", () => {
