@@ -76,6 +76,13 @@ test("Driving HUD gallery export has a separate target for all three synthetic c
   for (const name of ["driving-hud-speed-first.png", "driving-hud-road-preview.png", "driving-hud-quiet-glance.png"]) assert.ok(server.includes(name));
 });
 
+test("Star Finder gallery export has fixed targets for all four screens", () => {
+  const server = fs.readFileSync(new URL("./server.mjs", import.meta.url), "utf8");
+  for (const name of ["star-finder-sky.png", "star-finder-find.png", "star-finder-info.png", "star-finder-tonight.png"]) assert.ok(server.includes(name));
+  const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  for (const value of ["sky", "find", "info", "tonight"]) assert.ok(html.includes(`value="${value}"`));
+});
+
 test("System Monitor uses separate synthetic entity choices for each dashboard category", () => {
   const pc = dynamicOptionsFor("local.haz.system-monitor", { key: "pcCpu", kind: "choice", group: "PC" });
   const extra = dynamicOptionsFor("local.haz.system-monitor", { key: "extras", kind: "pick" });

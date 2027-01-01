@@ -104,7 +104,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 **Version:** 0.1.0
 
-**Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading and optional head-motion aiming. The compact ephemerides and integrated motion are approximate; Lens sensors and physical-glasses behavior remain unverified.
+**Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The object picker shows a moving direction arrow. Compact ephemerides and integrated motion are approximate; Lens sensors and physical-glasses behavior remain unverified.
 
 ![Star Finder live sky synthetic emulator preview](screenshots/apps/star-finder-sky.png)
 

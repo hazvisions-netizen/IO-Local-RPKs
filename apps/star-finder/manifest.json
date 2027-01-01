@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "name": "Star Finder",
   "iolocalIcon": "star",
-  "permissions": ["iolocal.location", "iolocal.heading", "iolocal.motion"],
+  "permissions": ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"],
   "subtitle": "A local sky guide with approximate head aiming.",
   "settings": [
     { "key": "previewMode", "label": "Synthetic preview", "kind": "switch", "default": false, "help": "Shows a fixed compass and manual sample coordinates for emulator layout review. Keep off for real sensor use." },

@@ -8,7 +8,7 @@
   "networkHosts": [],
   "sections": [
     { "key": "connection", "title": "Home Assistant", "icon": "home", "fields": ["primaryAddress", "secondaryAddress", "token", "testConnection"] },
-    { "key": "pc", "title": "PC Performance", "icon": "computer", "fields": ["pcFps", "pcCpu", "pcGpu", "pcRam", "pcApp", "pcOnline"] },
+    { "key": "pc", "title": "PC Performance", "icon": "dashboard", "fields": ["pcFps", "pcCpu", "pcGpu", "pcRam", "pcApp", "pcOnline"] },
     { "key": "server", "title": "Server Monitor", "icon": "server", "fields": ["serverCpu", "serverMemory", "serverDisk", "serverUptime", "serverContainers", "serverAlerts"] },
     { "key": "network", "title": "Network Monitor", "icon": "wifi", "fields": ["netDownload", "netLiveDown", "netLiveUp", "netWan", "netLatency", "netVpn"] },
     { "key": "extras", "title": "Extra sensors", "icon": "list", "fields": ["extras", "refresh"] }

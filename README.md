@@ -101,9 +101,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Star Finder
 
-**Version:** 0.1.0 - Initial local sky guide with bright stars, approximate planet positions, directional aiming and a synthetic emulator preview.
+**Version:** 0.1.0 - Adds Crown-browsed object guidance, a moving direction arrow and press-started voice search.
 
-**Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading and optional head-motion aiming. Sensor behavior and physical-glasses rendering remain unverified.
+**Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The object picker shows a moving direction arrow. Sensor behavior and physical-glasses rendering remain unverified.
 
 ![Star Finder live sky synthetic emulator preview](screenshots/apps/star-finder-sky.png)
 

@@ -31,6 +31,8 @@ Open-Meteo's free hosted API is intended for non-commercial use and requires att
 
 The emulator's **Synthetic preview** setting uses fictional London weather and does not contact Open-Meteo or request Lens permissions. It is visibly labelled `SYNTHETIC`. The emulator renders a 540 × 220 canvas, but it does not emulate Lens permission grants, sensor events, app-populated setup callbacks, notices, background operation, or physical glasses rendering. A mocked API test checks notice scheduling logic; it does not prove Lens delivery. The screenshots in `screenshots/apps/` are synthetic emulator previews only.
 
+The most recent successful forecast stays in memory if a later refresh fails, with the error shown on screen. It is fetched again after a restart; RainWatch does not persist weather or location data.
+
 ## Build
 
 ```powershell

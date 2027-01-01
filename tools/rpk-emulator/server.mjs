@@ -34,6 +34,9 @@ const galleryTargets = new Map([
   ["local.haz.rainwatch", new Map([
     ["home", "rainwatch-home.png"], ["graph", "rainwatch-graph.png"], ["hourly", "rainwatch-hourly.png"],
   ])],
+  ["local.haz.star-finder", new Map([
+    ["sky", "star-finder-sky.png"], ["find", "star-finder-find.png"], ["info", "star-finder-info.png"], ["tonight", "star-finder-tonight.png"],
+  ])],
   ["local.haz.system-monitor", "system-monitor-pc.png"],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");

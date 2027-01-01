@@ -42,6 +42,7 @@ test("entity offer returns dynamic Home Assistant choices without assumed entity
   assert.match(result, /entities loaded/);
   assert.equal(app.offered[0].key, "pcCpu");
   assert.ok(app.offered[0].items.some((item) => item.value === "sensor.cpu"));
+  assert.ok(app.offered[0].items.every((item) => item.group === "PC"));
   assert.match(app.calls[0].options.headers.Authorization, /^Bearer test-token$/);
 });
 

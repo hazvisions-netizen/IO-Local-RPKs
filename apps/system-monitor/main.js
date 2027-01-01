@@ -35,7 +35,7 @@ async function ha(path) {
     if (response.status === 401 || response.status === 403) throw new Error("Home Assistant rejected the token");
     if (!response.ok) {
       last = new Error(`Home Assistant HTTP ${response.status}`);
-      if (available.length > 1 && (response.status === 408 || response.status === 425 || response.status >= 500)) continue;
+      if (available.length > 1 && (response.status === 404 || response.status === 408 || response.status === 425 || response.status >= 500)) continue;
       throw last;
     }
     S.route = route.name;
@@ -63,7 +63,7 @@ async function offer(key) {
     if (GROUPS[key] === "PC") return /pc|computer|gaming|game|fps|gpu|cpu|memory|ram/.test(`${id} ${item.label.toLowerCase()}`);
     if (GROUPS[key] === "Server") return /server|nas|docker|container|disk|uptime|cpu|memory|alert/.test(`${id} ${item.label.toLowerCase()}`);
     return /wan|internet|speed|bandwidth|latency|ping|vpn|network|download|upload/.test(`${id} ${item.label.toLowerCase()}`);
-  }));
+  }).map((item) => ({ ...item, group: GROUPS[key] })));
   else throw new Error("Unknown entity list");
   return `${options.length} Home Assistant entities loaded`;
 }
@@ -125,15 +125,15 @@ function rowsForPage() {
     const text = `${item.entity_id} ${friendly(item)}`.toLowerCase();
     return S.page === 0 ? /frame|temp|clock|vram|power|game|pc|gpu|cpu/.test(text)
       : S.page === 1 ? /server|temp|service|container|docker|uptime|disk|alert|host|throughput/.test(text)
-        : /pihole|pi-hole|packet|loss|latency|speed|network|wan|vpn|device|throughput/.test(text);
+        : /pihole|pi-hole|packet|loss|latency|speed|network|wan|vpn|device|throughput|uptime/.test(text);
   }).slice(0, 2);
   for (const item of relevant) rows.push({ label: friendly(item).toUpperCase().slice(0, 16), item, key: item.entity_id });
   return rows;
 }
 function drawGraph(c, item, x, y, w, h) {
   const history = S.histories[item?.entity_id] || [];
-  c.rect(x, y, w, h, { width: 2, tone: "quiet" });
   if (history.length < 2) return;
+  c.rect(x, y, w, h, { width: 2, tone: "quiet" });
   const values = history.map((p) => p.v), min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
   for (let i = 1; i < history.length; i++) {
     const x0 = x + 2 + ((i - 1) / (history.length - 1)) * (w - 4), x1 = x + 2 + (i / (history.length - 1)) * (w - 4);
@@ -160,7 +160,7 @@ function draw() {
       }
     });
     const graphRow = rows.find((row) => row.item && Number.isFinite(numeric(row.item)));
-    if (graphRow) drawGraph(c, graphRow.item, 427, 169, 97, 22);
+    if (graphRow) drawGraph(c, graphRow.item, 427, 178, 97, 17);
     c.text("< TURN: CATEGORY    PRESS: REFRESH", 14, 202, { size: 16, tone: "quiet" });
     if (S.error) c.text(S.error.slice(0, 40), 14, 178, { size: 16, tone: "text" });
     if (S.lastUpdate) c.text(`${Math.max(0, Math.round((Date.now() - S.lastUpdate) / 1000))}S`, 526, 202, { size: 16, align: "right", tone: "quiet" });

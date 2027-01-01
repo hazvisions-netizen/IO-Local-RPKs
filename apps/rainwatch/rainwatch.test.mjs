@@ -17,7 +17,7 @@ function createApp(overrides = {}) {
   const iolocal = {
     settings: { get: key => settings[key] },
     on: (name, handler) => handlers.set(name, handler),
-    fetch: async () => { throw new Error("Synthetic preview must not fetch"); },
+    fetch: overrides.fetch || (async () => { throw new Error("Synthetic preview must not fetch"); }),
     location: { get: async () => { throw new Error("Preview must not request location"); } },
     notice: { at: (when, text) => notices.push({ when, text }), cancel: () => notices.push({ cancelled: true }) },
     draw: work => {
@@ -44,6 +44,12 @@ test("opt-in rain notice schedules one forecast-based Lens notice", async () => 
   assert.equal(scheduled.length, 1);
   assert.match(scheduled[0].text, /forecast rain in/);
   assert.ok(scheduled[0].when > Date.now());
+});
+
+test("network failure remains visible on the home screen", async () => {
+  const app = createApp({ previewMode: false, coordinates: "51.507,-0.128", fetch: async () => { throw new Error("offline fixture"); } });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.ok(app.commands().some(x => x.type === "text" && x.args[0] === "offline fixture"));
 });
 
 test("synthetic preview renders at the home screen without sensor or network calls", async () => {

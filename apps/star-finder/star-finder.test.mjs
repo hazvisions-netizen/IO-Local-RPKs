@@ -7,13 +7,13 @@ const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.me
 const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
 function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0 }) {
   const handlers = new Map(), frames = [], draw = new Proxy({}, { get: (_, key) => (...args) => frames.at(-1).push([String(key), ...args]) });
-  const iolocal = { settings: { get: k => settings[k] }, on: (k, fn) => handlers.set(k, fn), draw: fn => { frames.push([]); fn(draw); }, motion: { start() {}, stop() {} } };
-  const screen = vm.runInNewContext(`${source}\n;({S,calculateObjects,equatorialToHorizontal,moonPosition,sunTimes})`, { iolocal, Date, Math, Number, String, Array, Set, Object, Promise, setInterval: () => 1 });
+  const iolocal = { settings: { get: k => settings[k] }, on: (k, fn) => handlers.set(k, fn), draw: fn => { frames.push([]); fn(draw); }, motion: { start() {}, stop() {} }, listen: { start() {}, stop() {} } };
+  const screen = vm.runInNewContext(`${source}\n;({S,OBJECTS,calculateObjects,equatorialToHorizontal,moonPosition,sunTimes})`, { iolocal, Date, Math, Number, String, Array, Set, Object, Promise, setInterval: () => 1, setTimeout, clearTimeout });
   return { handlers, frames, screen };
 }
 
 test("manifest limits itself to location, heading and motion and provides manual/display settings", () => {
-  assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion"]);
+  assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"]);
   assert.ok(manifest.settings.some(x => x.key === "latitude"));
   assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
   assert.equal(manifest.networkHosts, undefined);
@@ -39,7 +39,8 @@ test("Crown browses pages and targets, press selects, and back returns to sky", 
   assert.equal(app.screen.S.page, "find");
   const findFrame = app.frames.at(-1).flat().join(" ");
   assert.match(findFrame, /line/);
-  assert.match(findFrame, /° TO TARGET/);
+  assert.match(findFrame, /rect 220 96 100 82/);
+  assert.match(findFrame, /BELOW HORIZON|° TO TARGET/);
   app.handlers.get("press")();
   assert.equal(app.screen.S.page, "info");
   assert.equal(app.screen.S.target, "Moon");
@@ -56,4 +57,16 @@ test("uncalibrated heading is not presented as a compass fix", () => {
   assert.match(app.screen.S.message, /calibration/);
   app.handlers.get("heading")({ calibrated: true, degrees: 123 });
   assert.equal(app.screen.S.heading, 123);
+});
+
+test("voice search starts from Crown press and selects a spoken object name", () => {
+  const app = run();
+  app.handlers.get("turn")(1);
+  app.screen.S.index = app.screen.OBJECTS.length;
+  app.handlers.get("press")();
+  assert.equal(app.screen.S.listening, true);
+  app.handlers.get("listen")({ final: true, text: "Find Jupiter" });
+  assert.equal(app.screen.S.listening, false);
+  assert.equal(app.screen.S.target, "Jupiter");
+  assert.equal(app.screen.S.page, "find");
 });

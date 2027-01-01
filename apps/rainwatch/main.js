@@ -5,7 +5,7 @@ const PAGE_NAMES = ["NOW", "NEXT 60 MIN", "HOURLY"];
 let refreshTimer;
 
 function config() {
-  return { place: String(iolocal.settings.get("location") || "").trim(), coordinates: String(iolocal.settings.get("coordinates") || "").trim(), minutes: Math.max(10, Math.min(60, Number(iolocal.settings.get("refreshMinutes") || 15))), preview: iolocal.settings.get("previewMode") === true, notice: iolocal.settings.get("rainNotice") === true, lead: Math.max(0, Math.min(30, Number(iolocal.settings.get("noticeLeadMinutes") ?? 10))) };
+  return { place: String(iolocal.settings.get("location") || "").trim(), coordinates: String(iolocal.settings.get("coordinates") || "").trim(), minutes: Math.max(15, Math.min(60, Number(iolocal.settings.get("refreshMinutes") || 30))), preview: iolocal.settings.get("previewMode") === true, notice: iolocal.settings.get("rainNotice") === true, lead: Math.max(0, Math.min(30, Number(iolocal.settings.get("noticeLeadMinutes") ?? 10))) };
 }
 function parseCoordinates(value) {
   const match = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/.exec(value);
