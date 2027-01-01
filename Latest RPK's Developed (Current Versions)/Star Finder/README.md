@@ -1,11 +1,11 @@
-# Star Finder 0.1.2
+# Star Finder 0.1.3
 
 **Aim:** Local sky map and approximate directional guide for stars, planets, the Moon and selected deep-sky objects.
 
-**Package:** `star-finder-0.1.2.rpk`
+**Package:** `star-finder-0.1.3.rpk`
 
-**Features:** Crown-browsed object selection with a moving azimuth/elevation arrow and remaining angular distance; press-started voice search; object details; tonight overview; manual or optional automatic location; calibrated heading and optional relative head-motion aiming.
+**Features:** Launch-time forward calibration; live interpreted look bearing and transient turn indicator; corrected degree-per-second pitch integration; optional reversible 180° compass interpretation; Crown-browsed object selection; press-started voice search; low-precision Neptune target.
 
 **Previews:** Synthetic emulator screenshots are in `screenshots/apps/star-finder-*.png`. They show a fixed synthetic heading and manual sample location, not Lens sensors or real sky alignment.
 
-The app is offline after installation. Position accuracy is limited by compact orbital approximations; integrated motion can drift. Speech search requires the user to enable Lens Speech text and starts only after an explicit Crown press. Confirm location, calibrated heading, motion axes, update rate, speech permission and physical rendering on the exact Lens/firmware before relying on aiming.
+The app is offline after installation. Position accuracy is limited by compact orbital approximations; integrated motion can drift. Neptune is too dim for unaided-eye viewing and is excluded from Tonight's visible list. Speech search requires the user to enable Lens Speech text and starts only after an explicit Crown press. Physical sensor behavior and rendering still need confirmation on the exact Lens/firmware.

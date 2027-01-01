@@ -102,9 +102,11 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Star Finder
 
-**Version:** 0.1.0
+**Version:** 0.1.3
 
-**Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The object picker shows a moving direction arrow. Compact ephemerides and integrated motion are approximate; Lens sensors and physical-glasses behavior remain unverified.
+**Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The glasses show the interpreted look bearing and turn direction. Neptune is listed as a dim directional target. Lens sensor behavior and physical-glasses rendering remain unverified.
+
+![Star Finder forward calibration synthetic emulator preview](screenshots/apps/star-finder-calibrate.png)
 
 ![Star Finder live sky synthetic emulator preview](screenshots/apps/star-finder-sky.png)
 
@@ -115,7 +117,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
 - [Setup and limitations](apps/star-finder/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.2.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.3.rpk)
 
 ## SkyRadar
 
