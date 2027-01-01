@@ -30,8 +30,8 @@ const ROAD_REFRESH_MS = 20000;
 function config() {
   return {
     preview: iolocal.settings.get("previewMode") === true,
-    speedSize: iolocal.settings.get("speedSize") || "regular",
-    limitSize: iolocal.settings.get("limitSize") || "regular",
+    speedSize: iolocal.settings.get("speedSize") || "small",
+    limitSize: iolocal.settings.get("limitSize") || "small",
   };
 }
 
@@ -195,18 +195,18 @@ function drawLimit(c,cx,cy,r,size,over=false) {
   c.number(label,cx,cy-size/2,{height:size,align:"center",tone:over?"peak":"text"});
 }
 function speedHeight(choice, compact=false) {
-  const sizes=compact?{small:78,regular:102,large:114}:{small:88,regular:112,large:120};
-  return sizes[choice]||sizes.regular;
+  const sizes=compact?{small:36,regular:48,large:60}:{small:48,regular:64,large:78};
+  return sizes[choice]||sizes.small;
 }
 function limitMetrics(choice,label,compact=false) {
   const digits=label.length>=3;
   if(compact) {
-    const radius={small:34,regular:38,large:43}[choice]||38;
-    const height=digits?({small:23,regular:30,large:35}[choice]||30):({small:27,regular:36,large:41}[choice]||36);
+    const radius={small:24,regular:28,large:33}[choice]||24;
+    const height=digits?({small:16,regular:19,large:23}[choice]||16):({small:19,regular:23,large:27}[choice]||19);
     return {radius,height};
   }
-  const radius={small:37,regular:43,large:48}[choice]||43;
-  const height=digits?({small:27,regular:34,large:39}[choice]||34):({small:32,regular:41,large:46}[choice]||41);
+  const radius={small:27,regular:32,large:38}[choice]||27;
+  const height=digits?({small:18,regular:22,large:27}[choice]||18):({small:22,regular:27,large:32}[choice]||22);
   return {radius,height};
 }
 function drawManoeuvre(c,x,y,compact=false) {

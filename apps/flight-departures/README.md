@@ -1,6 +1,6 @@
 # Flight Departures
 
-Hosted RPK for Lens and io-local glasses. Version `0.8.0` fixes Airportia destination objects and adds local voice filtering by destination. It also reuses Airportia's MCP session between refreshes, cutting steady-state board refreshes from two HTTP calls to one while retaining session-expiry recovery. The board shows a scrollable list with flight number, destination, scheduled time and status. Gate and terminal appear when the provider includes them. Turn the Crown to scroll flights; press it to open the airport menu.
+Hosted RPK for Lens and io-local glasses. Version `0.8.1` fixes Airportia's nested scheduled-time values, including values represented as nested departure objects or hour/minute fields. It adds a visible Gate column, which shows an em dash when the provider does not supply a gate; terminal appears beside status when available. Version `0.8.0` fixed Airportia destination objects and added local voice filtering by destination. It also reuses Airportia's MCP session between refreshes, cutting steady-state board refreshes from two HTTP calls to one while retaining session-expiry recovery. The board shows a scrollable list with flight number, destination, scheduled time and status. Turn the Crown to scroll flights; press it to open the airport menu.
 
 ## Data sources
 
@@ -36,7 +36,7 @@ API Anything is an adapter around the website's own request, not an official Hea
 
 ### Airportia source limits
 
-Airportia is an optional near-now board for users who do not want to configure a credentialed provider. The app initializes MCP once, sends `notifications/initialized`, then calls `airport_board` with the selected airport and `direction: "departures"`; it sends no credential. It reuses the returned session ID for later calls and performs one fresh handshake if the server returns HTTP 404 for an expired session. It maps returned flight number, destination, local scheduled time, status, terminal and gate when present. Airportia describes up to 20 flights around now and approximate 10-minute source refreshes, so this is not a full future timetable and rapid refreshes do not make the upstream data newer. Use normal personal refreshes only; do not automate bulk requests. Flight data may be incomplete or wrong, so confirm travel details with the airline or airport. [Airportia connector details and terms](https://www.airportia.com/about/ai/).
+Airportia is an optional near-now board for users who do not want to configure a credentialed provider. The app initializes MCP once, sends `notifications/initialized`, then calls `airport_board` with the selected airport and `direction: "departures"`; it sends no credential. It reuses the returned session ID for later calls and performs one fresh handshake if the server returns HTTP 404 for an expired session. It maps returned flight number, destination, local scheduled time, status, terminal and gate when present. The Gate column stays visible and shows an em dash when the response has no gate; Airportia's board may not include terminal or gate for every flight. Airportia describes up to 20 flights around now and approximate 10-minute source refreshes, so this is not a full future timetable and rapid refreshes do not make the upstream data newer. Use normal personal refreshes only; do not automate bulk requests. Flight data may be incomplete or wrong, so confirm travel details with the airline or airport. [Airportia connector details and terms](https://www.airportia.com/about/ai/).
 
 AeroDataBox was also evaluated. Although its board endpoint and low-cost marketplace tiers are attractive, its current provider notice says using its API to build competing products requires written permission. A departures-board app is too close to that stated restriction to recommend it.
 
@@ -51,7 +51,7 @@ AeroDataBox was also evaluated. Although its board endpoint and low-cost marketp
 
 The Aviationstack key is sent as its documented `access_key` query parameter over HTTPS. API Anything's bearer token is sent in an `Authorization` header to the configured HTTPS home-service address. The quick-airport picker is app-populated during Lens setup; it is a curated list, not a live airport search.
 
-## Voice, destination filter and location (0.8.0)
+## Voice, destination filter and location (0.8.1)
 
 The glasses airport menu has **Voice search**, **Find nearest airport**, **Filter destination** and **Clear destination filter**. Each sensor action starts only after the wearer selects it and presses the Crown. Voice search sends the recognized text through the configured airport lookup. Destination filtering uses the recognized text against the destinations already loaded on the board; it makes no network request. The filter is held in memory until cleared or the app stops. Airport codes and city names both match when the provider supplies them. Location requests one fix to choose the nearest airport; it does not start a continuous location watcher. When Lens provides speed, the board displays it in km/h. Speech and location never confirm other actions.
 
@@ -66,7 +66,7 @@ From the repository root:
 ```powershell
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.8.0.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.8.1.rpk"
 ```
 
 The emulator uses synthetic departures for all three sources and does not contact Airportia, Aviationstack or a configured API Anything home service unless its separately documented Aviationstack live option is enabled. It shows a synthetic quick-airport list but does not run the real `offer` callback. See [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate provider credentials, Airportia availability or rate limits, feed coverage, Lens network approval, sensor permissions, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.

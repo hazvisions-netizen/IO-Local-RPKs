@@ -122,8 +122,13 @@ function config() {
 
 function timeText(value, depth = 0) {
   if (typeof value === "string" || typeof value === "number") return String(value);
-  if (!value || typeof value !== "object" || depth > 2) return "";
-  for (const key of ["localTime", "local_time", "scheduledTime", "scheduled_time", "time", "datetime", "dateTime", "value"]) {
+  if (!value || typeof value !== "object" || depth > 5) return "";
+  const hour = value.hour ?? value.hours;
+  const minute = value.minute ?? value.minutes;
+  if (hour !== undefined && minute !== undefined && /^\d{1,2}$/.test(String(hour)) && /^\d{1,2}$/.test(String(minute))) {
+    return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+  }
+  for (const key of ["localTime", "local_time", "scheduledTime", "scheduled_time", "scheduledDeparture", "scheduled_departure", "scheduledDepartureTime", "scheduled_departure_time", "departureTime", "departure_time", "departure", "scheduled", "estimatedTime", "estimated_time", "actualTime", "actual_time", "time", "datetime", "dateTime", "date_time", "value"]) {
     const text = timeText(value[key], depth + 1);
     if (text) return text;
   }
@@ -197,8 +202,8 @@ function flightRows(data) {
     const terminal = departure.terminal || field(flight, ["terminal", "departureTerminal", "departure_terminal"]);
     const gate = departure.gate || field(flight, ["gate", "departureGate", "departure_gate"]);
     const scheduled = departure.scheduledTime || departure.scheduled || field(flight, ["scheduledTime", "scheduled_time", "scheduled", "departureTime", "departure_time", "time"]);
-    const details = [terminal ? `T${terminal}` : "", gate ? `G ${gate}` : ""].filter(Boolean).join("  ");
-    return { flight: clean(flightNo, "Flight -"), destination: clean(destinationText(destination), "Destination -"), time: formatTime(scheduled), status: clean(status), details };
+    const details = terminal ? `T${terminal}` : "";
+    return { flight: clean(flightNo, "Flight -"), destination: clean(destinationText(destination), "Destination -"), time: formatTime(scheduled), gate: clean(gate, "—"), status: clean(status), details };
   }).sort((a, b) => a.time.localeCompare(b.time));
 }
 
@@ -264,7 +269,7 @@ async function airportiaBoard(airport, allowSessionRestart = true) {
   const endpoint = "https://www.airportia.com/mcp";
   const headers = { Accept: "application/json, text/event-stream", "Content-Type": "application/json", "MCP-Protocol-Version": "2025-03-26" };
   if (!airportiaInitialized) {
-    const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.8.0" } } }) });
+    const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.8.1" } } }) });
     if (!init.ok) throw new Error(`Airportia connection failed (${init.status})`);
     mcpPayload(await init.text());
     const session = init.headers?.get?.("mcp-session-id") || "";
@@ -291,11 +296,14 @@ async function airportiaBoard(airport, allowSessionRestart = true) {
 
 function airportiaRows(body) {
   const rows = body?.flights || body?.departures || body?.data || body?.results || [];
-  if (Array.isArray(rows)) return rows.map((item) => ({
-    type: "departure", flight: { iataNumber: item.flight_number || item.flightNumber || item.flight || item.number },
-    departure: { scheduledTime: item.scheduled_time || item.scheduledTime || item.scheduled_departure || item.scheduledDeparture || item.departure_time || item.departureTime || item.scheduled || item.time, terminal: item.terminal, gate: item.gate },
-    arrival: { airport: item.destination || item.destination_name || item.to }, status: item.status || item.flight_status,
-  }));
+  if (Array.isArray(rows)) return rows.map((item) => {
+    const departure = item.departure || {};
+    return {
+      type: "departure", flight: { iataNumber: item.flight_number || item.flightNumber || item.flight || item.number },
+      departure: { scheduledTime: item.scheduled_time || item.scheduledTime || item.scheduled_departure || item.scheduledDeparture || item.scheduled_departure_time || item.scheduledDepartureTime || item.departure_time || item.departureTime || item.local_departure_time || item.departure || item.scheduled || item.time || departure.scheduled_time || departure.scheduledTime || departure.scheduled || departure.time, terminal: item.terminal || departure.terminal, gate: item.gate || departure.gate },
+      arrival: { airport: item.destination || item.destination_name || item.to }, status: item.status || item.flight_status,
+    };
+  });
   return [];
 }
 
@@ -437,7 +445,8 @@ function draw() {
     if (S.speedKmh !== null) c.text(`${S.speedKmh} km/h`, 522, 35, { size: 13, align: "right", tone: "quiet" });
     c.text("FLIGHT", 22, 43, { size: 14, tone: "quiet" });
     c.text("DESTINATION", 146, 43, { size: 14, tone: "quiet" });
-    c.text("TIME", 396, 43, { size: 14, tone: "quiet" });
+    c.text("TIME", 358, 43, { size: 14, tone: "quiet" });
+    c.text("GATE", 462, 43, { size: 14, tone: "quiet" });
     c.line(18, 55, 522, 55, { tone: "trace" });
     const flights = destinationFlights();
     if (!flights.length) {
@@ -454,7 +463,8 @@ function draw() {
         if (selected) c.brackets(14, y - 11, 512, 29, { tone: "trace" });
         c.text(flight.flight.slice(0, 13), 24, y, { size: 17, tone: selected ? "text" : "quiet" });
         c.text(flight.destination.slice(0, 23), 146, y, { size: 17, tone: selected ? "text" : "quiet" });
-        c.text(flight.time, 406, y, { size: 17, tone: "peak" });
+        c.text(flight.time, 365, y, { size: 17, tone: "peak" });
+        c.text(flight.gate, 462, y, { size: 17, tone: flight.gate === "—" ? "quiet" : "peak" });
         const status = `${flight.status}${flight.details ? ` | ${flight.details}` : ""}`;
         c.text(status.slice(0, 58), 146, y + 15, { size: 13, tone: selected ? "peak" : "quiet" });
       });

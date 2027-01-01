@@ -34,7 +34,7 @@ function setup(overrides = {}) {
         }
         const payload = body.method === "initialize" ? { jsonrpc: "2.0", id: 1, result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: { name: "Airportia", version: "test" } } } : { jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: JSON.stringify({ flights: [
           { flight_number: "BA117", destination: { airport: { iata_code: "JFK", name: "John F Kennedy International" }, city: { name: "New York" } }, scheduled_time: { local_time: "10:30" }, status: "Boarding", terminal: "5", gate: "B12" },
-          { flight_number: "LH919", destination: { iata_code: "FRA", city: "Frankfurt" }, scheduled_time: "12:45", status: "Scheduled" },
+          { flight_number: "LH919", destination: { iata_code: "FRA", city: "Frankfurt" }, departure: { scheduled: { time: { hour: 12, minute: 45 } }, terminal: "2", gate: "A7" }, status: "Scheduled" },
         ] }) }] } };
         return { ok: true, status: 200, headers: { get: () => "synthetic-session" }, text: async () => JSON.stringify(payload) };
       }
@@ -62,7 +62,7 @@ async function settle(app) {
 
 test("manifest declares provider hosts, source choices and required credential secrets", () => {
   assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com", "www.airportia.com"]);
-  assert.equal(manifest.version, "0.8.0");
+  assert.equal(manifest.version, "0.8.1");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.listen"]);
   assert.deepEqual(manifest.settings.find((setting) => setting.key === "source")?.options.map((option) => option.value), ["aviationstack", "airportia", "api-anything"]);
   assert.equal(manifest.settings.find((setting) => setting.key === "apiKey")?.kind, "secret");
@@ -99,6 +99,9 @@ test("Airportia uses MCP airport_board without a credential and maps near-now de
   const refreshed = app.frames.at(-1).filter((call) => call[0] === "text").map((call) => String(call[1])).join(" ");
   assert.match(refreshed, /New York · JFK/);
   assert.match(refreshed, /10:30/);
+  assert.match(refreshed, /12:45/);
+  assert.match(refreshed, /GATE/);
+  assert.match(refreshed, /A7/);
   assert.doesNotMatch(refreshed, /\[object Object\]/);
 });
 
@@ -245,7 +248,8 @@ test("requests live departures and renders provider response without arrivals", 
   assert.match(rendered, /JFK/);
   assert.match(rendered, /10:30/);
   assert.match(rendered, /delayed/);
-  assert.match(rendered, /T5  G B12/);
+  assert.match(rendered, /T5/);
+  assert.match(rendered, /B12/);
   assert.doesNotMatch(rendered, /XX1/);
 });
 
@@ -269,7 +273,8 @@ test("API Anything mode calls the configured HTTPS bridge with a bearer secret a
   assert.match(rendered, /BA117/);
   assert.match(rendered, /New York JFK/);
   assert.match(rendered, /10:30/);
-  assert.match(rendered, /T5  G B12/);
+  assert.match(rendered, /T5/);
+  assert.match(rendered, /B12/);
   await app.handlers.press();
   app.handlers.turn(6);
   app.handlers.turn(1);

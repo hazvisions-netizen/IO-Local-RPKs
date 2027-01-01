@@ -33,7 +33,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Version:** 0.8.0 - Fixes Airportia's nested destination values and adds a local voice destination filter with a clear-filter action.
+**Version:** 0.8.1 - Fixes nested Airportia scheduled-time values, including nested departure objects.
 
 **Aim:** Choose or find an airport, filter its loaded departures by a spoken destination, and browse the board using Aviationstack, Airportia, or an optional user-run API Anything adapter.
 
@@ -71,7 +71,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Driving HUD
 
-**Version:** 0.1.3 - Adds phone-side size controls, compass direction and tolerant road matching that keeps a nearby result through brief GPS drift.
+**Version:** 0.1.4 - Reduces all phone-selectable speed and limit sizes substantially; Small is now the default.
 
 **Aim:** Show GPS speed in MPH, a mapped speed limit and upcoming sharp bends without navigation.
 

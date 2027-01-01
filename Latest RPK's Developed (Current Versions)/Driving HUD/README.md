@@ -1,8 +1,8 @@
-# Driving HUD 0.1.3
+# Driving HUD 0.1.4
 
-**Aim:** Show GPS speed, mapped limits and upcoming bends across three glasses cards. The iPhone setup form controls speed and speed-limit text size; the cards show compass direction and heading source.
+**Aim:** Show GPS speed, mapped limits and upcoming bends across three glasses cards. Phone setup now offers substantially smaller speed and speed-limit sizes, with Small selected by default. Compass direction and heading source remain visible.
 
-**Package:** `driving-hud-0.1.3.rpk`
+**Package:** `driving-hud-0.1.4.rpk`
 
 **Previews:** Speed First, Road Preview and Quiet Glance are saved under `screenshots/apps/driving-hud-*.png` (emulator, synthetic data only).
 
