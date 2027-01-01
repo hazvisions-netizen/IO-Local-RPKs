@@ -126,4 +126,4 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![SkyRadar Radar View synthetic emulator preview](screenshots/apps/skyradar-radar.png)
 
 - [Setup, data sources and limitations](apps/skyradar/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/SkyRadar/skyradar-0.1.2.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/SkyRadar/skyradar-0.1.3.rpk)

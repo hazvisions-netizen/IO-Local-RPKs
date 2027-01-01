@@ -67,10 +67,10 @@ function distLabel(distanceNm) {
 }
 function text(d, value, x, y, size = 12, align = "left", tone = "text") { d.text(String(value), x, y, { size, align, tone }); }
 function base(d) {
-  d.rect(0, 0, 540, 220, { stroke: "#00ff00", fill: "#000000" });
+  d.rect(0, 0, 540, 220, { tone: "trace", width: 2 });
   text(d, "SKYR A D A R".replaceAll(" ", ""), 12, 18, 12, "left", "peak");
   text(d, `${S.aircraft.length} AIRCRAFT · ${S.status}`, 528, 18, 10, "right");
-  d.line(10, 27, 530, 27, { stroke: "#007d22", width: 1 });
+  d.line(10, 27, 530, 27, { tone: "trace", width: 2 });
 }
 function aircraftOrder() {
   const sort = iolocal.settings.get("sort") || "distance";
@@ -79,8 +79,8 @@ function aircraftOrder() {
 function selected() { const rows = aircraftOrder(); return rows.length ? rows[Math.min(S.selected, rows.length - 1)] : null; }
 function drawRadar(d) {
   const radius = config().radius, cx = 118, cy = 113, limit = radius * 6076.12, max = 91;
-  for (const fraction of [1, 2 / 3, 1 / 3]) d.circle(cx, cy, max * fraction, { stroke: "#005d1a", width: 1 });
-  d.line(cx - max, cy, cx + max, cy, { stroke: "#005d1a", width: 1 }); d.line(cx, cy - max, cx, cy + max, { stroke: "#005d1a", width: 1 });
+  for (const fraction of [1, 2 / 3, 1 / 3]) d.circle(cx, cy, max * fraction, { tone: "trace", width: 2 });
+  d.line(cx - max, cy, cx + max, cy, { tone: "trace", width: 2 }); d.line(cx, cy - max, cx, cy + max, { tone: "trace", width: 2 });
   const headingUp = iolocal.settings.get("orientation") === "heading", rotate = headingUp && S.heading != null ? S.heading : 0;
   text(d, headingUp && S.heading == null ? "N?" : "N", cx, 34, 9, "center"); text(d, "E", 218, cy + 3, 9); text(d, "W", 16, cy + 3, 9); text(d, "S", cx, 207, 9, "center");
   for (const ac of S.aircraft) {
@@ -88,19 +88,19 @@ function drawRadar(d) {
     const angle = (ac.bearing - rotate - 90) * RAD, r = Math.min(1, ac.distanceNm / radius) * max;
     const x = cx + Math.cos(angle) * r, y = cy + Math.sin(angle) * r;
     const isSelected = ac === selected(), heading = ac.track == null ? null : (ac.track - rotate - 90) * RAD, size = isSelected ? 7 : 5;
-    d.circle(x, y, size, { stroke: isSelected ? "#00ff00" : "#008c2d", fill: isSelected ? "#003b12" : "#000000", width: 1 });
-    if (heading != null) d.line(x, y, x + Math.cos(heading) * 12, y + Math.sin(heading) * 12, { stroke: "#00ff00", width: 1 });
+    d.circle(x, y, size, { tone: isSelected ? "peak" : "quiet", width: 2 });
+    if (heading != null) d.line(x, y, x + Math.cos(heading) * 12, y + Math.sin(heading) * 12, { tone: "peak", width: 2 });
     if (isSelected) text(d, ac.flight.slice(0, 8), Math.min(206, x + 10), Math.max(39, y - 8), 9, "left", "peak");
   }
-  d.circle(cx, cy, 7, { stroke: "#00ff00", fill: "#003b12", width: 1 });
+  d.circle(cx, cy, 7, { tone: "peak", width: 2 });
   text(d, "▲", cx, cy + 4, 11, "center", "peak");
   text(d, `${radius} NM RANGE · ${headingUp ? "HDG UP" : "NORTH UP"}`, cx, 211, 9, "center");
-  d.line(238, 35, 238, 202, { stroke: "#005d1a", width: 1 });
+  d.line(238, 35, 238, 202, { tone: "trace", width: 2 });
   const ac = selected();
   if (!ac) { text(d, S.error || "WAITING FOR AIRCRAFT", 256, 77, 13, "left", "peak"); text(d, S.status, 256, 100, 10); return; }
   text(d, "SELECTED AIRCRAFT", 254, 43, 9, "left", "quiet"); text(d, ac.flight, 254, 72, 25, "left", "peak");
   text(d, ac.type || "TYPE UNKNOWN", 254, 91, 10); text(d, "ROUTE UNKNOWN", 254, 111, 11);
-  d.line(254, 122, 528, 122, { stroke: "#005d1a", width: 1 });
+  d.line(254, 122, 528, 122, { tone: "trace", width: 2 });
   text(d, `ALT ${ac.altitudeFt == null ? "—" : `${Math.round(ac.altitudeFt).toLocaleString()} FT`}`, 254, 143, 10);
   text(d, `DIST ${distLabel(ac.distanceNm)}  ·  BRG ${String(Math.round(ac.bearing)).padStart(3, "0")}°`, 254, 162, 10);
   text(d, `SPD ${ac.speedKts == null ? "—" : `${Math.round(ac.speedKts)} KT`}  ·  TRK ${ac.track == null ? "—" : `${Math.round(ac.track)}°`}`, 254, 181, 10);
@@ -111,15 +111,15 @@ function drawSky(d) {
   const visible = S.aircraft.map(ac => ({ ac, az: wrap180(ac.bearing - yaw), alt: ac.elevation == null ? null : ac.elevation - S.pitch }))
     .filter(x => Math.abs(x.az) <= 55 && x.alt != null && Math.abs(x.alt) <= 38).sort((a, b) => Math.hypot(a.az, a.alt) - Math.hypot(b.az, b.alt));
   text(d, `HEAD ${S.heading == null ? "--" : `${Math.round(S.heading)}°`}  ·  PITCH ${Math.round(S.pitch)}°`, 528, 43, 9, "right");
-  d.line(270, 43, 270, 174, { stroke: "#004d16", width: 1 }); d.line(28, 111, 512, 111, { stroke: "#004d16", width: 1 });
-  d.circle(270, 111, 4, { stroke: "#00ff00", fill: "#003b12" });
+  d.line(270, 43, 270, 174, { tone: "trace", width: 2 }); d.line(28, 111, 512, 111, { tone: "trace", width: 2 });
+  d.circle(270, 111, 4, { tone: "peak", width: 2 });
   const placed = [];
   for (const [i, item] of visible.slice(0, 8).entries()) {
     const x = Math.max(45, Math.min(495, 270 + item.az * 4.0)), rawY = Math.max(58, Math.min(150, 111 - item.alt * 1.25));
     const y = [0, -18, 18, -36, 36].map(offset => rawY + offset).find(candidate => candidate >= 48 && candidate <= 154 && placed.every(p => Math.hypot(p.x - x, p.y - candidate) >= 44));
     if (y == null) continue;
     placed.push({ x, y });
-    d.line(x, y + 8, x, y + 16, { stroke: "#00aa32", width: 1 }); d.circle(x, y, i === 0 ? 7 : 5, { stroke: "#00ff00", fill: "#001b08" });
+    d.line(x, y + 8, x, y + 16, { tone: "quiet", width: 2 }); d.circle(x, y, i === 0 ? 7 : 5, { tone: i === 0 ? "peak" : "text", width: 2 });
     text(d, item.ac.flight.slice(0, 8), x, y + 29, 10, "center", i === 0 ? "peak" : "text");
     text(d, distLabel(item.ac.distanceNm), x, y + 42, 8, "center", "quiet");
   }
@@ -132,17 +132,17 @@ function drawNearby(d) {
   const radius = config().radius, rows = aircraftOrder().slice(0, 5);
   text(d, `RADIUS ${radius} NM`, 528, 43, 9, "right");
   text(d, "FLIGHT", 24, 63, 9, "left", "quiet"); text(d, "TYPE", 164, 63, 9, "left", "quiet"); text(d, "ALTITUDE", 300, 63, 9, "left", "quiet"); text(d, "DISTANCE", 520, 63, 9, "right", "quiet");
-  d.line(16, 69, 524, 69, { stroke: "#005d1a", width: 1 });
+  d.line(16, 69, 524, 69, { tone: "trace", width: 2 });
   rows.forEach((ac, i) => {
     const y = 91 + i * 25, isSelected = i === S.selected;
-    if (isSelected) d.rect(16, y - 15, 508, 21, { stroke: "#003b12", fill: "#001b08", width: 1 });
+    if (isSelected) d.rect(16, y - 15, 508, 21, { tone: "trace", width: 2 });
     text(d, ac.flight.slice(0, 11), 26, y, 11, "left", isSelected ? "peak" : "text");
     text(d, ac.type || "—", 164, y, 10); text(d, ac.altitudeFt == null ? "—" : `${Math.round(ac.altitudeFt).toLocaleString()} FT`, 300, y, 10);
     text(d, distLabel(ac.distanceNm), 512, y, 10, "right");
   });
   if (!rows.length) text(d, S.error || "No aircraft in range", 270, 119, 12, "center");
   const backIndex = rows.length;
-  if (S.selected === backIndex) d.rect(16, 91 + backIndex * 25 - 15, 508, 21, { stroke: "#003b12", fill: "#001b08", width: 1 });
+  if (S.selected === backIndex) d.rect(16, 91 + backIndex * 25 - 15, 508, 21, { tone: "trace", width: 2 });
   if (backIndex < 5) text(d, "← BACK TO RADAR", 26, 91 + backIndex * 25, 10, "left", S.selected === backIndex ? "peak" : "text");
   text(d, `${S.error || `SOURCE ${S.source || "—"}`} · CROWN: SCROLL · PRESS: OPEN`, 270, 207, 8, "center", "quiet");
 }

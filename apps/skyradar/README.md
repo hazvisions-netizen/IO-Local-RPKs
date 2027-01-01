@@ -38,5 +38,5 @@ The emulator preview uses only fictional records. It does not validate Lens perm
 ```powershell
 node --check apps/skyradar/main.js
 node --test apps/skyradar/skyradar.test.mjs
-node tools/pack-rpk.mjs apps/skyradar "Latest RPK's Developed (Current Versions)/SkyRadar/skyradar-0.1.2.rpk"
+node tools/pack-rpk.mjs apps/skyradar "Latest RPK's Developed (Current Versions)/SkyRadar/skyradar-0.1.3.rpk"
 ```

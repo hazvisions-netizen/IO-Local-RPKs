@@ -9,6 +9,10 @@ function run(settings = { previewMode: true, radiusNm: "10" }) {
   const handlers = new Map(), frames = [], calls = [];
   const drawProxy = new Proxy({}, { get: (_, key) => (...args) => {
     if (key === "text" && !["trace", "quiet", "text", "peak"].includes(args[3]?.tone)) throw new Error(`Unsupported text tone: ${args[3]?.tone}`);
+    if (["line", "rect", "circle"].includes(key)) {
+      if (!Number.isInteger(args.at(-1)?.width) || args.at(-1).width < 2 || args.at(-1).width > 6) throw new Error(`Unsupported ${key} width: ${args.at(-1)?.width}`);
+      if (!["trace", "quiet", "text", "peak"].includes(args.at(-1)?.tone)) throw new Error(`Unsupported ${key} tone: ${args.at(-1)?.tone}`);
+    }
     frames.at(-1).push([String(key), ...args]);
   } });
   const iolocal = {
@@ -24,7 +28,7 @@ function run(settings = { previewMode: true, radiusNm: "10" }) {
 }
 
 test("manifest has three cards, only needed permissions, and synthetic preview", () => {
-  assert.equal(manifest.version, "0.1.2");
+  assert.equal(manifest.version, "0.1.3");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion"]);
   assert.equal(manifest.settings.find(x => x.key === "previewMode").default, false);
   assert.ok(manifest.settings.some(x => x.key === "receiverAddress" && x.kind === "address"));
