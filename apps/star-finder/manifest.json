@@ -1,0 +1,25 @@
+{
+  "package": "local.haz.star-finder",
+  "version": "0.1.0",
+  "name": "Star Finder",
+  "iolocalIcon": "star",
+  "permissions": ["iolocal.location", "iolocal.heading", "iolocal.motion"],
+  "subtitle": "A local sky guide with approximate head aiming.",
+  "settings": [
+    { "key": "latitude", "label": "Manual latitude", "kind": "number", "min": -90, "max": 90, "step": 0.01, "help": "Used when automatic location is unavailable or disabled." },
+    { "key": "longitude", "label": "Manual longitude", "kind": "number", "min": -180, "max": 180, "step": 0.01, "help": "Used when automatic location is unavailable or disabled." },
+    { "key": "automaticLocation", "label": "Use device location", "kind": "switch", "default": true, "help": "Requests one location fix for local sky calculations." },
+    { "key": "showConstellations", "label": "Constellation lines", "kind": "switch", "default": true },
+    { "key": "showStarLabels", "label": "Star labels", "kind": "switch", "default": true },
+    { "key": "showPlanetLabels", "label": "Planet labels", "kind": "switch", "default": true },
+    { "key": "density", "label": "Sky density", "kind": "choice", "default": "balanced", "options": [{"value":"sparse","label":"Sparse"},{"value":"balanced","label":"Balanced"},{"value":"rich","label":"Rich"}] },
+    { "key": "headingCorrection", "label": "Heading correction (degrees)", "kind": "number", "min": -180, "max": 180, "step": 1, "default": 0, "help": "Manual compass offset. Heading values are used as supplied; magnetic to true north correction is not available from the documented API." },
+    { "key": "orientationSensitivity", "label": "Orientation sensitivity", "kind": "number", "min": 0.5, "max": 2, "step": 0.1, "default": 1 },
+    { "key": "updateMs", "label": "Sky update (ms)", "kind": "number", "min": 100, "max": 1000, "step": 100, "default": 250 }
+  ],
+  "sections": [
+    { "key": "location", "title": "Location", "icon": "map", "fields": ["automaticLocation", "latitude", "longitude"] },
+    { "key": "display", "title": "Sky display", "icon": "brightness", "fields": ["showConstellations", "showStarLabels", "showPlanetLabels", "density", "updateMs"] },
+    { "key": "aiming", "title": "Aiming", "icon": "compass", "fields": ["headingCorrection", "orientationSensitivity"] }
+  ]
+}

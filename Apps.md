@@ -28,6 +28,21 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 - [Setup and usage](apps/flight-departures/README.md)
 - [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.8.2.rpk)
 
+## RainWatch
+
+**Version:** 1.0.0 (local testing; not published)
+
+**Aim:** Glance at current conditions, estimated rain timing and intensity, 60-minute precipitation steps and hourly rain chances using Open-Meteo forecasts. Lens location and press-started voice search are optional; no API key is required.
+
+![RainWatch home screen emulator preview](screenshots/apps/rainwatch-home.png)
+
+![RainWatch 60-minute graph emulator preview](screenshots/apps/rainwatch-graph.png)
+
+![RainWatch hourly forecast emulator preview](screenshots/apps/rainwatch-hourly.png)
+
+- [Setup, data source and limitations](apps/rainwatch/README.md)
+- [Local testing RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/RainWatch/rainwatch-1.0.0.rpk)
+
 ## Trains
 
 **Version:** 1.6.1

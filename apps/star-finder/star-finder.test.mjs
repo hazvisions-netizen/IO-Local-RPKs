@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { test } from "node:test";
+
+const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
+const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
+function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0 }) {
+  const handlers = new Map(), frames = [], draw = new Proxy({}, { get: (_, key) => (...args) => frames.at(-1).push([String(key), ...args]) });
+  const iolocal = { settings: { get: k => settings[k] }, on: (k, fn) => handlers.set(k, fn), draw: fn => { frames.push([]); fn(draw); }, motion: { start() {}, stop() {} } };
+  const screen = vm.runInNewContext(`${source}\n;({S,calculateObjects,equatorialToHorizontal,moonPosition,sunTimes})`, { iolocal, Date, Math, Number, String, Array, Set, Object, Promise, setInterval: () => 1 });
+  return { handlers, frames, screen };
+}
+
+test("manifest limits itself to location, heading and motion and provides manual/display settings", () => {
+  assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion"]);
+  assert.ok(manifest.settings.some(x => x.key === "latitude"));
+  assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
+  assert.equal(manifest.networkHosts, undefined);
+});
+
+test("local sky calculation returns bright objects with valid horizontal coordinates", () => {
+  const { screen } = run();
+  const objects = screen.calculateObjects(new Date("2027-01-01T20:00:00Z"));
+  assert.ok(objects.length >= 35);
+  assert.ok(objects.some(o => o.name === "Sirius"));
+  assert.ok(objects.some(o => o.name === "Jupiter"));
+  for (const object of objects) {
+    assert.ok(object.az >= 0 && object.az < 360, `${object.name} azimuth`);
+    assert.ok(object.alt >= -90 && object.alt <= 90, `${object.name} altitude`);
+  }
+  const moon = screen.moonPosition(new Date("2027-01-01T20:00:00Z"));
+  assert.ok(moon.phase >= 0 && moon.phase <= 1);
+});
+
+test("Crown browses pages and targets, press selects, and back returns to sky", () => {
+  const app = run();
+  app.handlers.get("turn")(1);
+  assert.equal(app.screen.S.page, "find");
+  app.handlers.get("press")();
+  assert.equal(app.screen.S.page, "info");
+  assert.equal(app.screen.S.target, "Moon");
+  app.handlers.get("back")();
+  assert.equal(app.screen.S.page, "sky");
+  app.handlers.get("turn")(-1);
+  assert.equal(app.screen.S.page, "tonight");
+});
+
+test("uncalibrated heading is not presented as a compass fix", () => {
+  const app = run();
+  app.handlers.get("heading")({ calibrated: false, degrees: 123 });
+  assert.equal(app.screen.S.heading, null);
+  assert.match(app.screen.S.message, /calibration/);
+  app.handlers.get("heading")({ calibrated: true, degrees: 123 });
+  assert.equal(app.screen.S.heading, 123);
+});

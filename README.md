@@ -41,6 +41,16 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 [Flight Departures setup and usage](apps/flight-departures/README.md) · [App catalogue](Apps.md)
 
+### RainWatch
+
+**Version:** 1.0.0 - Initial local testing release; not published.
+
+**Aim:** Glance at current conditions, estimated rain timing and intensity, 60-minute precipitation steps and hourly rain chances using Open-Meteo forecasts.
+
+![RainWatch synthetic emulator preview](screenshots/apps/rainwatch-home.png)
+
+[RainWatch setup, data source and limitations](apps/rainwatch/README.md) · [App catalogue](Apps.md)
+
 ### Trains
 
 **Version:** 1.6.1 - Reuses the UK time formatter when mapping Transitous service rows.

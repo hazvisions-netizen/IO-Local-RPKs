@@ -63,6 +63,19 @@
     .notice strong { color: #dce9df; }
     .message { min-height: 32px; padding: 10px 12px; border-radius: 9px; background: #151b17; color: #a8b4aa; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
     .message.error { color: #ffb2a9; background: #2a1918; }
+    .gyro { padding: 14px; border: 1px solid #34483a; border-radius: 13px; background: #111914; }
+    .gyro-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .gyro-heading button { padding: 7px 10px; font-size: 12px; }
+    .gyro-controls { display: flex; align-items: center; justify-content: center; gap: clamp(22px, 8vw, 70px); padding: 14px 0 2px; }
+    .joystick-wrap { display: grid; justify-items: center; gap: 7px; }
+    .joystick { position: relative; width: 144px; height: 144px; border: 1px solid #587360; border-radius: 50%; background: radial-gradient(circle, #1d2c22 0%, #141d17 68%, #101611 100%); touch-action: none; cursor: crosshair; box-shadow: inset 0 0 0 8px #ffffff05; }
+    .joystick:focus-visible { outline: 2px solid #8be9a7; outline-offset: 3px; }
+    .joystick-cross { position: absolute; background: #4e6153; opacity: .7; pointer-events: none; }
+    .joystick-cross.horizontal { top: 50%; left: 10px; right: 10px; height: 1px; }
+    .joystick-cross.vertical { left: 50%; top: 10px; bottom: 10px; width: 1px; }
+    .joystick-knob { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; border: 2px solid #b4f5c5; border-radius: 50%; background: #70d98d; box-shadow: 0 3px 15px #66e89266; transform: translate(-50%, -50%); pointer-events: none; }
+    .gyro-roll-label { min-width: min(220px, 42%); display: grid; gap: 10px; color: #b8c5bb; font-size: 12px; }
+    .gyro-roll-label input { accent-color: #8be9a7; width: 100%; }
     @media (max-width: 800px) { .shell { width: min(100% - 24px, 650px); padding-top: 20px; } .layout { grid-template-columns: 1fr; } }
     @media (max-width: 430px) { .shell { width: calc(100% - 18px); } header { align-items: flex-start; flex-direction: column; gap: 12px; } .screen-area { padding: 13px 8px; } .glasses { padding: 8px; } }
   </style>
@@ -79,7 +92,12 @@
         <div class="controls stack">
           <div class="row"><button id="prev" disabled aria-label="Turn crown backward">‹ Turn</button><button id="press" class="primary" disabled>Press</button><button id="next" disabled aria-label="Turn crown forward">Turn ›</button></div>
           <div class="row"><button id="restart" disabled>Run / Restart</button><button id="stop" disabled>Stop app</button><button id="save" disabled>Save PNG</button></div>
-          <div class="row"><select id="gallery-screen" aria-label="App gallery screenshot" disabled><option value="speed-first">Speed First screenshot</option><option value="road-preview">Road Preview screenshot</option><option value="quiet-glance">Quiet Glance screenshot</option></select><button id="save-gallery" disabled>Save current screen to app gallery</button></div>
+          <div class="row"><select id="gallery-screen" aria-label="App gallery screenshot" disabled><option value="speed-first">Speed First screenshot</option><option value="road-preview">Road Preview screenshot</option><option value="quiet-glance">Quiet Glance screenshot</option><option value="home">RainWatch home screenshot</option><option value="graph">RainWatch graph screenshot</option><option value="hourly">RainWatch hourly screenshot</option></select><button id="save-gallery" disabled>Save current screen to app gallery</button></div>
+          <section class="gyro" aria-labelledby="gyro-title">
+            <div class="gyro-heading"><div><div class="card-title" id="gyro-title">Synthetic gyro</div><div class="subtle">Drag the dot to send head movement</div></div><button id="gyro-reset" type="button">Centre</button></div>
+            <div class="gyro-controls"><div class="joystick-wrap"><div id="gyro-joystick" class="joystick" role="application" aria-label="Gyroscope joystick. Drag to change pitch and yaw; use arrow keys." tabindex="0"><div class="joystick-cross horizontal"></div><div class="joystick-cross vertical"></div><div id="gyro-knob" class="joystick-knob"></div></div><div class="subtle">Yaw ↔ · Pitch ↕</div></div><label class="gyro-roll-label">Roll <input id="gyro-roll" type="range" min="-90" max="90" value="0"><span id="gyro-values">Pitch 0° · Yaw 0° · Roll 0°</span></label></div>
+            <div class="help">Synthetic preview input only. Apps must declare <code>iolocal.motion</code> and subscribe to the motion event.</div>
+          </section>
           <div class="message" id="message" aria-live="polite">RPKs are inspected in memory and never written by this preview.</div>
         </div>
       </section>

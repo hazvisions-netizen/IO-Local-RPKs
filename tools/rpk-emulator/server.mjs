@@ -30,6 +30,9 @@ const galleryTargets = new Map([
     ["quiet-glance", "driving-hud-quiet-glance.png"],
   ])],
   ["local.haz.flappy-wings", "flappy-io-title.png"],
+  ["local.haz.rainwatch", new Map([
+    ["home", "rainwatch-home.png"], ["graph", "rainwatch-graph.png"], ["hourly", "rainwatch-hourly.png"],
+  ])],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
 

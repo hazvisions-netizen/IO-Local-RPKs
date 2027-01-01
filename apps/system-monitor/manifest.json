@@ -1,0 +1,42 @@
+{
+  "package": "local.haz.system-monitor",
+  "version": "0.1.0",
+  "name": "System Monitor",
+  "subtitle": "Home Assistant telemetry for your glasses",
+  "iolocalIcon": "chart",
+  "permissions": [],
+  "networkHosts": [],
+  "sections": [
+    { "key": "connection", "title": "Home Assistant", "icon": "home", "fields": ["primaryAddress", "secondaryAddress", "token", "testConnection"] },
+    { "key": "pc", "title": "PC Performance", "icon": "computer", "fields": ["pcFps", "pcCpu", "pcGpu", "pcRam", "pcApp", "pcOnline"] },
+    { "key": "server", "title": "Server Monitor", "icon": "server", "fields": ["serverCpu", "serverMemory", "serverDisk", "serverUptime", "serverContainers", "serverAlerts"] },
+    { "key": "network", "title": "Network Monitor", "icon": "wifi", "fields": ["netDownload", "netLiveDown", "netLiveUp", "netWan", "netLatency", "netVpn"] },
+    { "key": "extras", "title": "Extra sensors", "icon": "list", "fields": ["extras", "refresh"] }
+  ],
+  "settings": [
+    { "key": "primaryAddress", "label": "Primary Home Assistant", "kind": "address", "required": true, "help": "Enter the exact HTTPS or local address and enable it in Lens. Tailscale addresses are user-entered." },
+    { "key": "secondaryAddress", "label": "Secondary Home Assistant", "kind": "address", "help": "Optional read-only failover route. Enable this exact address in Lens too." },
+    { "key": "token", "label": "Long-lived access token", "kind": "secret", "required": true, "help": "Stored by Lens as an app secret. It is not included in the package." },
+    { "key": "testConnection", "label": "Test and load Home Assistant entities", "kind": "action" },
+    { "key": "pcFps", "label": "FPS sensor", "kind": "choice", "from": "app", "group": "PC" },
+    { "key": "pcCpu", "label": "CPU utilisation sensor", "kind": "choice", "from": "app", "group": "PC" },
+    { "key": "pcGpu", "label": "GPU utilisation sensor", "kind": "choice", "from": "app", "group": "PC" },
+    { "key": "pcRam", "label": "System RAM sensor", "kind": "choice", "from": "app", "group": "PC" },
+    { "key": "pcApp", "label": "Current game or application", "kind": "choice", "from": "app", "group": "PC" },
+    { "key": "pcOnline", "label": "PC online status", "kind": "choice", "from": "app", "group": "PC" },
+    { "key": "serverCpu", "label": "Server CPU utilisation", "kind": "choice", "from": "app", "group": "Server" },
+    { "key": "serverMemory", "label": "Server memory utilisation", "kind": "choice", "from": "app", "group": "Server" },
+    { "key": "serverDisk", "label": "Server disk usage", "kind": "choice", "from": "app", "group": "Server" },
+    { "key": "serverUptime", "label": "Server uptime", "kind": "choice", "from": "app", "group": "Server" },
+    { "key": "serverContainers", "label": "Docker availability sensor", "kind": "choice", "from": "app", "group": "Server" },
+    { "key": "serverAlerts", "label": "Active alerts sensor", "kind": "choice", "from": "app", "group": "Server" },
+    { "key": "netDownload", "label": "Last speed test download", "kind": "choice", "from": "app", "group": "Network" },
+    { "key": "netLiveDown", "label": "Live download throughput", "kind": "choice", "from": "app", "group": "Network" },
+    { "key": "netLiveUp", "label": "Live upload throughput", "kind": "choice", "from": "app", "group": "Network" },
+    { "key": "netWan", "label": "WAN status", "kind": "choice", "from": "app", "group": "Network" },
+    { "key": "netLatency", "label": "Latency sensor", "kind": "choice", "from": "app", "group": "Network" },
+    { "key": "netVpn", "label": "VPN connection status", "kind": "choice", "from": "app", "group": "Network" },
+    { "key": "extras", "label": "Additional sensors and services", "kind": "pick", "from": "app", "max": 24, "inline": true, "help": "Select temperature, frametime, VRAM, power, Pi-hole, packet loss, service, device count and other entities to show on the Extras card." },
+    { "key": "refresh", "label": "Refresh interval (seconds)", "kind": "number", "min": 5, "max": 120, "step": 5, "default": 15 }
+  ]
+}

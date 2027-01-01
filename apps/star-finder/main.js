@@ -1,0 +1,107 @@
+"use strict";
+
+// Compact bright-star catalogue. Coordinates are J2000 equatorial (degrees).
+const STARS = [
+  ["Sirius","CMa",101.287,-16.716,-1.46], ["Canopus","Car",95.988,-52.696,-0.74], ["Arcturus","Boo",213.915,19.182,-0.05],
+  ["Vega","Lyr",279.235,38.784,0.03], ["Capella","Aur",79.172,45.998,0.08], ["Rigel","Ori",78.634,-8.202,0.13],
+  ["Procyon","CMi",114.825,5.225,0.34], ["Betelgeuse","Ori",88.793,7.407,0.42], ["Altair","Aql",297.696,8.868,0.77],
+  ["Aldebaran","Tau",68.980,16.509,0.85], ["Spica","Vir",201.298,-11.161,0.98], ["Antares","Sco",247.352,-26.432,1.06],
+  ["Pollux","Gem",116.329,28.026,1.14], ["Fomalhaut","PsA",344.413,-29.622,1.16], ["Deneb","Cyg",310.358,45.280,1.25],
+  ["Regulus","Leo",152.093,11.967,1.35], ["Polaris","UMi",37.955,89.264,1.98], ["Alnilam","Ori",84.053,-1.202,1.69],
+  ["Alnitak","Ori",85.190,-1.943,1.77], ["Mintaka","Ori",83.002,-0.299,2.23], ["Bellatrix","Ori",81.283,6.350,1.64],
+  ["Saiph","Ori",86.939,-9.670,2.06], ["Dubhe","UMa",165.932,61.751,1.79], ["Merak","UMa",165.460,56.382,2.37],
+  ["Alkaid","UMa",206.885,49.313,1.86], ["Mizar","UMa",200.981,54.926,2.23], ["Alpheratz","And",2.097,29.091,2.06],
+  ["Mirach","And",17.433,35.621,2.05], ["Almach","And",30.974,42.330,2.10], ["Polaris","UMi",37.955,89.264,1.98]
+].filter((star, i, all) => all.findIndex(x => x[0] === star[0]) === i);
+const LINES = [["Betelgeuse","Bellatrix"],["Bellatrix","Mintaka"],["Mintaka","Alnilam"],["Alnilam","Alnitak"],["Alnitak","Saiph"],["Saiph","Rigel"],["Rigel","Betelgeuse"],["Dubhe","Merak"],["Merak","Mizar"],["Mizar","Alkaid"],["Alpheratz","Mirach"],["Mirach","Almach"]];
+const OBJECTS = [
+  {name:"Moon",type:"Moon",ra:0,dec:0,mag:-12.7,desc:"Earth's natural satellite"},
+  {name:"Venus",type:"Planet",ra:0,dec:0,mag:-4.0,desc:"Bright inner planet"}, {name:"Mars",type:"Planet",ra:0,dec:0,mag:1.0,desc:"The red planet"},
+  {name:"Jupiter",type:"Planet",ra:0,dec:0,mag:-2.0,desc:"Largest planet"}, {name:"Saturn",type:"Planet",ra:0,dec:0,mag:1.0,desc:"Ringed gas giant"},
+  ...STARS.filter(s=>["Polaris","Sirius","Vega","Betelgeuse","Rigel","Arcturus","Capella","Altair"].includes(s[0])).map(s=>({name:s[0],type:"Star",constellation:s[1],ra:s[2],dec:s[3],mag:s[4],desc:`Bright star in ${s[1]}`})),
+  {name:"Orion",type:"Constellation",ra:83.8,dec:0,mag:null,desc:"Hunter constellation"}, {name:"Andromeda Galaxy",type:"Galaxy",ra:10.68,dec:41.27,mag:3.4,desc:"Nearest large spiral galaxy"},
+  {name:"Pleiades",type:"Open cluster",ra:56.75,dec:24.12,mag:1.6,desc:"Seven Sisters star cluster"}
+];
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+const S = {page:"sky", index:0, menu:0, target:"", lat:51.5, lon:0, locationSource:"MANUAL", heading:null, elevation:0, yaw:0, pitch:0, motion:false, message:"", objects:[], lastCalc:0, mode:"sky"};
+
+function wrap360(v){return ((v%360)+360)%360;}
+function wrap180(v){return ((v+540)%360)-180;}
+function julianDate(date){return date.getTime()/86400000+2440587.5;}
+function lst(date,lon){const d=julianDate(date)-2451545;return wrap360(280.46061837+360.98564736629*d+lon);}
+function equatorialToHorizontal(ra,dec,lat,lon,date){
+  const H=wrap180(lst(date,lon)-ra)*RAD, d=dec*RAD, p=lat*RAD;
+  const alt=Math.asin(Math.sin(p)*Math.sin(d)+Math.cos(p)*Math.cos(d)*Math.cos(H));
+  const az=wrap360(Math.atan2(-Math.sin(H)*Math.cos(d),Math.sin(d)*Math.cos(p)-Math.cos(d)*Math.sin(p)*Math.cos(H))*DEG);
+  return {alt:alt*DEG,az};
+}
+function sunEquatorial(date){const n=julianDate(date)-2451545,L=wrap360(280.460+0.9856474*n),g=wrap360(357.528+0.9856003*n)*RAD,lambda=(L+1.915*Math.sin(g)+0.020*Math.sin(2*g))*RAD,eps=(23.439-0.0000004*n)*RAD;return {ra:wrap360(Math.atan2(Math.cos(eps)*Math.sin(lambda),Math.cos(lambda))*DEG),dec:Math.asin(Math.sin(eps)*Math.sin(lambda))*DEG};}
+function moonPosition(date){
+  const d=julianDate(date)-2451543.5,N=(125.1228-0.0529538083*d)*RAD,i=5.1454*RAD,w=(318.0634+0.1643573223*d)*RAD,e=0.0549,M=(115.3654+13.0649929509*d)*RAD;
+  let E=M+e*Math.sin(M)*(1+e*Math.cos(M)); for(let k=0;k<3;k++) E-= (E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
+  const xv=60.2666*(Math.cos(E)-e),yv=60.2666*Math.sqrt(1-e*e)*Math.sin(E),v=Math.atan2(yv,xv),r=Math.hypot(xv,yv);
+  const x=r*(Math.cos(N)*Math.cos(v+w)-Math.sin(N)*Math.sin(v+w)*Math.cos(i));
+  const y=r*(Math.sin(N)*Math.cos(v+w)+Math.cos(N)*Math.sin(v+w)*Math.cos(i));
+  const z=r*Math.sin(v+w)*Math.sin(i), lon=wrap360(Math.atan2(y,x)*DEG), lat=Math.atan2(z,Math.hypot(x,y));
+  const sun=sunEquatorial(date), eps=23.439*RAD, lambda=lon*RAD;
+  const ra=wrap360(Math.atan2(Math.sin(lambda)*Math.cos(eps)-Math.tan(lat)*Math.sin(eps),Math.cos(lambda))*DEG);
+  const dec=Math.asin(Math.sin(lat)*Math.cos(eps)+Math.cos(lat)*Math.sin(eps)*Math.sin(lambda))*DEG;
+  return {ra,dec,phase:(1-Math.cos(wrap180(ra-sun.ra)*RAD))/2};
+}
+function planetEquatorial(name,date){
+  if(name==="Moon"){const p=moonPosition(date);return {ra:p.ra,dec:p.dec,phase:p.phase};}
+  // Low precision orbital elements (J2000, linear daily rates), adequate for a directional overview only.
+  const days=julianDate(date)-2451543.5, el={Venus:[76.6799,3.3946,0.72333,0.0068,131.563,0.60213,48.0052,1.60213],Mars:[49.5574,1.8497,1.52369,0.0934,336.059,0.444410,355.433,0.524020],Jupiter:[100.4542,1.3030,5.20256,0.0485,14.331,0.215552,34.351,0.083086],Saturn:[113.6634,2.4886,9.55475,0.0555,93.057,0.566514,50.077,0.033459]}[name];
+  const [N0,i0,a,e,w0,wd,M0,Md]=el,N=(N0+0.0000001*days)*RAD,i=i0*RAD,w=(w0+wd*days)*RAD,M=(M0+Md*days)*RAD;let E=M+e*Math.sin(M)*(1+e*Math.cos(M));for(let k=0;k<4;k++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
+  const xv=a*(Math.cos(E)-e),yv=a*Math.sqrt(1-e*e)*Math.sin(E),v=Math.atan2(yv,xv),r=Math.hypot(xv,yv),x=r*(Math.cos(N)*Math.cos(v+w)-Math.sin(N)*Math.sin(v+w)*Math.cos(i)),y=r*(Math.sin(N)*Math.cos(v+w)+Math.cos(N)*Math.sin(v+w)*Math.cos(i)),z=r*Math.sin(v+w)*Math.sin(i);
+  const lon=wrap360(Math.atan2(y,x)*DEG),lat=Math.atan2(z,Math.hypot(x,y)),sun=sunEquatorial(date),eps=23.439*RAD,lambda=lon*RAD;
+  const ra=wrap360(Math.atan2(Math.sin(lambda)*Math.cos(eps)-Math.tan(lat)*Math.sin(eps),Math.cos(lambda))*DEG),dec=Math.asin(Math.sin(lat)*Math.cos(eps)+Math.cos(lat)*Math.sin(eps)*Math.sin(lambda))*DEG;
+  return {ra,dec,phase:null};
+}
+function calculateObjects(date=new Date()){
+  const out=STARS.map(([name,constellation,ra,dec,mag])=>({name,type:"Star",constellation,ra,dec,mag,...equatorialToHorizontal(ra,dec,S.lat,S.lon,date)}));
+  for(const name of ["Moon","Venus","Mars","Jupiter","Saturn"]){const p=planetEquatorial(name,date);out.push({name,type:name==="Moon"?"Moon":"Planet",ra:p.ra,dec:p.dec,mag:name==="Moon"?-12.7:null,phase:p.phase,...equatorialToHorizontal(p.ra,p.dec,S.lat,S.lon,date)});}
+  for(const [name,type,ra,dec,mag] of [["Orion","Constellation",83.8,0,null],["Andromeda Galaxy","Galaxy",10.68,41.27,3.4],["Pleiades","Open cluster",56.75,24.12,1.6]]) out.push({name,type,ra,dec,mag,...equatorialToHorizontal(ra,dec,S.lat,S.lon,date)});
+  return out;
+}
+function targetObject(){return S.objects.find(o=>o.name===S.target)||null;}
+function relative(o){const heading=S.heading==null?0:S.heading, az=wrap180(o.az-heading-S.yaw), alt=o.alt-S.elevation-S.pitch;return {az,alt,dist:Math.hypot(az,alt)};}
+function updateSky(force=false){const now=Date.now(),interval=Math.max(100,Math.min(1000,Number(iolocal.settings.get("updateMs"))||250));if(force||now-S.lastCalc>60000){S.objects=calculateObjects(new Date(now));S.lastCalc=now;}if(S.page==="sky") draw();}
+function requestLocation(){const automatic=iolocal.settings.get("automaticLocation")!==false,lat=Number(iolocal.settings.get("latitude")),lon=Number(iolocal.settings.get("longitude"));S.lat=Number.isFinite(lat)&&Math.abs(lat)<=90?lat:51.5;S.lon=Number.isFinite(lon)&&Math.abs(lon)<=180?lon:0;S.locationSource="MANUAL";if(automatic&&typeof iolocal.location?.get==="function"){S.message="Getting location";draw();iolocal.location.get().then(f=>{if(Number.isFinite(f?.latitude)&&Number.isFinite(f?.longitude)){S.lat=f.latitude;S.lon=f.longitude;S.locationSource="GPS";S.message="";}else S.message="Manual location in use";updateSky(true);}).catch(()=>{S.message="Location denied - manual coordinates";updateSky(true);});}else if(automatic) S.message="Location unavailable - manual coordinates";updateSky(true);}
+function starScreenPoint(o){const r=relative(o), fov=34, x=270+(r.az/fov)*270, y=110-(r.alt/fov)*110;return {x,y,visible:Math.abs(r.az)<fov&&Math.abs(r.alt)<fov};}
+function text(d,t,x,y,size=14,align="left",tone="normal"){d.text(t,x,y,{height:size,align,tone});}
+function base(d,title){d.clear();d.rect(0,0,540,220,{stroke:"#00ff00",fill:"#000000"});text(d,"STAR FINDER",12,20,12);text(d,title,528,20,12,"right");d.line(10,28,530,28,{stroke:"#00ff00",width:1});}
+function drawSky(d){base(d,"LIVE SKY");const density=String(iolocal.settings.get("density")||"balanced"),limit=density==="sparse"?1.4:density==="rich"?2.6:2.1,stars=S.objects.filter(o=>o.type==="Star"&&o.mag<=limit).map(o=>({...o,...starScreenPoint(o)})).filter(o=>o.visible);
+  if(iolocal.settings.get("showConstellations")!==false) for(const [a,b] of LINES){const p=stars.find(o=>o.name===a),q=stars.find(o=>o.name===b);if(p&&q)d.line(p.x,p.y,q.x,q.y,{stroke:"#00aa00",width:1});}
+  for(const o of stars){const r=Math.max(1,3.4-o.mag*.75);d.circle(o.x,o.y,r,{stroke:"#00ff00",fill:"#00ff00"});}
+  const labels=stars.filter(o=>o.name!=="Polaris").sort((a,b)=>a.mag-b.mag).slice(0,3);if(iolocal.settings.get("showStarLabels")!==false)for(const o of labels)text(d,o.name,o.x+5,o.y-3,10);
+  const planets=S.objects.filter(o=>["Moon","Planet"].includes(o.type)).map(o=>({...o,...starScreenPoint(o)})).filter(o=>o.visible);for(const o of planets){d.circle(o.x,o.y,o.name==="Moon"?4:3,{stroke:"#00ff00",fill:"#000000"});if(iolocal.settings.get("showPlanetLabels")!==false)text(d,o.name,o.x+6,o.y+3,10);}
+  d.line(262,110,278,110,{stroke:"#00ff00",width:1});d.line(270,102,270,118,{stroke:"#00ff00",width:1});
+  const target=targetObject();if(target){const r=relative(target),arrow=r.az>0?">":"<";text(d,`${arrow} ${target.name} ${Math.round(r.dist)}°`,270,195,13,"center",r.dist<3?"peak":"normal");}
+  text(d,`${S.heading==null?"--":String(Math.round(S.heading)).padStart(3,"0")}°  ${Math.round(S.elevation)}°`,12,212,11);text(d,S.locationSource,528,212,10,"right");if(S.message)text(d,S.message.slice(0,45),270,42,11,"center");
+}
+function drawFind(d){base(d,"FIND OBJECT");const item=OBJECTS[S.index%OBJECTS.length];text(d,item.name,270,74,20,"center","peak");text(d,`${item.type}${item.constellation?` · ${item.constellation}`:""}`,270,101,12,"center");text(d,"TURN CROWN TO BROWSE · PRESS TO AIM",270,134,11,"center");const live=S.objects.find(o=>o.name===item.name);if(live){const r=relative(live);text(d,live.alt<0?"BELOW HORIZON":`${r.az>0?"RIGHT":"LEFT"} ${Math.round(Math.abs(r.az))}°  UP ${Math.round(r.alt)}°`,270,165,13,"center",live.alt<0?"dim":"normal");if(live.mag!=null)text(d,`MAG ${live.mag.toFixed(1)} · ${Math.round(live.alt)}° ALT · ${Math.round(live.az)}° AZ`,270,190,10,"center");}else text(d,"POSITION CALCULATING",270,174,12,"center");}
+function drawInfo(d){base(d,"OBJECT INFO");const o=targetObject()||S.objects.find(x=>x.name==="Sirius");if(!o){text(d,"Calculating sky",270,110,14,"center");return;}const r=relative(o);text(d,o.name,16,65,19,"left","peak");text(d,`${o.type}${o.constellation?` · ${o.constellation}`:""}`,16,91,12);text(d,o.mag==null?"MAG --":`MAG ${Number(o.mag).toFixed(1)}`,16,115,12);text(d,`${Math.round(o.alt)}° ALT  ${Math.round(o.az)}° AZ`,16,139,12);text(d,o.desc||"Celestial object",16,164,11);text(d,o.alt<0?"BELOW HORIZON":`AIM ${Math.round(r.dist)}°`,524,193,12,"right");}
+function sunTimes(date){const eq=sunEquatorial(date), noon=12-(S.lon/15), decl=eq.dec*RAD,lat=S.lat*RAD,cosH=(Math.sin(-0.833*RAD)-Math.sin(lat)*Math.sin(decl))/(Math.cos(lat)*Math.cos(decl));if(cosH>1)return {rise:"--:--",set:"--:--"};if(cosH< -1)return {rise:"24H",set:"24H"};const h=Math.acos(cosH)*DEG/15;const fmt=v=>`${String(Math.floor(wrap360(v*15)/15)).padStart(2,"0")}:${String(Math.round(((v%1)+1)%1*60)).padStart(2,"0")}`;return {rise:fmt(noon-h),set:fmt(noon+h)};}
+function moonPhaseName(p){return p<0.03?"NEW":p<0.23?"CRESCENT":p<0.27?"FIRST QTR":p<0.48?"GIBBOUS":p<0.52?"FULL":p<0.73?"GIBBOUS":p<0.77?"LAST QTR":"CRESCENT";}
+function drawTonight(d){base(d,"TONIGHT");const now=new Date(),times=sunTimes(now),moon=S.objects.find(o=>o.name==="Moon"),up=S.objects.filter(o=>["Planet","Galaxy","Open cluster"].includes(o.type)&&o.alt>0).sort((a,b)=>(a.mag??5)-(b.mag??5)).slice(0,4);text(d,`${now.toLocaleDateString("en-GB",{weekday:"short",day:"2-digit",month:"short"})} · ${S.locationSource}`,12,53,12);text(d,`MOON ${moon?moonPhaseName(moon.phase):"--"}`,12,81,12);text(d,`RISE ${times.rise}  SET ${times.set}`,12,105,12);text(d,"VISIBLE NOW",12,137,11);text(d,up.map(o=>o.name).join(" · ")||"No listed targets above horizon",12,160,11);text(d,"TWILIGHT / EVENTS NOT CALCULATED",12,191,10);}
+const PAGES=["sky","find","info","tonight"];
+function draw(){if(!iolocal.draw)return;iolocal.draw(d=>{if(S.page==="sky")drawSky(d);else if(S.page==="find")drawFind(d);else if(S.page==="info")drawInfo(d);else drawTonight(d);});}
+function chooseFind(){S.page="find";S.index=Math.max(0,OBJECTS.findIndex(o=>o.name===S.target));draw();}
+function onTurn(steps){if(S.page==="find"){S.index=(S.index+steps%OBJECTS.length+OBJECTS.length)%OBJECTS.length;draw();}else{const index=(PAGES.indexOf(S.page)+steps%PAGES.length+PAGES.length)%PAGES.length;S.page=PAGES[index];draw();}}
+function onPress(){if(S.page==="sky"){chooseFind();return;}if(S.page==="find"){const obj=OBJECTS[S.index%OBJECTS.length];S.target=obj.name;S.page="info";draw();return;}if(S.page==="info"){S.page="sky";draw();return;}S.page="sky";draw();}
+function stopMotion(){if(!S.motion)return;try{iolocal.motion.stop();}catch{}S.motion=false;}
+function motion(event){if(event?.problem){S.message="Head motion unavailable - compass only";stopMotion();draw();return;}const samples=Array.isArray(event?.samples)?event.samples:[];if(!samples.length)return;const dt=1/(Number(event.rate)||25),sensitivity=Math.max(.5,Math.min(2,Number(iolocal.settings.get("orientationSensitivity"))||1));for(const sample of samples){if(!Array.isArray(sample)||sample.length<6)continue;const gx=Number(sample[3]),gz=Number(sample[5]);if(Number.isFinite(gx))S.pitch=Math.max(-35,Math.min(35,S.pitch-gx*dt*DEG*sensitivity));if(Number.isFinite(gz))S.yaw=wrap180(S.yaw-gz*dt*DEG*sensitivity);}draw();}
+iolocal.on("heading",h=>{if(h?.problem||!h?.calibrated||!Number.isFinite(h.degrees)){S.heading=null;S.message="Compass needs calibration";return;}S.heading=wrap360(h.degrees+(Number(iolocal.settings.get("headingCorrection"))||0));S.message="";});
+iolocal.on("motion",motion);
+iolocal.on("turn",onTurn);
+iolocal.on("press",onPress);
+iolocal.on("back",()=>{S.page="sky";draw();});
+iolocal.on("pause",stopMotion);
+iolocal.on("stop",stopMotion);
+iolocal.on("resume",()=>{requestLocation();});
+iolocal.on("settings",()=>{requestLocation();});
+try{if(typeof iolocal.motion?.start==="function"){iolocal.motion.start(25);S.motion=true;}else S.message="Head motion unavailable";}catch{S.message="Head motion denied - compass only";}
+requestLocation();
+setInterval(()=>updateSky(),Math.max(100,Math.min(1000,Number(iolocal.settings.get("updateMs"))||250)));
+draw();
