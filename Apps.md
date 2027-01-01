@@ -52,9 +52,9 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Driving HUD
 
-**Version:** 0.1.0
+**Version:** 0.1.1
 
-**Aim:** Show GPS speed in MPH, mapped speed limits and upcoming sharp bends across three switchable glasses cards. The optional perspective road preview places its bend cue to the left for UK traffic.
+**Aim:** Show GPS speed in MPH, mapped speed limits and upcoming sharp bends across three switchable glasses cards. Fetches OpenStreetMap road data directly with no user API key or bridge setup; the perspective road preview places its bend cue to the left for UK traffic.
 
 ![Driving HUD Speed First emulator preview with synthetic data](screenshots/apps/driving-hud-speed-first.png)
 
@@ -63,4 +63,4 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![Driving HUD Quiet Glance emulator preview with synthetic data](screenshots/apps/driving-hud-quiet-glance.png)
 
 - [Setup and usage](apps/driving-hud/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.1.rpk)

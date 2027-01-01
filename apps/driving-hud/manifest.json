@@ -1,9 +1,10 @@
 {
   "package": "local.haz.driving-hud",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Driving HUD",
   "iolocalIcon": "navigation",
   "permissions": ["iolocal.location", "iolocal.heading"],
+  "networkHosts": ["overpass.atownsend.org.uk"],
   "subtitle": "Speed, road limits and bends in three switchable cards.",
   "settings": [
     {
@@ -12,34 +13,9 @@
       "kind": "switch",
       "default": false,
       "help": "Shows fictional road data for layout review. Turn this off for live driving data."
-    },
-    {
-      "key": "serviceAddress",
-      "label": "Road service HTTPS address",
-      "kind": "address",
-      "help": "Enter the exact HTTPS address of your own read-only road-data adapter. Enable this address in Lens."
-    },
-    {
-      "key": "serviceToken",
-      "label": "Road service bearer token",
-      "kind": "secret",
-      "help": "Lens stores this privately and sends it only to your configured HTTPS address."
-    },
-    {
-      "key": "serviceSite",
-      "label": "API Anything site ID",
-      "kind": "text",
-      "help": "Leave site and operation blank for the Driving HUD map bridge."
-    },
-    {
-      "key": "serviceOperation",
-      "label": "Road snapshot read operation",
-      "kind": "text",
-      "help": "A read-only operation that returns the speed limit and road centreline ahead."
     }
   ],
   "sections": [
-    { "key": "preview", "title": "Layout preview", "icon": "glasses", "fields": ["previewMode"] },
-    { "key": "road_data", "title": "OpenFreeMap or API Anything", "icon": "map", "fields": ["serviceAddress", "serviceToken", "serviceSite", "serviceOperation"] }
+    { "key": "preview", "title": "Layout preview", "icon": "glasses", "fields": ["previewMode"] }
   ]
 }

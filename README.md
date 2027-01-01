@@ -63,7 +63,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Driving HUD
 
-**Version:** 0.1.0 - Adds three Crown-switchable cards for speed, road preview and quiet glance, with UK left-side bend cues.
+**Version:** 0.1.1 - Reads road geometry and mapped speed limits directly from a public UK and Ireland OpenStreetMap endpoint; no user API key or bridge setup.
 
 **Aim:** Show GPS speed in MPH, a mapped speed limit and upcoming sharp bends without navigation.
 

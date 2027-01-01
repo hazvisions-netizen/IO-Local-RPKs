@@ -1,6 +1,6 @@
 # Driving HUD
 
-Driving HUD is a Lens hosted RPK for io-local glasses. It shows live GPS speed in MPH, a speed limit, upcoming sharp bends and an optional perspective road preview. Turn the Crown or press to switch between **Speed First**, **Road Preview** and **Quiet Glance**. The road-preview bend marker sits on the left side of the displayed road for UK left-hand traffic; its arrow points in the direction of the bend.
+Driving HUD is a Lens hosted RPK for io-local glasses. It shows GPS speed in MPH, the mapped speed limit, upcoming sharp bends and a perspective road preview. Turn the Crown or press to switch between **Speed First**, **Road Preview** and **Quiet Glance**. The road-preview marker sits on the left side of the road for UK traffic.
 
 ![Speed First emulator preview](../../screenshots/apps/driving-hud-speed-first.png)
 
@@ -8,64 +8,24 @@ Driving HUD is a Lens hosted RPK for io-local glasses. It shows live GPS speed i
 
 ![Quiet Glance emulator preview](../../screenshots/apps/driving-hud-quiet-glance.png)
 
-## Data and setup
+## Live data
 
-Enable **Location** on the app page in Lens. The app reads the current GPS position, speed and course while it is open. Speed is calculated locally from the GPS speed. It does not save location.
+There is no API key, custom server or bridge to configure. Speed is calculated on the glasses from GPS. For road geometry and explicitly mapped speed limits, the app sends the current GPS position and course directly to the public [Britain and Ireland Overpass endpoint](https://overpass.atownsend.org.uk/api/interpreter), which serves OpenStreetMap data. The app refreshes road data no more than once every 20 seconds while open. This endpoint covers Britain and Ireland and may be slow or unavailable; the HUD keeps showing GPS speed and displays `--` when it cannot get a mapped limit. It never guesses a speed limit from the road type.
 
-Enable **Heading** for a calibrated glasses compass fallback when GPS course is missing. Looking sideways can affect this fallback. GPS course has priority. The display identifies the source. Lens build 392923 reports sensor switches, while the upstream table says Next build. Lens 1.0 (202612302023) and firmware 261231.0412 are separate identifiers.
+[OpenFreeMap](https://openfreemap.org/) also provides free map tiles with no API key. Those tiles are designed for rendering a conventional map; they do not offer the road-and-speed-limit lookup this HUD needs. The HUD draws its simplified perspective road from OpenStreetMap road geometry instead. OpenStreetMap road tags can be missing or outdated, and road matching near parallel roads or junctions can be ambiguous.
 
-### OpenFreeMap bridge
+The lookup sends the precise position and course to the public endpoint. It does not send GPS speed or save the position. Enable **Location** in Lens. **Heading** is used only as a calibrated fallback when GPS course is unavailable; GPS course takes priority. Lens build 392923 reports sensor switches, while the upstream table still says Next build. Lens 1.0 (202612302023) and firmware 261231.0412 are separate identifiers.
 
-Run the included [bridge](../../tools/driving-hud-map/) on a computer reachable from the phone. In that directory run `npm ci` with Node 22.18+, set `HUD_TOKEN` to a random secret of at least 24 characters, then run `node server.mjs`. Forward HTTPS POST /road through your HTTPS reverse proxy to loopback port 8787. Enter the HTTPS origin and token in Lens, enable the address and leave site and operation empty.
+OpenStreetMap data is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The upstream Lens documentation and release notes disagree about when location and heading APIs became available, so verify them on the installed Lens and glasses. The emulator only uses fictional preview values and does not test live network access, Lens permissions or physical glasses.
 
-The bridge receives coordinates and course at most once per six seconds. It fetches approximate area tiles from [OpenFreeMap](https://openfreemap.org/) using [OpenMapTiles](https://openmaptiles.org/) and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). For posted limits set `HUD_OVERPASS` to a trusted private Overpass interpreter URL before starting the bridge. This sends precise coordinates to that endpoint. A matched OSM way supplies both geometry and explicit limits. Otherwise vector tiles provide geometry only. The preview stops at the matched feature boundary. It cannot predict a junction choice or guarantee a correct match on parallel roads. Unknown limits show --.
+## Preview
 
-### Optional API Anything adapter
-
-Use a read-only operation. Set the exact HTTPS service address, bearer token, site ID and operation name in Lens, then enable that address for this app. The app sends a small location snapshot request at most once every 30 seconds. It sends latitude, longitude, course and the requested 900 m ahead radius only to the address you configured. The Lens secret is sent only to that address.
-
-The operation receives a POST body like:
-
-```json
-{
-  "args": {
-    "latitude": 51.5,
-    "longitude": -0.12,
-    "course": 12,
-    "radiusM": 900,
-    "speedUnit": "mph",
-    "sideOfRoad": "left"
-  }
-}
-```
-
-Return a JSON object in `data` (or directly) with the road centreline ordered in the direction of travel:
-
-```json
-{
-  "data": {
-    "roadName": "Example Road",
-    "speedLimitMph": 30,
-    "road": [
-      { "latitude": 51.5, "longitude": -0.12 },
-      { "latitude": 51.501, "longitude": -0.1202 }
-    ]
-  }
-}
-```
-
-The speed limit should be `null` when the source does not know it. Do not infer a limit from road type or country defaults. Provide up to 80 centreline points. Sharp bends are detected on-device from a direction change of at least 35 degrees; a 60 degree change is labelled **SHARP**. The adapter should match the location and course to the current road, respect directional speed-limit tags and cache its map lookups. OSM data needs suitable attribution in the adapter's user-facing setup and source notes.
-
-Turn on **Synthetic preview** to review the three cards without GPS or a service. It uses fictional data and should be off for driving.
-
-## Limits
-
-The upstream io-local guide documents the location API but its build matrix still says **Next build**, while the reported Lens release notes announce sensor switches. The emulator cannot emulate GPS permission, live service calls, Lens network approval, or physical glasses. Check those on the exact installed Lens and firmware before relying on this HUD. Map coverage and speed limits can be missing or stale; the app displays `--` when it has no limit rather than guessing.
+Turn on **Synthetic preview** in the Lens setup form to review the three cards without GPS or network access. Turn it off for live data.
 
 ## Build
 
 ```powershell
 node --check apps/driving-hud/main.js
 node --test apps/driving-hud/driving-hud.test.mjs
-node tools/pack-rpk.mjs apps/driving-hud "Latest RPK's Developed (Current Versions)/Driving HUD/driving-hud-0.1.0.rpk"
+node tools/pack-rpk.mjs apps/driving-hud "Latest RPK's Developed (Current Versions)/Driving HUD/driving-hud-0.1.1.rpk"
 ```

@@ -15,14 +15,16 @@ function run(settings = { previewMode: true }) {
     draw: (fn) => { frames.push([]); fn(drawing); },
     location: { get: async () => ({ latitude: 51.50025, longitude: -0.12001, course: 2, speed: 17 }) },
   };
-  const screen=vm.runInNewContext(source+"\n;({S,drawSpeedCard,drawRoadCard,drawQuietCard})", { iolocal, URL, Date, Math, Number, String, Array, Set, Promise, setTimeout, clearTimeout });
+  iolocal.fetch = async () => ({ok:true,json:async()=>({elements:[]})});
+  const screen=vm.runInNewContext(source+"\n;({S,drawSpeedCard,drawRoadCard,drawQuietCard,matchRoad})", { iolocal, URL, Date, Math, Number, String, Array, Set, Promise, setTimeout, clearTimeout });
   return { handlers, frames, iolocal, screen };
 }
 
-test("manifest declares location and heading and the three user-selectable HUD cards", () => {
+test("manifest declares sensors, direct no-key OSM road data and the three HUD cards", () => {
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading"]);
-  assert.equal(manifest.networkHosts, undefined);
+  assert.deepEqual(manifest.networkHosts, ["overpass.atownsend.org.uk"]);
   assert.ok(manifest.settings.some((setting) => setting.key === "previewMode" && setting.default === false));
+  assert.equal(manifest.settings.length, 1);
   assert.match(source, /SPEED FIRST/);
   assert.match(source, /ROAD PREVIEW/);
   assert.match(source, /QUIET GLANCE/);
@@ -45,20 +47,20 @@ test("synthetic preview starts with speed and bends, then Crown presses switch a
   assert.match(app.frames.at(-1).flat().join(" "), /line/);
 });
 
-test("speed is taken from GPS and API Anything remains supported", () => {
+test("speed is local GPS data and map lookups use a fixed public OSM endpoint without credentials", () => {
   assert.match(source, /fix\.speed \* 2\.236936/);
-  assert.match(source, /\/v1\/call\//);
-  assert.match(source, /Authorization: `Bearer \$\{settings\.token\}`/);
-  assert.match(source, /sideOfRoad: "left"/);
-  assert.match(source, /settings\.bridge \? 6000 : 30000/);
+  assert.match(source, /https:\/\/overpass\.atownsend\.org\.uk\/api\/interpreter/);
+  assert.match(source, /ROAD_REFRESH_MS = 20000/);
+  assert.doesNotMatch(source, /serviceToken|serviceAddress|apiEndpoint/);
+  assert.doesNotMatch(source, /Authorization:/);
 });
 
 test("calibrated heading fills missing course and GPS takes priority", async () => {
-  const app = run({serviceAddress:"https://example.org",serviceToken:"fake"});
+  const app = run({previewMode:false});
   const calls = [];
   app.iolocal.fetch = async (url,options) => {
-    calls.push([url,JSON.parse(options.body).args.course]);
-    return {ok:true,json:async()=>({road:[],speedLimitMph:30})};
+    calls.push([url,options]);
+    return {ok:true,json:async()=>({elements:[{type:"way",tags:{highway:"primary",name:"Example Road",maxspeed:"30 mph"},geometry:[{lat:51,lon:-0.001},{lat:51,lon:0},{lat:51,lon:0.001}]}]})};
   };
   const fix = {latitude:51,longitude:0,speed:10,course:null};
   app.handlers.get("location")(fix);
@@ -66,7 +68,13 @@ test("calibrated heading fills missing course and GPS takes priority", async () 
   assert.equal(calls.length,0);
   app.handlers.get("heading")({calibrated:true,degrees:90});
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(calls,[["https://example.org/road",90]]);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0][0],"https://overpass.atownsend.org.uk/api/interpreter");
+  assert.equal(calls[0][1].method,"POST");
+  assert.match(calls[0][1].body,/51%2C0/);
+  assert.equal(calls[0][1].headers.Authorization,undefined);
+  assert.equal(app.screen.S.limitMph,30);
+  assert.equal(app.screen.S.roadName,"Example Road");
   assert.match(app.frames.at(-1).flat().join(" "),/COMPASS 90/);
   app.handlers.get("location")({...fix,course:0});
   app.handlers.get("heading")({calibrated:true,degrees:180});
@@ -75,7 +83,7 @@ test("calibrated heading fills missing course and GPS takes priority", async () 
 });
 
 test("poor GPS accuracy shows a clear warning and suppresses road data", () => {
-  const app=run({serviceAddress:"https://example.org",serviceToken:"fake"});
+  const app=run({previewMode:false});
   app.handlers.get("location")({latitude:51,longitude:0,course:20,speed:12,accuracy:140});
   const text=app.frames.at(-1).flat().join(" ");
   assert.match(text,/GPS SIGNAL WEAK/);

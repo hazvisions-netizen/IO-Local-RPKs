@@ -22,30 +22,10 @@ function stop() {
   clearRoad();
 }
 
+const ROAD_DATA_URL = "https://overpass.atownsend.org.uk/api/interpreter";
+const ROAD_REFRESH_MS = 20000;
 function config() {
-  const preview = iolocal.settings.get("previewMode") === true;
-  if (preview) return { preview: true };
-  const address = String(iolocal.settings.get("serviceAddress") || "").trim();
-  const token = String(iolocal.settings.get("serviceToken") || "").trim();
-  const site = String(iolocal.settings.get("serviceSite") || "").trim();
-  const operation = String(iolocal.settings.get("serviceOperation") || "").trim();
-  let base;
-  try { base = new URL(address); } catch { return { error: "Add road service in Lens setup" }; }
-  if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) {
-    return { error: "Road-data address must be HTTPS, without credentials or query text" };
-  }
-  if (!site && !operation && token) return { base, token, bridge: true };
-  if (!token || !/^[a-zA-Z0-9_-]{1,64}$/.test(site) || !/^[a-zA-Z0-9_-]{1,64}$/.test(operation)) {
-    return { error: "Complete the API Anything token, site and read operation" };
-  }
-  if (typeof iolocal.fetch !== "function") return { error: "Lens network access is unavailable" };
-  return { preview: false, base, token, site, operation };
-}
-
-function apiEndpoint(settings) {
-  const base = new URL(settings.base.href);
-  base.pathname = `${base.pathname.replace(/\/+$/, "")}/v1/call/${encodeURIComponent(settings.site)}/${encodeURIComponent(settings.operation)}`;
-  return settings.bridge ? new URL("/road", settings.base.href).href : base.href;
+  return { preview: iolocal.settings.get("previewMode") === true };
 }
 
 function radians(degrees) { return degrees * Math.PI / 180; }
@@ -57,6 +37,43 @@ function angleDelta(a, b) { return ((b - a + 540) % 360) - 180; }
 function geoPoint(point) {
   const latitude = Number(point?.latitude ?? point?.lat), longitude = Number(point?.longitude ?? point?.lon);
   return Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 ? { latitude, longitude } : null;
+}
+function matchRoad(elements, fix) {
+  if (!Array.isArray(elements) || !fix || !Number.isFinite(fix.course)) return null;
+  const scale = 111320 * Math.cos(fix.latitude * Math.PI / 180), candidates = [];
+  for (const element of elements) {
+    const tags = element?.tags || {}, points = (element?.geometry || []).map(geoPoint).filter(Boolean);
+    if (element?.type !== "way" || points.length < 2) continue;
+    let best = null;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i-1], b = points[i];
+      const x=(a.longitude-fix.longitude)*scale, y=(a.latitude-fix.latitude)*111320;
+      const dx=(b.longitude-a.longitude)*scale, dy=(b.latitude-a.latitude)*111320;
+      const length=Math.hypot(dx,dy);
+      if (!length) continue;
+      const t=Math.max(0,Math.min(1,-(x*dx+y*dy)/(length*length)));
+      const distance=Math.hypot(x+t*dx,y+t*dy);
+      if (distance>22) continue;
+      const delta=Math.abs((Math.atan2(dx,dy)*180/Math.PI-fix.course+540)%360-180);
+      const reverse=delta>90, error=reverse?180-delta:delta;
+      if (error>45 || (reverse && ["yes","1","true"].includes(String(tags.oneway))) || (!reverse && String(tags.oneway)==="-1")) continue;
+      const score=distance+error*.35;
+      if (best && best.score<=score) continue;
+      const ahead=reverse?points.slice(0,i).reverse():points.slice(i);
+      const direction=reverse?"backward":"forward";
+      const speed=tags[`maxspeed:${direction}`] ?? tags.maxspeed;
+      const parsed=/^(\d+)(?:\s*(mph|km\/h))?$/i.exec(String(speed ?? ""));
+      const conditional=Object.keys(tags).some(key=>key.startsWith("maxspeed")&&key.includes("conditional"));
+      const speedLimitMph=parsed&&!conditional?Math.round(Number(parsed[1])*(parsed[2]?.toLowerCase()==="mph"?1:.621371)):null;
+      best={score,speedLimitMph,roadName:tags.name||tags.ref||"",road:[
+        {latitude:a.latitude+t*(b.latitude-a.latitude),longitude:a.longitude+t*(b.longitude-a.longitude)},...ahead.slice(0,79)
+      ]};
+    }
+    if (best) candidates.push(best);
+  }
+  candidates.sort((a,b)=>a.score-b.score);
+  if (!candidates.length || candidates[1]?.score-candidates[0].score<3) return null;
+  return candidates[0];
 }
 function analyseBends(points, course) {
   if (!Array.isArray(points) || points.length < 3) return null;
@@ -207,9 +224,8 @@ async function refreshRoad(force = false) {
   if (!S.fix || S.paused || S.busy) return;
   const settings = config();
   if (!settings.preview && S.fix.course == null) { S.message = "Waiting for GPS course or compass"; draw(); return; }
-  if (settings.error) { S.message = settings.error; draw(); return; }
   const now = Date.now();
-  if (!force && now - S.lastLookupAt < (settings.bridge ? 6000 : 30000)) return;
+  if (!force && now - S.lastLookupAt < ROAD_REFRESH_MS) return;
   S.lastLookupAt = now;
   if (settings.preview) {
     S.speedMph = 38;
@@ -221,21 +237,22 @@ async function refreshRoad(force = false) {
   const session = generation;
   S.busy = true;
   try {
-    const endpoint = apiEndpoint(settings);
-    const response = await iolocal.fetch(endpoint, {
+    if (typeof iolocal.fetch !== "function") throw new Error("Lens network access is unavailable");
+    const query = `[out:json][timeout:8];way(around:80,${S.fix.latitude},${S.fix.longitude})["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|service|living_street)(_link)?$"];out tags geom;`;
+    const response = await iolocal.fetch(ROAD_DATA_URL, {
       method: "POST",
-      headers: { Accept: "application/json", Authorization: `Bearer ${settings.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ args: { latitude: S.fix.latitude, longitude: S.fix.longitude, course: S.fix.course, radiusM: 900, speedUnit: "mph", sideOfRoad: "left" } }),
+      headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+      body: `data=${encodeURIComponent(query)}`,
     });
-    if (!response.ok) throw new Error(`Road-data service returned HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`Map data returned HTTP ${response.status}`);
     const body = await response.json();
     if (session !== generation) return;
-    parseSnapshot(body);
+    parseSnapshot(matchRoad(body?.elements, S.fix) || { road: [], speedLimitMph: null });
     S.updatedAt = Date.now();
   } catch (error) {
     if (session !== generation) return;
     clearRoad();
-    S.message = String(error?.message || "Road-data service unavailable").slice(0, 52);
+    S.message = String(error?.message || "Map data unavailable").slice(0, 52);
   } finally { if (session === generation) { S.busy = false; draw(); } }
 }
 
