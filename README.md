@@ -61,6 +61,14 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 [Flappy IO setup and controls](apps/flappy-wings/README.md) · [App catalogue](Apps.md)
 
+### Alien Intercept
+
+**Version:** 0.1.0 - Experimental gyroscope-aimed arcade shooter using Lens head motion.
+
+**Aim:** Aim at geometric aliens by turning the head, hold the fixed reticle to lock and fire, and survive increasingly difficult waves. Requires Lens head movement permission; physical sensor support is unverified.
+
+[Alien Intercept instructions](apps/alien-intercept/README.md) · [App catalogue](Apps.md)
+
 ### Driving HUD
 
 **Version:** 0.1.3 - Adds phone-side size controls, compass direction and tolerant road matching that keeps a nearby result through brief GPS drift.
