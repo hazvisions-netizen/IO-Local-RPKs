@@ -14,7 +14,7 @@ function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0
 }
 
 test("manifest limits itself to location, heading and motion and provides manual/display settings", () => {
-  assert.equal(manifest.version, "0.1.4");
+  assert.equal(manifest.version, "0.1.5");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"]);
   assert.ok(manifest.settings.some(x => x.key === "latitude"));
   assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
@@ -87,23 +87,43 @@ test("app opens on forward calibration and starts raw motion only after Set", ()
 test("verified RayNeo IO mode inverts yaw and pitch and resets gyro yaw on absolute compass updates", () => {
   const app = run();
   app.handlers.get("heading")({ calibrated: true, degrees: 180 });
-  app.handlers.get("motion")({ rate: 25, time: 40, samples: [[0, 0, 1, 90, 0, 90]] });
-  assert.equal(app.screen.S.pitch, -3.6, "RayNeo IO pitch sign is inverted after integrating degrees per second");
-  assert.ok(Math.abs(app.screen.S.yaw - 3.6) < 1e-9, "RayNeo IO yaw sign is inverted after integrating degrees per second");
+  app.handlers.get("motion")({ rate: 25, time: 40, samples: [[0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90]] });
+  assert.ok(app.screen.S.pitch < 0, "RayNeo IO pitch sign is inverted after integrating degrees per second");
+  assert.ok(app.screen.S.yaw > 0, "RayNeo IO yaw sign is inverted after integrating degrees per second");
   app.handlers.get("turn")(0);
   assert.match(app.frames.at(-1).flat().join(" "), /TURN > RIGHT/);
   assert.match(app.frames.at(-1).flat().join(" "), /LOOK 180 S/);
-  app.handlers.get("heading")({ calibrated: true, degrees: 176 });
+  app.handlers.get("heading")({ calibrated: true, degrees: 174 });
   assert.equal(app.screen.S.yaw, 0, "a fresh absolute compass sample replaces integrated yaw");
-  assert.equal(app.screen.relative({ az: 176, alt: 10 }).az, 0);
-  assert.ok(Math.abs(app.screen.relative({ az: 176, alt: 10 }).alt - 13.6) < 1e-9);
+  assert.equal(app.screen.relative({ az: 174, alt: 10 }).az, 0);
+  assert.ok(app.screen.relative({ az: 174, alt: 10 }).alt > 10);
+});
+
+test("gyro deadband and smoothing suppress stillness noise while retaining deliberate movement", () => {
+  const app = run();
+  for (let i = 0; i < 100; i++) app.handlers.get("motion")({ rate: 25, samples: [[0, 0, 1, 1.5, 0, -1.5]] });
+  assert.equal(app.screen.S.pitch, 0);
+  assert.equal(app.screen.S.yaw, 0);
+  app.handlers.get("motion")({ rate: 25, samples: [[0, 0, 1, 40, 0, 40]] });
+  assert.ok(app.screen.S.pitch < 0);
+  assert.ok(app.screen.S.yaw > 0);
+  assert.ok(Math.abs(app.screen.S.pitch) <= 0.8, "smoothing softens the first movement sample");
+});
+
+test("compass ignores changes under five degrees and accepts accumulated movement at the threshold", () => {
+  const app = run();
+  app.handlers.get("heading")({ calibrated: true, degrees: 100 });
+  app.handlers.get("heading")({ calibrated: true, degrees: 103 });
+  assert.equal(app.screen.S.heading, 100);
+  app.handlers.get("heading")({ calibrated: true, degrees: 105 });
+  assert.equal(app.screen.S.heading, 105);
 });
 
 test("head-motion inversion can be disabled for a different glasses axis mapping", () => {
   const app = run({ automaticLocation: false, latitude: 51.5, longitude: 0, invertHeadMotion: false });
   app.handlers.get("motion")({ rate: 25, samples: [[0, 0, 1, 90, 0, 90]] });
-  assert.equal(app.screen.S.pitch, 3.6);
-  assert.ok(Math.abs(app.screen.S.yaw + 3.6) < 1e-9);
+  assert.ok(app.screen.S.pitch > 0 && app.screen.S.pitch < 3.6);
+  assert.ok(app.screen.S.yaw < 0 && app.screen.S.yaw > -3.6);
 });
 
 test("changing gyro mapping asks for a new forward calibration before motion resumes", () => {

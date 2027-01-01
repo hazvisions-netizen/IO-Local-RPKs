@@ -101,7 +101,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Star Finder
 
-**Version:** 0.1.4 - Inverts both gyro axes by default for the verified RayNeo IO mapping, with a setup switch to restore raw axes.
+**Version:** 0.1.5 - Adds gyro deadband and smoothing plus a 5-degree compass movement threshold to reduce jitter.
 
 **Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The glasses show the interpreted look bearing and turn direction. Neptune is listed as a dim directional target. Physical sensor behavior remains unverified.
 
@@ -115,7 +115,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
-[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.4.rpk)
+[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.5.rpk)
 
 ### SkyRadar
 

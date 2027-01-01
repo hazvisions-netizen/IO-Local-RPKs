@@ -1,1 +1,1 @@
-c0f0079b2bcafc9bce7d3d25c1e27ce149b2971b7e9fde893fe3ccbe7e5026b3  star-finder-0.1.4.rpk
+67f7af1b4a137af15df8d7ffdd465b0dd92070805d98b8f7cc4f6ba8b53ac3d6  star-finder-0.1.5.rpk

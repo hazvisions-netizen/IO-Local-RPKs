@@ -1,6 +1,6 @@
 {
   "package": "local.haz.star-finder",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "name": "Star Finder",
   "iolocalIcon": "star",
   "permissions": ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"],

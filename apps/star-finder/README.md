@@ -2,7 +2,7 @@
 
 Star Finder is a local Lens hosted RPK for the RayNeo IO glasses. It draws a monochrome 540 × 220 sky map, a bright-star selection list with a moving direction arrow, object details and a compact tonight screen. It has no network destinations or external data dependency.
 
-Current release: **0.1.4**. On launch, Star Finder asks you to look straight ahead, keep your head level and press the Crown to set the forward reference. Raw motion starts only after that step. The Live Sky footer shows the interpreted heading (for example, `LOOK 259 W`) and briefly shows `TURN < LEFT` or `TURN > RIGHT` while you turn.
+Current release: **0.1.5**. On launch, Star Finder asks you to look straight ahead, keep your head level and press the Crown to set the forward reference. Raw motion starts only after that step. The Live Sky footer shows the interpreted heading (for example, `LOOK 259 W`) and briefly shows `TURN < LEFT` or `TURN > RIGHT` while you turn.
 
 ## Controls
 
@@ -12,7 +12,7 @@ Current release: **0.1.4**. On launch, Star Finder asks you to look straight ahe
 - Select **Voice Search** at the end of the finder list and press the Crown to say an object name such as “Find Jupiter”. Speech starts only after that explicit press; nearby speech may be transcribed as text by Lens. It is used only to choose a catalogue target.
 - On Find Object, Crown-turn to **Back to Sky** and press to return. Object Info and Tonight return to Live Sky with a press.
 
-Set manual latitude and longitude in Lens setup. Automatic location requests one fix when enabled; if it is denied or unavailable, the app uses the manual coordinates and displays that state. Enable Heading and Head movement in the Lens app permissions for directional aiming. Heading must report calibrated degrees. The **Compass direction** setting can switch between Normal and Reversed 180° if the live `LOOK` readout consistently points opposite your actual direction. Use **Heading correction** for a smaller offset; the API does not provide a magnetic declination value for automatic conversion to true north. **Invert head motion axes** is enabled by default for this RayNeo IO setup, following the verified Alien Intercept glasses check where both raw gyro axes moved aim opposite to head movement. Turn it off only if another physical glasses setup needs the raw mapping.
+Set manual latitude and longitude in Lens setup. Automatic location requests one fix when enabled; if it is denied or unavailable, the app uses the manual coordinates and displays that state. Enable Heading and Head movement in the Lens app permissions for directional aiming. Heading must report calibrated degrees. Compass updates under 5° are ignored until movement accumulates to at least 5° from the last accepted heading. Gyro rates under 2°/s are ignored and larger rates are smoothed to reduce stationary jitter. The **Compass direction** setting can switch between Normal and Reversed 180° if the live `LOOK` readout consistently points opposite your actual direction. Use **Heading correction** for a smaller offset; the API does not provide a magnetic declination value for automatic conversion to true north. **Invert head motion axes** is enabled by default for this RayNeo IO setup, following the verified Alien Intercept glasses check where both raw gyro axes moved aim opposite to head movement. Turn it off only if another physical glasses setup needs the raw mapping.
 
 ## Astronomy and limits
 
