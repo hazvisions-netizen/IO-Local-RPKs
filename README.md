@@ -33,7 +33,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Version:** 0.8.1 - Fixes nested Airportia scheduled-time values, including nested departure objects.
+**Version:** 0.8.2 - Keeps long status and terminal descriptors inside the destination column.
 
 **Aim:** Choose or find an airport, filter its loaded departures by a spoken destination, and browse the board using Aviationstack, Airportia, or an optional user-run API Anything adapter.
 
@@ -63,7 +63,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Alien Intercept
 
-**Version:** 0.1.0 - Experimental gyroscope-aimed arcade shooter using Lens head motion.
+**Version:** 0.1.1 - Reversed gyro aiming axes, improved response and spawn spacing, and fixed HUD counter overlap.
 
 **Aim:** Aim at geometric aliens by turning the head, hold the fixed reticle to lock and fire, and survive increasingly difficult waves. Requires Lens head movement permission; physical sensor support is unverified.
 

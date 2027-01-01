@@ -1,6 +1,6 @@
 {
   "package": "local.haz.alien-intercept",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Alien Intercept",
   "iolocalIcon": "day",
   "permissions": ["iolocal.motion"],

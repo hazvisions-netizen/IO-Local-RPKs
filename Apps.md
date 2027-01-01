@@ -19,14 +19,14 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Flight Departures
 
-**Version:** 0.8.1
+**Version:** 0.8.2
 
 **Aim:** Choose or find an airport, filter loaded departures by a spoken destination, and browse the board using Aviationstack, Airportia's near-now board, or an optional user-run API Anything adapter.
 
 ![Flight Departures board emulator preview](screenshots/apps/flight-departures-board.png)
 
 - [Setup and usage](apps/flight-departures/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.8.1.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.8.2.rpk)
 
 ## Trains
 
@@ -54,7 +54,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Alien Intercept
 
-**Version:** 0.1.0
+**Version:** 0.1.1
 
 **Aim:** Experimental stationary arcade shooter controlled by head motion. Aim with yaw and pitch, hold the reticle over an alien to fire, and survive waves. Requires `iolocal.motion`; the upstream build table and reported release notes disagree about availability, and physical behavior is unverified.
 

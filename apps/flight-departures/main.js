@@ -141,6 +141,15 @@ function formatTime(value) {
   return match ? match[1] : /^\d{2}:\d{2}/.test(raw) ? raw.slice(0, 5) : "--:--";
 }
 
+function statusLine(flight) {
+  const suffix = flight.details ? ` | ${flight.details}` : "";
+  const available = Math.max(1, 28 - suffix.length);
+  const status = flight.status.length > available
+    ? `${flight.status.slice(0, available - 1).trimEnd()}…`
+    : flight.status;
+  return `${status}${suffix}`;
+}
+
 function clean(value, fallback = "—") {
   const result = String(value || "").replace(/[\r\n\t]/g, " ").trim();
   return result ? result.slice(0, 30) : fallback;
@@ -269,7 +278,7 @@ async function airportiaBoard(airport, allowSessionRestart = true) {
   const endpoint = "https://www.airportia.com/mcp";
   const headers = { Accept: "application/json, text/event-stream", "Content-Type": "application/json", "MCP-Protocol-Version": "2025-03-26" };
   if (!airportiaInitialized) {
-    const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.8.1" } } }) });
+    const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.8.2" } } }) });
     if (!init.ok) throw new Error(`Airportia connection failed (${init.status})`);
     mcpPayload(await init.text());
     const session = init.headers?.get?.("mcp-session-id") || "";
@@ -465,8 +474,7 @@ function draw() {
         c.text(flight.destination.slice(0, 23), 146, y, { size: 17, tone: selected ? "text" : "quiet" });
         c.text(flight.time, 365, y, { size: 17, tone: "peak" });
         c.text(flight.gate, 462, y, { size: 17, tone: flight.gate === "—" ? "quiet" : "peak" });
-        const status = `${flight.status}${flight.details ? ` | ${flight.details}` : ""}`;
-        c.text(status.slice(0, 58), 146, y + 15, { size: 13, tone: selected ? "peak" : "quiet" });
+        c.text(statusLine(flight), 146, y + 15, { size: 12, tone: selected ? "peak" : "quiet" });
       });
       const footer = S.notice || (S.destinationFilter
         ? `To ${S.destinationFilter.slice(0, 18)}  ${S.selected + 1}/${flights.length} - press for airports`

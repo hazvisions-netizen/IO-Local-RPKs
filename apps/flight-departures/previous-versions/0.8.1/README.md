@@ -1,0 +1,1 @@
+# Flight Departures 0.8.1Superseded release for `local.haz.flight-departures`. Archived before preparing 0.8.2. See [the current app guide](../../README.md) for source setup, refresh and permission details.SHA-256: see `SHA256SUMS.txt`.

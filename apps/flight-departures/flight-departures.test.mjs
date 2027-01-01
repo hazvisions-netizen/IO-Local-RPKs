@@ -42,7 +42,7 @@ function setup(overrides = {}) {
         { flightNumber: "BA117", destination: "New York JFK", scheduledTime: "2026-12-31T10:30:00", status: "Boarding", terminal: "5", gate: "B12" },
       ] }) };
       return { ok: true, status: 200, json: async () => ({ ...(settings.demoPreview ? { previewOnly: true } : {}), data: [
-        { type: "departure", status: "delayed", departure: { scheduledTime: "2026-12-30T10:30:00", terminal: "5", gate: "B12" }, arrival: { iataCode: "JFK" }, flight: { iataNumber: "BA117" } },
+        { type: "departure", status: "En-Route, Arriving in 1h16'", departure: { scheduledTime: "2026-12-30T10:30:00", terminal: "5", gate: "B12" }, arrival: { iataCode: "JFK" }, flight: { iataNumber: "BA117" } },
         { type: "arrival", status: "landed", departure: {}, arrival: {}, flight: { iataNumber: "XX1" } },
       ] }) };
     },
@@ -62,7 +62,7 @@ async function settle(app) {
 
 test("manifest declares provider hosts, source choices and required credential secrets", () => {
   assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com", "www.airportia.com"]);
-  assert.equal(manifest.version, "0.8.1");
+  assert.equal(manifest.version, "0.8.2");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.listen"]);
   assert.deepEqual(manifest.settings.find((setting) => setting.key === "source")?.options.map((option) => option.value), ["aviationstack", "airportia", "api-anything"]);
   assert.equal(manifest.settings.find((setting) => setting.key === "apiKey")?.kind, "secret");
@@ -247,7 +247,10 @@ test("requests live departures and renders provider response without arrivals", 
   assert.match(rendered, /BA117/);
   assert.match(rendered, /JFK/);
   assert.match(rendered, /10:30/);
-  assert.match(rendered, /delayed/);
+  assert.match(rendered, /En-Route, Arriving in… \| T5/);
+  const statusLine = app.frames.at(-1).find((call) => call[0] === "text" && String(call[1]).startsWith("En-Route"));
+  assert.equal(statusLine[2], 146);
+  assert.ok(statusLine[1].length <= 28);
   assert.match(rendered, /T5/);
   assert.match(rendered, /B12/);
   assert.doesNotMatch(rendered, /XX1/);
