@@ -32,7 +32,10 @@ function setup(overrides = {}) {
           airportiaExpired = true;
           return { ok: false, status: 404, headers: { get: () => "synthetic-session" }, text: async () => "" };
         }
-        const payload = body.method === "initialize" ? { jsonrpc: "2.0", id: 1, result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: { name: "Airportia", version: "test" } } } : { jsonrpc: "2.0", id: 2, result: { content: [{ type: "text", text: JSON.stringify({ flights: [{ flight_number: "BA117", destination: "New York JFK", scheduled_time: "10:30", status: "Boarding", terminal: "5", gate: "B12" }] }) }] } };
+        const payload = body.method === "initialize" ? { jsonrpc: "2.0", id: 1, result: { protocolVersion: "2025-03-26", capabilities: {}, serverInfo: { name: "Airportia", version: "test" } } } : { jsonrpc: "2.0", id: body.id, result: { content: [{ type: "text", text: JSON.stringify({ flights: [
+          { flight_number: "BA117", destination: { airport: { iata_code: "JFK", name: "John F Kennedy International" }, city: { name: "New York" } }, scheduled_time: { local_time: "10:30" }, status: "Boarding", terminal: "5", gate: "B12" },
+          { flight_number: "LH919", destination: { iata_code: "FRA", city: "Frankfurt" }, scheduled_time: "12:45", status: "Scheduled" },
+        ] }) }] } };
         return { ok: true, status: 200, headers: { get: () => "synthetic-session" }, text: async () => JSON.stringify(payload) };
       }
       if (new URL(url).pathname.startsWith("/v1/call/")) return { ok: true, status: 200, json: async () => ({ ok: true, class: "ok", data: [
@@ -59,7 +62,7 @@ async function settle(app) {
 
 test("manifest declares provider hosts, source choices and required credential secrets", () => {
   assert.deepEqual(manifest.networkHosts, ["api.aviationstack.com", "www.airportia.com"]);
-  assert.equal(manifest.version, "0.7.1");
+  assert.equal(manifest.version, "0.8.0");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.listen"]);
   assert.deepEqual(manifest.settings.find((setting) => setting.key === "source")?.options.map((option) => option.value), ["aviationstack", "airportia", "api-anything"]);
   assert.equal(manifest.settings.find((setting) => setting.key === "apiKey")?.kind, "secret");
@@ -87,12 +90,39 @@ test("Airportia uses MCP airport_board without a credential and maps near-now de
   assert.deepEqual(call.params.arguments, { airport: "Heathrow", direction: "departures" });
   assert.equal(app.requests[2].init.headers.Authorization, undefined);
   assert.equal(app.requests[2].init.headers["Mcp-Session-Id"], "synthetic-session");
-  const rendered = app.frames.at(-1).flat().join(" ");
+  const rendered = app.frames.at(-1).filter((call) => call[0] === "text").map((call) => String(call[1])).join(" ");
   assert.match(rendered, /AIRPORTIA \/ NEAR-NOW/);
   assert.match(rendered, /BA117/);
   await app.actions.refresh();
   assert.equal(app.requests.length, 4);
   assert.equal(JSON.parse(app.requests[3].init.body).method, "tools/call");
+  const refreshed = app.frames.at(-1).filter((call) => call[0] === "text").map((call) => String(call[1])).join(" ");
+  assert.match(refreshed, /New York · JFK/);
+  assert.match(refreshed, /10:30/);
+  assert.doesNotMatch(refreshed, /\[object Object\]/);
+});
+
+test("spoken destination filter is local, scrollable and clearable from the Crown menu", async () => {
+  const app = setup({ source: "airportia", airport: "LHR", apiKey: "", listen: {
+    start: async () => { setTimeout(() => app.handlers.listen({ text: "New York" }), 5); },
+    stop: async () => {},
+  } });
+  await settle(app);
+  const requestCount = app.requests.length;
+  await app.handlers.press(); app.handlers.turn(3);
+  await app.handlers.press();
+  let rendered = app.frames.at(-1).flat().join(" ");
+  assert.match(rendered, /BA117/);
+  assert.doesNotMatch(rendered, /LH919/);
+  assert.match(rendered, /To New York/);
+  assert.equal(app.state.destinationFilter, "New York");
+  assert.equal(app.requests.length, requestCount);
+  await app.handlers.press(); app.handlers.turn(4);
+  await app.handlers.press();
+  rendered = app.frames.at(-1).flat().join(" ");
+  assert.equal(app.state.destinationFilter, "");
+  assert.match(rendered, /BA117/);
+  assert.match(rendered, /LH919/);
 });
 
 test("Airportia reinitializes once when its cached session has expired", async () => {
@@ -241,7 +271,7 @@ test("API Anything mode calls the configured HTTPS bridge with a bearer secret a
   assert.match(rendered, /10:30/);
   assert.match(rendered, /T5  G B12/);
   await app.handlers.press();
-  app.handlers.turn(4);
+  app.handlers.turn(6);
   app.handlers.turn(1);
   await app.handlers.press();
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -265,7 +295,7 @@ test("Crown press opens the built-in airport menu and switches to Gatwick", asyn
   const before = app.requests.length;
   await app.handlers.press();
   assert.match(app.frames.at(-1).flat().join(" "), /AIRPORT OPTIONS/);
-  app.handlers.turn(4);
+  app.handlers.turn(6);
   assert.match(app.frames.at(-1).flat().join(" "), /CHOOSE AIRPORT/);
   app.handlers.turn(1);
   await app.handlers.press();

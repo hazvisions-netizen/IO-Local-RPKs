@@ -33,9 +33,9 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Flight Departures
 
-**Version:** 0.7.1 - Reuses the Airportia MCP session so routine refreshes make one tool call instead of repeating the handshake.
+**Version:** 0.8.0 - Fixes Airportia's nested destination values and adds a local voice destination filter with a clear-filter action.
 
-**Aim:** Choose or find an airport and browse its departures on the glasses, using Aviationstack, Airportia's near-now board, or an optional user-run API Anything adapter.
+**Aim:** Choose or find an airport, filter its loaded departures by a spoken destination, and browse the board using Aviationstack, Airportia, or an optional user-run API Anything adapter.
 
 ![Flight Departures board preview](screenshots/apps/flight-departures-board.png)
 
@@ -63,7 +63,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Driving HUD
 
-**Version:** 0.1.1 - Reads road geometry and mapped speed limits directly from a public UK and Ireland OpenStreetMap endpoint; no user API key or bridge setup.
+**Version:** 0.1.3 - Adds phone-side size controls, compass direction and tolerant road matching that keeps a nearby result through brief GPS drift.
 
 **Aim:** Show GPS speed in MPH, a mapped speed limit and upcoming sharp bends without navigation.
 

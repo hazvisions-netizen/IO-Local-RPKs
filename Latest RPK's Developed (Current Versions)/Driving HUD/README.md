@@ -1,9 +1,9 @@
-# Driving HUD 0.1.1
+# Driving HUD 0.1.3
 
-**Aim:** Show GPS speed in MPH, mapped speed limits and upcoming sharp bends across three switchable glasses cards, using direct no-key OpenStreetMap road queries without a user-hosted bridge.
+**Aim:** Show GPS speed, mapped limits and upcoming bends across three glasses cards. The iPhone setup form controls speed and speed-limit text size; the cards show compass direction and heading source.
 
-**Package:** `driving-hud-0.1.1.rpk`
+**Package:** `driving-hud-0.1.3.rpk`
 
 **Previews:** Speed First, Road Preview and Quiet Glance are saved under `screenshots/apps/driving-hud-*.png` (emulator, synthetic data only).
 
-The RPK posts the current GPS position and course directly to the public Britain and Ireland Overpass endpoint. GPS speed stays local. Public map data can be missing, ambiguous or unavailable; Lens and glasses behavior still needs device verification.
+Road matching tolerates GPS position drift, prefers the last matched road when it remains nearby and briefly retains a nearby result during map lookup misses. Road data comes directly from the public Britain and Ireland Overpass endpoint without a key or bridge. Live endpoint and physical-glasses behaviour still need device verification.

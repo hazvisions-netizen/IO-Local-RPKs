@@ -8,8 +8,8 @@ const AIRPORTS = [
   { code: "EWR", name: "Newark", lat: 40.6895, lon: -74.1745 },
 ];
 const AIRPORT_PICK_ITEMS = AIRPORTS.map(({ code, name }) => ({ value: code, label: name, detail: code }));
-const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", notice: "", busy: false, refreshQueued: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack", speedKmh: null };
-const MENU_ITEMS = ["Choose airport", "Voice search", "Find nearest airport", "Back"];
+const S = { airport: "", airportName: "", overrideAirport: "", flights: [], matches: [], page: "board", selected: 0, menuIndex: 0, message: "Setting up departures", notice: "", destinationFilter: "", busy: false, refreshQueued: false, updatedAt: "", previewOnly: false, resolvedQuery: "", source: "aviationstack", speedKmh: null };
+const MENU_ITEMS = ["Choose airport", "Voice search", "Find nearest airport", "Filter destination", "Clear destination filter", "Back"];
 let refreshTimer;
 let finishListening;
 let airportiaSession = "";
@@ -29,9 +29,9 @@ function distanceKm(a, b) {
   return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-async function voiceSearch() {
-  if (typeof iolocal.listen?.start !== "function" || typeof iolocal.listen?.stop !== "function") { S.message = "Speech search unavailable"; draw(); return; }
-  S.page = "board"; S.notice = "Listening - say an airport, then wait"; draw();
+async function listenForSpeech(prompt, emptyMessage) {
+  if (typeof iolocal.listen?.start !== "function" || typeof iolocal.listen?.stop !== "function") { S.notice = "Speech search unavailable"; draw(); return ""; }
+  S.page = "board"; S.notice = prompt; draw();
   let timeout;
   try {
     const transcript = new Promise((resolve, reject) => {
@@ -39,15 +39,31 @@ async function voiceSearch() {
       timeout = setTimeout(() => finishListening?.(new Error("Speech timed out")), 20000);
     });
     await iolocal.listen.start();
-    const query = await transcript;
-    if (!query) { S.notice = "No airport recognised - try again"; return; }
-    S.overrideAirport = query; S.resolvedQuery = ""; S.flights = []; S.page = "board";
-    await refresh();
+    const text = await transcript;
+    if (!text) S.notice = emptyMessage;
+    return text;
   } catch (error) {
     const detail = String(error?.message || "").toLowerCase();
     S.notice = detail.includes("timed out") ? "No speech heard - try again" : detail.includes("denied") ? "Speech permission denied" : "Speech unavailable";
+    return "";
   }
   finally { finishListening = null; clearTimeout(timeout); try { await iolocal.listen.stop(); } catch {} draw(); }
+}
+
+async function voiceSearch() {
+  const query = await listenForSpeech("Listening - say an airport, then wait", "No airport recognised - try again");
+  if (!query) return;
+  S.overrideAirport = query; S.resolvedQuery = ""; S.flights = []; S.page = "board";
+  await refresh();
+}
+
+async function voiceDestinationFilter() {
+  const query = await listenForSpeech("Listening - say a destination", "No destination recognised - try again");
+  if (!query) return;
+  S.destinationFilter = query.slice(0, 30);
+  S.selected = 0;
+  S.notice = "";
+  draw();
 }
 
 async function findNearestAirport() {
@@ -104,8 +120,18 @@ function config() {
   return { source, airport, seconds, address, token, site, operation, airportArg, base };
 }
 
+function timeText(value, depth = 0) {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (!value || typeof value !== "object" || depth > 2) return "";
+  for (const key of ["localTime", "local_time", "scheduledTime", "scheduled_time", "time", "datetime", "dateTime", "value"]) {
+    const text = timeText(value[key], depth + 1);
+    if (text) return text;
+  }
+  return "";
+}
+
 function formatTime(value) {
-  const raw = String(value || "");
+  const raw = timeText(value);
   const match = raw.match(/(?:T| )(\d{2}:\d{2})/);
   return match ? match[1] : /^\d{2}:\d{2}/.test(raw) ? raw.slice(0, 5) : "--:--";
 }
@@ -113,6 +139,32 @@ function formatTime(value) {
 function clean(value, fallback = "—") {
   const result = String(value || "").replace(/[\r\n\t]/g, " ").trim();
   return result ? result.slice(0, 30) : fallback;
+}
+
+function destinationText(value, depth = 0) {
+  if (typeof value === "string" || typeof value === "number") return String(value).trim();
+  if (!value || typeof value !== "object" || depth > 2) return "";
+  const keys = ["iataCode", "iata_code", "airportCode", "airport_code", "code", "city", "cityName", "city_name", "name", "airport", "airportName", "airport_name", "label", "destination"];
+  const parts = [];
+  for (const key of keys) {
+    const part = destinationText(value[key], depth + 1);
+    for (const label of part.split(" · ")) {
+      if (label && !parts.includes(label)) parts.push(label);
+      if (parts.length === 2) break;
+    }
+    if (parts.length === 2) break;
+  }
+  return parts.join(" · ");
+}
+
+function normalizedDestination(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function destinationFlights() {
+  if (!S.destinationFilter) return S.flights;
+  const query = normalizedDestination(S.destinationFilter);
+  return S.flights.filter((flight) => normalizedDestination(flight.destination).includes(query));
 }
 
 function field(record, names) {
@@ -146,7 +198,7 @@ function flightRows(data) {
     const gate = departure.gate || field(flight, ["gate", "departureGate", "departure_gate"]);
     const scheduled = departure.scheduledTime || departure.scheduled || field(flight, ["scheduledTime", "scheduled_time", "scheduled", "departureTime", "departure_time", "time"]);
     const details = [terminal ? `T${terminal}` : "", gate ? `G ${gate}` : ""].filter(Boolean).join("  ");
-    return { flight: clean(flightNo, "Flight -"), destination: clean(destination, "Destination -"), time: formatTime(scheduled), status: clean(status), details };
+    return { flight: clean(flightNo, "Flight -"), destination: clean(destinationText(destination), "Destination -"), time: formatTime(scheduled), status: clean(status), details };
   }).sort((a, b) => a.time.localeCompare(b.time));
 }
 
@@ -212,7 +264,7 @@ async function airportiaBoard(airport, allowSessionRestart = true) {
   const endpoint = "https://www.airportia.com/mcp";
   const headers = { Accept: "application/json, text/event-stream", "Content-Type": "application/json", "MCP-Protocol-Version": "2025-03-26" };
   if (!airportiaInitialized) {
-    const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.7.1" } } }) });
+    const init = await iolocal.fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "Flight Departures", version: "0.8.0" } } }) });
     if (!init.ok) throw new Error(`Airportia connection failed (${init.status})`);
     mcpPayload(await init.text());
     const session = init.headers?.get?.("mcp-session-id") || "";
@@ -241,7 +293,7 @@ function airportiaRows(body) {
   const rows = body?.flights || body?.departures || body?.data || body?.results || [];
   if (Array.isArray(rows)) return rows.map((item) => ({
     type: "departure", flight: { iataNumber: item.flight_number || item.flightNumber || item.flight || item.number },
-    departure: { scheduledTime: item.scheduled_time || item.scheduledTime || item.scheduled || item.time, terminal: item.terminal, gate: item.gate },
+    departure: { scheduledTime: item.scheduled_time || item.scheduledTime || item.scheduled_departure || item.scheduledDeparture || item.departure_time || item.departureTime || item.scheduled || item.time, terminal: item.terminal, gate: item.gate },
     arrival: { airport: item.destination || item.destination_name || item.to }, status: item.status || item.flight_status,
   }));
   return [];
@@ -328,7 +380,7 @@ async function refresh() {
       : await getJson(endpoint({ ...settings, airport: S.airport }));
     S.flights = settings.source === "airportia" ? flightRows(airportiaRows(body)) : flightRows(Array.isArray(body?.data) ? body.data : body?.data?.rows || body?.data?.results || []);
     S.previewOnly = body?.previewOnly === true;
-    S.selected = Math.min(S.selected, Math.max(0, S.flights.length - 1));
+    S.selected = Math.min(S.selected, Math.max(0, destinationFlights().length - 1));
     S.updatedAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     S.message = S.flights.length ? `${S.flights.length} departures - Updated ${S.updatedAt}` : `No departures returned - Updated ${S.updatedAt}`;
     S.notice = "";
@@ -351,11 +403,11 @@ function draw() {
       c.text("AIRPORT OPTIONS", 18, 20, { size: 22, tone: "peak" });
       if (S.menuIndex < MENU_ITEMS.length) {
         MENU_ITEMS.forEach((item, index) => {
-          const y = 58 + index * 34, selected = index === S.menuIndex;
-          if (selected) c.brackets(14, y - 13, 512, 29, { tone: "trace" });
+          const y = 52 + index * 27, selected = index === S.menuIndex;
+          if (selected) c.brackets(14, y - 12, 512, 25, { tone: "trace" });
           c.text(item, 26, y, { size: 18, tone: selected ? "text" : "quiet" });
         });
-        c.text("Press to choose - location is one-time", 270, 207, { size: 14, align: "center", tone: "quiet" });
+        c.text("Press to choose - Back returns to board", 270, 224, { size: 14, align: "center", tone: "quiet" });
         return;
       }
       c.text("CHOOSE AIRPORT", 18, 20, { size: 22, tone: "peak" });
@@ -387,12 +439,15 @@ function draw() {
     c.text("DESTINATION", 146, 43, { size: 14, tone: "quiet" });
     c.text("TIME", 396, 43, { size: 14, tone: "quiet" });
     c.line(18, 55, 522, 55, { tone: "trace" });
-    if (!S.flights.length) {
-      c.text(S.message.slice(0, 48), 270, 104, { size: 18, align: "center", tone: "text" });
-      c.text("Press Crown to change airport", 270, 139, { size: 15, align: "center", tone: "quiet" });
+    const flights = destinationFlights();
+    if (!flights.length) {
+      const empty = S.destinationFilter ? `No departures to ${S.destinationFilter}` : S.message;
+      c.text(empty.slice(0, 48), 270, 104, { size: 18, align: "center", tone: "text" });
+      c.text(S.destinationFilter ? "Press Crown for menu - filter again or clear" : "Press Crown to change airport", 270, 139, { size: 15, align: "center", tone: "quiet" });
+      if (S.notice) c.text(S.notice.slice(0, 56), 270, 190, { size: 13, align: "center", tone: "peak" });
     } else {
-      const first = Math.max(0, Math.min(S.selected - 2, S.flights.length - 4));
-      const visible = S.flights.slice(first, first + 4);
+      const first = Math.max(0, Math.min(S.selected - 2, flights.length - 4));
+      const visible = flights.slice(first, first + 4);
       visible.forEach((flight, index) => {
         const y = 75 + index * 31;
         const selected = first + index === S.selected;
@@ -403,9 +458,12 @@ function draw() {
         const status = `${flight.status}${flight.details ? ` | ${flight.details}` : ""}`;
         c.text(status.slice(0, 58), 146, y + 15, { size: 13, tone: selected ? "peak" : "quiet" });
       });
-      c.text(S.notice || `${S.selected + 1}/${S.flights.length} - turn to scroll - press for airports`, 270, 207, { size: 14, align: "center", tone: S.notice ? "peak" : "quiet" });
+      const footer = S.notice || (S.destinationFilter
+        ? `To ${S.destinationFilter.slice(0, 18)}  ${S.selected + 1}/${flights.length} - press for airports`
+        : `${S.selected + 1}/${flights.length} - turn to scroll - press for airports`);
+      c.text(footer, 270, 207, { size: 14, align: "center", tone: S.notice ? "peak" : "quiet" });
     }
-    if (!S.flights.length) c.text(S.message.slice(0, 56), 270, 190, { size: 13, align: "center", tone: "quiet" });
+    if (!S.flights.length && !S.destinationFilter && !S.notice) c.text(S.message.slice(0, 56), 270, 190, { size: 13, align: "center", tone: "quiet" });
   });
 }
 
@@ -426,8 +484,9 @@ iolocal.on("turn", (steps) => {
     draw();
     return;
   }
-  if (!S.flights.length) return;
-  S.selected = (S.selected + Number(steps || 0) + S.flights.length) % S.flights.length;
+  const flights = destinationFlights();
+  if (!flights.length) return;
+  S.selected = (S.selected + Number(steps || 0) + flights.length) % flights.length;
   draw();
 });
 iolocal.on("offer", (key) => {
@@ -443,7 +502,9 @@ iolocal.on("press", () => {
     if (S.menuIndex === 0) { S.page = "airport-menu"; S.menuIndex = MENU_ITEMS.length; draw(); return; }
     if (S.menuIndex === 1) { S.page = "board"; return voiceSearch(); }
     if (S.menuIndex === 2) { S.page = "board"; return findNearestAirport(); }
-    if (S.menuIndex === 3) { S.page = "board"; draw(); return; }
+    if (S.menuIndex === 3) { S.page = "board"; return voiceDestinationFilter(); }
+    if (S.menuIndex === 4) { S.page = "board"; S.destinationFilter = ""; S.selected = 0; S.notice = ""; draw(); return; }
+    if (S.menuIndex === 5) { S.page = "board"; draw(); return; }
     const airport = AIRPORTS[S.menuIndex - MENU_ITEMS.length];
     if (!airport) { S.page = "board"; draw(); return; }
     S.overrideAirport = airport.code;

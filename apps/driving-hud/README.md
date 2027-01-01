@@ -1,6 +1,6 @@
 # Driving HUD
 
-Driving HUD is a Lens hosted RPK for io-local glasses. It shows GPS speed in MPH, the mapped speed limit, upcoming sharp bends and a perspective road preview. Turn the Crown or press to switch between **Speed First**, **Road Preview** and **Quiet Glance**. The road-preview marker sits on the left side of the road for UK traffic.
+Driving HUD is a Lens hosted RPK for io-local glasses. It shows GPS speed in MPH, the mapped speed limit, upcoming sharp bends and a perspective road preview. Turn the Crown or press to switch between **Speed First**, **Road Preview** and **Quiet Glance**. The road-preview marker sits on the left side of the road for UK traffic. Use the Lens phone form to choose **Small**, **Regular** or **Large** speed and speed-limit text. The current compass direction and heading source appear along the top.
 
 ![Speed First emulator preview](../../screenshots/apps/driving-hud-speed-first.png)
 
@@ -11,6 +11,8 @@ Driving HUD is a Lens hosted RPK for io-local glasses. It shows GPS speed in MPH
 ## Live data
 
 There is no API key, custom server or bridge to configure. Speed is calculated on the glasses from GPS. For road geometry and explicitly mapped speed limits, the app sends the current GPS position and course directly to the public [Britain and Ireland Overpass endpoint](https://overpass.atownsend.org.uk/api/interpreter), which serves OpenStreetMap data. The app refreshes road data no more than once every 20 seconds while open. This endpoint covers Britain and Ireland and may be slow or unavailable; the HUD keeps showing GPS speed and displays `--` when it cannot get a mapped limit. It never guesses a speed limit from the road type.
+
+Road matching allows a wider position offset based on the reported GPS accuracy and prefers the previously matched road when it remains nearby. A brief failed or ambiguous match keeps the last result for up to 90 seconds while the GPS position remains near that road. Without a usable GPS course or calibrated heading, the HUD can still match a road and show its non-directional speed limit; the perspective preview waits for heading because it cannot know which way to project the road. Directional speed-limit tags are withheld until direction is known.
 
 [OpenFreeMap](https://openfreemap.org/) also provides free map tiles with no API key. Those tiles are designed for rendering a conventional map; they do not offer the road-and-speed-limit lookup this HUD needs. The HUD draws its simplified perspective road from OpenStreetMap road geometry instead. OpenStreetMap road tags can be missing or outdated, and road matching near parallel roads or junctions can be ambiguous.
 
@@ -27,5 +29,5 @@ Turn on **Synthetic preview** in the Lens setup form to review the three cards w
 ```powershell
 node --check apps/driving-hud/main.js
 node --test apps/driving-hud/driving-hud.test.mjs
-node tools/pack-rpk.mjs apps/driving-hud "Latest RPK's Developed (Current Versions)/Driving HUD/driving-hud-0.1.1.rpk"
+node tools/pack-rpk.mjs apps/driving-hud "Latest RPK's Developed (Current Versions)/Driving HUD/driving-hud-0.1.3.rpk"
 ```

@@ -1,13 +1,15 @@
-# Flight Departures 0.7.1
+# Flight Departures 0.8.0
 
 Hosted io-local RPK for Lens. App ID: `local.haz.flight-departures`.
 
-- Reuses Airportia's Streamable HTTP MCP session between departures refreshes. After the initial handshake, normal refreshes make one `airport_board` tool call instead of another initialization round trip. Expired sessions recover with one new handshake.
+- Converts nested Airportia destination objects to readable IATA/city labels rather than displaying `[object Object]`.
+- Adds a press-started **Filter destination** speech action. It filters the departures already loaded on the glasses, makes no provider call, and can be cleared from the Crown menu.
+- Reuses Airportia's MCP session between board refreshes. The first refresh performs the handshake; later refreshes use one tool call until the server expires the session.
 - Keeps Aviationstack and the user-configured API Anything bridge available.
-- Voice search starts only from an explicit Crown menu selection, waits for speech text, and stops after completion, failure or timeout. The transcript is only an airport query.
-- Nearest-airport selection requests one location fix and never starts a watcher. Airport changes during an active provider request queue a follow-up refresh for the latest airport.
-- The emulator and tests use synthetic provider and sensor fixtures. Lens and physical-glasses behavior still needs device checks.
+- Airport search and destination filter use separate explicit menu selections. Each listens for one speech result and stops on success, denial or timeout. Nearest-airport selection still requests one location fix only.
+- Synthetic tests cover nested destination objects, local filter and clear actions, MCP session reuse and expiry recovery, and existing sensor flows.
+- Lens permission behavior, Airportia live response shape, provider coverage and physical-glasses rendering still need device validation.
 - Built from `apps/flight-departures/`; package contains only `manifest.json` and `main.js`. Provider credentials remain Lens secrets and are not embedded.
-- Supersedes 0.7.0, archived under `apps/flight-departures/previous-versions/0.7.0/`.
+- Supersedes 0.7.1, archived under `apps/flight-departures/previous-versions/0.7.1/`.
 
 SHA-256: see `SHA256SUMS.txt`.

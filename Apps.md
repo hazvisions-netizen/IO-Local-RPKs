@@ -19,14 +19,14 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Flight Departures
 
-**Version:** 0.7.1
+**Version:** 0.8.0
 
-**Aim:** Choose or find an airport and browse its departures using Aviationstack, Airportia's near-now board, or an optional user-run API Anything adapter.
+**Aim:** Choose or find an airport, filter loaded departures by a spoken destination, and browse the board using Aviationstack, Airportia's near-now board, or an optional user-run API Anything adapter.
 
 ![Flight Departures board emulator preview](screenshots/apps/flight-departures-board.png)
 
 - [Setup and usage](apps/flight-departures/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.7.1.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Flight%20Departures/flight-departures-0.8.0.rpk)
 
 ## Trains
 
@@ -52,9 +52,9 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Driving HUD
 
-**Version:** 0.1.1
+**Version:** 0.1.3
 
-**Aim:** Show GPS speed in MPH, mapped speed limits and upcoming sharp bends across three switchable glasses cards. Fetches OpenStreetMap road data directly with no user API key or bridge setup; the perspective road preview places its bend cue to the left for UK traffic.
+**Aim:** Show GPS speed in MPH, mapped speed limits and upcoming sharp bends across three switchable glasses cards. Fetches OpenStreetMap road data directly with no user API key or bridge setup, offers phone-side size controls and displays compass direction; the perspective road preview places its bend cue to the left for UK traffic.
 
 ![Driving HUD Speed First emulator preview with synthetic data](screenshots/apps/driving-hud-speed-first.png)
 
@@ -63,4 +63,4 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![Driving HUD Quiet Glance emulator preview with synthetic data](screenshots/apps/driving-hud-quiet-glance.png)
 
 - [Setup and usage](apps/driving-hud/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.1.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.3.rpk)

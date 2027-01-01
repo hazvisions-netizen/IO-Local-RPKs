@@ -1,6 +1,6 @@
 # Flight Departures
 
-Hosted RPK for Lens and io-local glasses. Version `0.7.1` reuses Airportia's MCP session between refreshes, cutting steady-state board refreshes from two HTTP calls to one while retaining session-expiry recovery. It also provides opt-in speech search and one-time nearest-airport selection. The board shows a scrollable list with flight number, destination, scheduled time and status. Gate and terminal appear when the provider includes them. Turn the Crown to scroll flights; press it to open the airport menu.
+Hosted RPK for Lens and io-local glasses. Version `0.8.0` fixes Airportia destination objects and adds local voice filtering by destination. It also reuses Airportia's MCP session between refreshes, cutting steady-state board refreshes from two HTTP calls to one while retaining session-expiry recovery. The board shows a scrollable list with flight number, destination, scheduled time and status. Gate and terminal appear when the provider includes them. Turn the Crown to scroll flights; press it to open the airport menu.
 
 ## Data sources
 
@@ -51,11 +51,11 @@ AeroDataBox was also evaluated. Although its board endpoint and low-cost marketp
 
 The Aviationstack key is sent as its documented `access_key` query parameter over HTTPS. API Anything's bearer token is sent in an `Authorization` header to the configured HTTPS home-service address. The quick-airport picker is app-populated during Lens setup; it is a curated list, not a live airport search.
 
-## Voice and location (0.7.1)
+## Voice, destination filter and location (0.8.0)
 
-The glasses airport menu now has **Voice search** and **Find nearest airport**. Each starts only after the wearer selects the option and presses the Crown. Voice search sends the recognized text through the configured airport lookup. Location requests one fix to choose the nearest airport; it does not start a continuous location watcher. When Lens provides speed, the board displays it in km/h. Speech and location never confirm other actions.
+The glasses airport menu has **Voice search**, **Find nearest airport**, **Filter destination** and **Clear destination filter**. Each sensor action starts only after the wearer selects it and presses the Crown. Voice search sends the recognized text through the configured airport lookup. Destination filtering uses the recognized text against the destinations already loaded on the board; it makes no network request. The filter is held in memory until cleared or the app stops. Airport codes and city names both match when the provider supplies them. Location requests one fix to choose the nearest airport; it does not start a continuous location watcher. When Lens provides speed, the board displays it in km/h. Speech and location never confirm other actions.
 
-This release declares `iolocal.listen` and `iolocal.location`. Enable their separate switches on the app page in Lens if you want these features; both are off by default. Speech starts only when **Voice search** is explicitly selected and pressed, waits up to 20 seconds for the `listen` event, and stops in every completion or error path. The transcript is used only as the airport search query. Nearest-airport selection requests one location fix; it does not start a watcher. If speed is present in that fix, the board shows km/h. Denied, unavailable, empty and timed-out results are shown in the board footer. The app does not intentionally save the transcript or location. The user reports Lens build `392923`; the supplied changelog identifies Lens `1.0 (202612302023)` and io-local firmware `261231.0412`. The upstream API guide documents these calls but its build table still says **Next build**. Permission behavior has not been verified on Lens or physical glasses; the emulator does not simulate it.
+This release declares `iolocal.listen` and `iolocal.location`. Enable their separate switches on the app page in Lens if you want these features; both are off by default. Airport and destination speech each start only after their menu item is explicitly selected and pressed, wait up to 20 seconds for one `listen` event, and stop in every completion or error path. The transcript is used only as the airport search or local destination filter query. Nearest-airport selection requests one location fix; it does not start a watcher. If speed is present in that fix, the board shows km/h. Denied, unavailable, empty and timed-out results are shown in the board footer. The app does not intentionally save the transcript or location. The user reports Lens build `392923`; the supplied changelog identifies Lens `1.0 (202612302023)` and io-local firmware `261231.0412`. The upstream API guide documents these calls but its build table still says **Next build**. Permission behavior has not been verified on Lens or physical glasses; the emulator does not simulate it.
 
 The installed app contains no sample or hardcoded live flights. If the provider returns no rows or omits gate/terminal values, the board says so or leaves those fields out. The local emulator has a separate, clearly labelled synthetic fixture so the screen layout can be inspected without a real API key or network request. Its quick-airport list is a static preview fixture; Lens loads the options by calling the app's `offer` handler.
 
@@ -66,7 +66,7 @@ From the repository root:
 ```powershell
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.7.1.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.8.0.rpk"
 ```
 
 The emulator uses synthetic departures for all three sources and does not contact Airportia, Aviationstack or a configured API Anything home service unless its separately documented Aviationstack live option is enabled. It shows a synthetic quick-airport list but does not run the real `offer` callback. See [the emulator guide](../../tools/rpk-emulator/README.md). Synthetic tests do not validate provider credentials, Airportia availability or rate limits, feed coverage, Lens network approval, sensor permissions, or physical glasses behavior. The RPK has not been installed on glasses as part of this work.

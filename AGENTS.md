@@ -56,7 +56,7 @@ This repository documents and develops JavaScript hosted RPK apps for io-local f
 
 ## Flight Departures
 
-- Flight Departures `0.7.1` supports Aviationstack, optional user-run API Anything, and Airportia's free read-only MCP board. Airportia provides up to 20 departures around now, refreshes data about every 10 minutes, is rate limited, and forbids automated bulk use. Reuse a negotiated MCP session between normal refreshes and reinitialize once if the session expires; the emulator and local tests must use synthetic data.
+- Flight Departures `0.8.0` supports Aviationstack, optional user-run API Anything, and Airportia's free read-only MCP board. Airportia provides up to 20 departures around now, refreshes data about every 10 minutes, is rate limited, and forbids automated bulk use. Reuse a negotiated MCP session between normal refreshes and reinitialize once if the session expires; the emulator and local tests must use synthetic data. Normalize nested destination objects before display, and keep destination filtering local to the loaded board.
 - `iolocal.listen` and `iolocal.location` are opt-in and start only after explicit menu selection. Speech uses one `listen` event and stops promptly; location requests one fix only. Keep denied, unavailable, empty and timeout messages visible while old flight rows remain on screen. If a provider refresh is already busy when the selected airport changes, queue a follow-up refresh for the latest selection.
 - Keep the build matrix mismatch documented: current upstream docs still call sensor APIs **Next build**, while the user reports Lens build `392923`, Lens release `1.0 (202612302023)`, and io-local firmware `261231.0412`. These are distinct identifiers; synthetic validation is not Lens or glasses validation.
 
@@ -73,7 +73,7 @@ node --test apps/trains/trains.test.mjs
 node tools/pack-rpk.mjs apps/trains "Latest RPK's Developed (Current Versions)/Trains/trains-1.6.1.rpk"
 node --check apps/flight-departures/main.js
 node --test apps/flight-departures/flight-departures.test.mjs
-node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.7.1.rpk"
+node tools/pack-rpk.mjs apps/flight-departures "Latest RPK's Developed (Current Versions)/Flight Departures/flight-departures-0.8.0.rpk"
 node --check tools/rpk-emulator/server.mjs
 node --check tools/rpk-emulator/emulator.js
 ```

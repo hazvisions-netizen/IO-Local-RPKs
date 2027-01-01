@@ -1,6 +1,6 @@
 {
   "package": "local.haz.driving-hud",
-  "version": "0.1.1",
+  "version": "0.1.3",
   "name": "Driving HUD",
   "iolocalIcon": "navigation",
   "permissions": ["iolocal.location", "iolocal.heading"],
@@ -13,9 +13,34 @@
       "kind": "switch",
       "default": false,
       "help": "Shows fictional road data for layout review. Turn this off for live driving data."
+    },
+    {
+      "key": "speedSize",
+      "label": "Speed size",
+      "kind": "choice",
+      "style": "segments",
+      "default": "regular",
+      "options": [
+        { "value": "small", "label": "Small" },
+        { "value": "regular", "label": "Regular" },
+        { "value": "large", "label": "Large" }
+      ]
+    },
+    {
+      "key": "limitSize",
+      "label": "Speed limit size",
+      "kind": "choice",
+      "style": "segments",
+      "default": "regular",
+      "options": [
+        { "value": "small", "label": "Small" },
+        { "value": "regular", "label": "Regular" },
+        { "value": "large", "label": "Large" }
+      ]
     }
   ],
   "sections": [
+    { "key": "display", "title": "HUD display", "icon": "brightness", "fields": ["speedSize", "limitSize"] },
     { "key": "preview", "title": "Layout preview", "icon": "glasses", "fields": ["previewMode"] }
   ]
 }

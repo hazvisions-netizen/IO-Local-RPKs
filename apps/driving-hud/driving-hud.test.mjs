@@ -24,7 +24,9 @@ test("manifest declares sensors, direct no-key OSM road data and the three HUD c
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading"]);
   assert.deepEqual(manifest.networkHosts, ["overpass.atownsend.org.uk"]);
   assert.ok(manifest.settings.some((setting) => setting.key === "previewMode" && setting.default === false));
-  assert.equal(manifest.settings.length, 1);
+  assert.ok(manifest.settings.some((setting) => setting.key === "speedSize" && setting.kind === "choice"));
+  assert.ok(manifest.settings.some((setting) => setting.key === "limitSize" && setting.kind === "choice"));
+  assert.equal(manifest.settings.length, 3);
   assert.match(source, /SPEED FIRST/);
   assert.match(source, /ROAD PREVIEW/);
   assert.match(source, /QUIET GLANCE/);
@@ -75,10 +77,10 @@ test("calibrated heading fills missing course and GPS takes priority", async () 
   assert.equal(calls[0][1].headers.Authorization,undefined);
   assert.equal(app.screen.S.limitMph,30);
   assert.equal(app.screen.S.roadName,"Example Road");
-  assert.match(app.frames.at(-1).flat().join(" "),/COMPASS 90/);
+  assert.match(app.frames.at(-1).flat().join(" "),/E 090° · COMPASS/);
   app.handlers.get("location")({...fix,course:0});
   app.handlers.get("heading")({calibrated:true,degrees:180});
-  assert.match(app.frames.at(-1).flat().join(" "),/GPS 0/);
+  assert.match(app.frames.at(-1).flat().join(" "),/N 000° · GPS/);
   app.handlers.get("pause")();
 });
 
