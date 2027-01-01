@@ -208,3 +208,6 @@ Before publishing a Pages site, verify commands from a clean checkout, add the g
 ### Emulator parity check for hosted apps
 
 - The RPK preview worker must preserve regular-expression escapes inside its generated template literal; an unescaped slash can turn a valid fixture route into a worker parse error. Keep `iolocal.storage` methods promise-based in the emulator, matching Lens so `get()` can be awaited or chained. These are emulator compatibility requirements and do not add app permissions.
+- Lens validates drawing commands at runtime. Use only the four documented tones (`trace`, `quiet`, `text`, `peak`) and text sizes 16, 19 or 22; values such as `normal` or `dim` can make the app fail during its first draw. Keep shape options to the documented `tone` and `width` fields, and add a source-level test that rejects unsupported tones.
+- Do not register an assumed `back` event. The documented hosted-app event list does not include one, and an unknown event can stop an app from launching. Put a **Back** item in the Crown navigation and test its route from every nested screen.
+- A passing syntax or unit test does not guarantee a successful Lens launch. After packaging, load the RPK in the local emulator, run it, and inspect the live screen for an app error before release. The emulator still cannot validate Lens permissions or physical sensor behavior.
