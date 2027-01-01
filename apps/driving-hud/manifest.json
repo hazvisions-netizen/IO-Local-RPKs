@@ -1,6 +1,6 @@
 {
   "package": "local.haz.driving-hud",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "name": "Driving HUD",
   "iolocalIcon": "navigation",
   "permissions": ["iolocal.location", "iolocal.heading"],

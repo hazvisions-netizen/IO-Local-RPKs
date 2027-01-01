@@ -54,14 +54,14 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Alien Intercept
 
-**Version:** 0.1.4
+**Version:** 0.1.5
 
 **Aim:** Experimental stationary arcade shooter controlled by head motion. Aim with yaw and pitch, hold the reticle over an alien to fire, and survive waves. Requires `iolocal.motion`; the upstream build table and reported release notes disagree about availability, and physical behavior is unverified.
 
 - [Instructions and limitations](apps/alien-intercept/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Alien%20Intercept/alien-intercept-0.1.0.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Alien%20Intercept/alien-intercept-0.1.5.rpk)
 
-**Version:** 0.1.4
+**Version:** 0.1.5
 
 **Aim:** Show GPS speed in MPH, mapped speed limits and upcoming sharp bends across three switchable glasses cards. Fetches OpenStreetMap road data directly with no user API key or bridge setup, offers phone-side size controls and displays compass direction; the perspective road preview places its bend cue to the left for UK traffic.
 
@@ -72,4 +72,4 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![Driving HUD Quiet Glance emulator preview with synthetic data](screenshots/apps/driving-hud-quiet-glance.png)
 
 - [Setup and usage](apps/driving-hud/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.4.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.5.rpk)

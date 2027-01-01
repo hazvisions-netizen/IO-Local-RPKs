@@ -162,24 +162,38 @@ function metresAhead(point, fix) {
 }
 function projectRoad(fix) {
   const source=S.road.map(point=>metresAhead(point,fix));
-  const travelled=[];
-  let previous={forward:0,lateral:0};
+  const anchorIndex=source.findIndex(point=>point.forward>=0);
+  if(anchorIndex<0)return [];
+  let anchorLateral=source[anchorIndex].lateral;
+  if(anchorIndex>0&&source[anchorIndex-1].forward<0) {
+    const before=source[anchorIndex-1],after=source[anchorIndex];
+    const t=-before.forward/(after.forward-before.forward);
+    anchorLateral=before.lateral+(after.lateral-before.lateral)*t;
+  } else if(anchorIndex+1<source.length) {
+    const near=source[anchorIndex],next=source[anchorIndex+1];
+    const delta=next.forward-near.forward;
+    if(delta>1)anchorLateral=near.lateral-(next.lateral-near.lateral)*near.forward/delta;
+  }
+  const anchor={forward:0,lateral:anchorLateral,distance:0};
+  const travelled=[anchor];
+  let previous=anchor;
   let distance=0;
-  for(const point of source) {
+  const path=source.slice(anchorIndex).filter(point=>point.forward<=1200);
+  for(const point of path) {
     const segment=Math.hypot(point.forward-previous.forward,point.lateral-previous.lateral);
     if(point.forward>=0&&point.forward<=1200&&segment>0.1) {
       distance+=segment;
-      if(travelled.length===0||Math.abs(point.forward-travelled.at(-1).forward)>5)
+      if(Math.abs(point.forward-travelled.at(-1).forward)>3)
         travelled.push({...point,distance});
     }
     previous=point;
-    if(travelled.length>=26)break;
+    if(travelled.length>=32)break;
   }
   return travelled.map(point=>{
-    const t=Math.min(1,point.forward/520);
-    const y=186-112*point.forward/(point.forward+135);
-    const scale=0.30+0.48/(1+point.forward/120);
-    return {x:270+point.lateral*scale,y,forward:point.forward,distance:point.distance};
+    const y=212-158*point.forward/(point.forward+135);
+    const scale=0.34+0.52/(1+point.forward/120);
+    const halfWidth=18+58/(1+point.forward/85);
+    return {x:270+point.lateral*scale,y,forward:point.forward,distance:point.distance,halfWidth};
   });
 }
 
@@ -188,6 +202,11 @@ function drawChevron(c,x,y,size=13) {
   c.line(x,y-size*.45,x+size,y+size*.35,{width:4,tone:"text"});
   c.line(x-size*.48,y+size*.2,x,y-size*.6,{width:3,tone:"quiet"});
   c.line(x,y-size*.6,x+size*.48,y+size*.2,{width:3,tone:"quiet"});
+}
+function drawCarMarker(c,x,y,size=11) {
+  c.line(x,y-size,x-size*.72,y+size*.62,{width:3,tone:"text"});
+  c.line(x-size*.72,y+size*.62,x+size*.72,y+size*.62,{width:3,tone:"text"});
+  c.line(x+size*.72,y+size*.62,x,y-size,{width:3,tone:"text"});
 }
 function drawLimit(c,cx,cy,r,size,over=false) {
   c.circle(cx,cy,r,{width:over?4:3,tone:over?"peak":"text"});
@@ -242,7 +261,7 @@ function drawRoadCard(c) {
     const centre=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,forward:a.forward+(b.forward-a.forward)*t});
     for(let i=1;i<points.length;i++) {
       const a=points[i-1],b=points[i];
-      const wa=12+96/(1+a.forward/45),wb=12+96/(1+b.forward/45);
+      const wa=a.halfWidth,wb=b.halfWidth;
       c.line(a.x-wa,a.y,b.x-wb,b.y,{width:3,tone:"trace"});
       c.line(a.x+wa,a.y,b.x+wb,b.y,{width:3,tone:"trace"});
       if(i%3===0) {
@@ -251,7 +270,8 @@ function drawRoadCard(c) {
         c.line(from.x,from.y,to.x,to.y,{width:2,tone:"quiet"});
       }
     }
-    drawChevron(c,270,196,12);
+    const car=points[0];
+    drawCarMarker(c,car.x-car.halfWidth*.48,203,11);
   } else c.text(!S.fix?"WAITING FOR GPS":S.fix.course==null?"WAITING FOR HEADING":S.road.length?"ROAD AHEAD NOT AVAILABLE":"ROAD SHAPE UNAVAILABLE",270,155,{size:16,align:"center",tone:"quiet"});
   drawManoeuvre(c,202,48,true);
 }

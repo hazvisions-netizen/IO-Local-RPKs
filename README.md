@@ -63,7 +63,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Alien Intercept
 
-**Version:** 0.1.4 - Enlarges aliens and their forgiving target-lock radius.
+**Version:** 0.1.5 - Clear five aliens per wave for a bonus life; starts with four lives, slows escapes and increases head response.
 
 **Aim:** Aim at geometric aliens by turning the head, hold the fixed reticle to lock and fire, and survive increasingly difficult waves. Requires Lens head movement permission; physical sensor support is unverified.
 
@@ -71,7 +71,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Driving HUD
 
-**Version:** 0.1.4 - Reduces all phone-selectable speed and limit sizes substantially; Small is now the default.
+**Version:** 0.1.5 - Extends the perspective road down to the display edge and puts the car marker in the UK left lane.
 
 **Aim:** Show GPS speed in MPH, a mapped speed limit and upcoming sharp bends without navigation.
 

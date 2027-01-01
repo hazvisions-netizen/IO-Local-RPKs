@@ -1,6 +1,6 @@
 # Driving HUD
 
-Driving HUD is a Lens hosted RPK for io-local glasses. It shows GPS speed in MPH, the mapped speed limit, upcoming sharp bends and a perspective road preview. Turn the Crown or press to switch between **Speed First**, **Road Preview** and **Quiet Glance**. The road-preview marker sits on the left side of the road for UK traffic. Use the Lens phone form to choose **Small**, **Medium** or **Large** speed and speed-limit text. These presets are substantially smaller than the previous release; Small is the default. The current compass direction and heading source appear along the top.
+Driving HUD is a Lens hosted RPK for io-local glasses. It shows GPS speed in MPH, the mapped speed limit, upcoming sharp bends and a perspective road preview. Turn the Crown or press to switch between **Speed First**, **Road Preview** and **Quiet Glance**. The road-preview car marker sits in the left lane for UK traffic, and the projected road extends to the lower edge of the display. Use the Lens phone form to choose **Small**, **Medium** or **Large** speed and speed-limit text. These presets are substantially smaller than the previous release; Small is the default. The current compass direction and heading source appear along the top.
 
 ![Speed First emulator preview](../../screenshots/apps/driving-hud-speed-first.png)
 
@@ -29,5 +29,5 @@ Turn on **Synthetic preview** in the Lens setup form to review the three cards w
 ```powershell
 node --check apps/driving-hud/main.js
 node --test apps/driving-hud/driving-hud.test.mjs
-node tools/pack-rpk.mjs apps/driving-hud "Latest RPK's Developed (Current Versions)/Driving HUD/driving-hud-0.1.4.rpk"
+node tools/pack-rpk.mjs apps/driving-hud "Latest RPK's Developed (Current Versions)/Driving HUD/driving-hud-0.1.5.rpk"
 ```

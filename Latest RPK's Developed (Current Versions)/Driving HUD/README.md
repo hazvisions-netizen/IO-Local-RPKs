@@ -1,8 +1,8 @@
-# Driving HUD 0.1.4
+# Driving HUD 0.1.5
 
-**Aim:** Show GPS speed, mapped limits and upcoming bends across three glasses cards. Phone setup now offers substantially smaller speed and speed-limit sizes, with Small selected by default. Compass direction and heading source remain visible.
+**Aim:** Show GPS speed, mapped limits and upcoming bends across three glasses cards. The perspective road now reaches the lower edge of the glasses view and places the vehicle marker in the UK left lane.
 
-**Package:** `driving-hud-0.1.4.rpk`
+**Package:** `driving-hud-0.1.5.rpk`
 
 **Previews:** Speed First, Road Preview and Quiet Glance are saved under `screenshots/apps/driving-hud-*.png` (emulator, synthetic data only).
 
