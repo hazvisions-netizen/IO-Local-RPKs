@@ -49,6 +49,13 @@ const galleryTargets = new Map([
     ["home", "gyropaint-home.png"],
     ["canvas", "gyropaint-canvas.png"],
   ])],
+  ["org.iolocal.measurekit", new Map([
+    ["calibration", "measurekit-calibration.png"],
+    ["home", "measurekit-menu.png"],
+    ["level", "measurekit-level.png"],
+    ["result", "measurekit-result.png"],
+    ["history", "measurekit-history.png"],
+  ])],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
 

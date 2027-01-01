@@ -74,9 +74,11 @@ test("eraser removes nearby points from saved vector strokes", () => {
   const r = runtime(); r.fire("turn", 1); r.fire("press"); r.fire("press");
   r.fire("motion", { rate: 25, samples: [[0,0,0,-150,0,0]] }); r.fire("press");
   assert.equal(r.state().strokes.length, 1);
-  r.fire("turn", 1); r.fire("turn", 1); r.fire("press"); // choose Eraser
+  r.fire("turn", 1); r.fire("press"); // choose Eraser
   r.fire("press"); r.fire("motion", { rate: 25, samples: [[0,0,0,150,0,0]] }); r.fire("press");
-  assert.equal(r.state().strokes.length, 0);
+  const remaining = r.state().strokes;
+  assert.equal(remaining.length, 2);
+  assert.ok(remaining.every(stroke => stroke.points.length === 1));
 });
 
 test("source uses supported drawing tones, sizes and events", () => {

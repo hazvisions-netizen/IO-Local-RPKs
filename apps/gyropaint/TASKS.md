@@ -4,7 +4,7 @@
 
 - [x] Create standalone hosted RPK app and declare motion/heading permissions.
 - [x] Implement heading-relative horizontal movement and calibrated gyro-relative vertical movement.
-- [x] Add smoothing, dead zone, sensitivity and axis inversion settings.
+- [x] Add cursor speed, separate horizontal/vertical sensitivity, smoothing, dead zone and axis inversion settings.
 - [x] Add pen toggle, independent strokes, width options, eraser, undo and redo.
 - [x] Add shape placement, trace challenge scoring and local vector save/rename/reopen/delete.
 - [ ] Run the app in the repository emulator and capture representative synthetic screenshots (blocked by Opera Easy Files intercepting `.rpk` selection).

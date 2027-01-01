@@ -6,15 +6,17 @@
   "subtitle": "Offline angle and distance estimates.",
   "permissions": ["iolocal.motion", "iolocal.heading"],
   "settings": [
-    { "key": "standingEyeHeight", "label": "Standing eye height", "kind": "number", "min": 0.5, "max": 2.3, "step": 0.01, "help": "Measure from the ground to your eyes while standing normally. This is not your body height." },
-    { "key": "seatedEyeHeight", "label": "Seated eye height", "kind": "number", "min": 0.3, "max": 1.8, "step": 0.01, "help": "Optional eye height while seated, measured from the floor." },
+    { "key": "standingEyeHeight", "label": "Standing eye height", "kind": "number", "min": 0.5, "max": 300, "step": 0.01, "help": "Measure from the floor to your eyes, not the top of your head. Enter a number using the selected unit." },
+    { "key": "standingEyeHeightInches", "label": "Standing eye height extra inches", "kind": "number", "min": 0, "max": 11, "step": 0.1, "help": "Used only when eye-height unit is ft + in." },
+    { "key": "seatedEyeHeight", "label": "Seated eye height", "kind": "number", "min": 0.5, "max": 300, "step": 0.01, "help": "Optional seated eye height, measured from the floor." },
+    { "key": "seatedEyeHeightInches", "label": "Seated eye height extra inches", "kind": "number", "min": 0, "max": 11, "step": 0.1, "help": "Used only when eye-height unit is ft + in." },
     { "key": "eyeHeightUnit", "label": "Eye-height entry unit", "kind": "choice", "options": ["cm", "m", "ft + in"], "default": "cm" },
     { "key": "eyeProfile", "label": "Eye-height profile", "kind": "choice", "options": ["Standing", "Seated"], "default": "Standing" },
     { "key": "units", "label": "Measurement units", "kind": "choice", "options": ["Metric", "Imperial"], "default": "Metric" },
     { "key": "referenceDistance", "label": "Object distance", "kind": "number", "min": 0.2, "max": 500, "step": 0.1, "help": "Horizontal distance to the object, entered in the selected measurement units." },
-    { "key": "dimensionA", "label": "Dimension A (m)", "kind": "number", "min": 0, "max": 10000, "step": 0.01 },
-    { "key": "dimensionB", "label": "Dimension B (m)", "kind": "number", "min": 0, "max": 10000, "step": 0.01 },
-    { "key": "dimensionC", "label": "Dimension C (m)", "kind": "number", "min": 0, "max": 10000, "step": 0.01 },
+    { "key": "dimensionA", "label": "Dimension A (selected units)", "kind": "number", "min": 0, "max": 10000, "step": 0.01 },
+    { "key": "dimensionB", "label": "Dimension B (selected units)", "kind": "number", "min": 0, "max": 10000, "step": 0.01 },
+    { "key": "dimensionC", "label": "Dimension C (selected units)", "kind": "number", "min": 0, "max": 10000, "step": 0.01 },
     { "key": "verificationDistanceM", "label": "Calibration reference distance (m)", "kind": "number", "min": 0.5, "max": 100, "step": 0.1, "help": "Optional known horizontal distance to a point on level ground, for reference verification." },
     { "key": "measurementName", "label": "Measurement name", "kind": "text", "help": "Optional name applied to the next saved reading." }
   ]

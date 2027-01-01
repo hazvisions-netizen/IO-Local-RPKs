@@ -1,0 +1,31 @@
+{
+  "package": "local.haz.currency",
+  "version": "0.1.0",
+  "name": "Currency",
+  "subtitle": "Glanceable travel currency converter",
+  "iolocalIcon": "reader",
+  "permissions": ["iolocal.listen", "iolocal.location.coarse"],
+  "networkHosts": ["api.frankfurter.dev", "nominatim.openstreetmap.org"],
+  "sections": [
+    { "key": "home", "title": "Your currencies", "icon": "reader", "fields": ["homeCurrency", "foreignCurrency"] },
+    { "key": "amount", "title": "Quick entry", "icon": "tap", "fields": ["amount", "quickAmounts"] },
+    { "key": "travel", "title": "Travel and estimates", "icon": "navigation", "fields": ["travelMode", "localSuggestion", "feePercent", "feeFixed", "tipPercent", "people"] },
+    { "key": "privacy", "title": "Privacy and history", "icon": "settings", "fields": ["historyEnabled", "decimalPlaces", "refreshRates", "currencyList"] }
+  ],
+  "settings": [
+    { "key": "homeCurrency", "label": "Preferred home currency", "kind": "choice", "options": [{ "value": "GBP", "label": "GBP - British Pound" }, { "value": "USD", "label": "USD - US Dollar" }, { "value": "EUR", "label": "EUR - Euro" }, { "value": "AUD", "label": "AUD - Australian Dollar" }, { "value": "CAD", "label": "CAD - Canadian Dollar" }, { "value": "JPY", "label": "JPY - Japanese Yen" }], "help": "Choose once. Travel Mode never changes this value." },
+    { "key": "foreignCurrency", "label": "Starting foreign currency", "kind": "text", "default": "USD", "help": "Enter a supported 3-letter code, or choose a currency in the glasses menu." },
+    { "key": "amount", "label": "Amount", "kind": "text", "default": "10", "help": "Optional starting amount. You can edit it with the Crown or use voice." },
+    { "key": "quickAmounts", "label": "Quick amounts", "kind": "text", "default": "1,5,10,20,50,100,500,1000", "help": "Comma-separated positive amounts for the reference table and amount picker." },
+    { "key": "travelMode", "label": "Travel Mode", "kind": "switch", "default": false, "help": "Keep the selected local-to-home pair and use saved rates offline." },
+    { "key": "localSuggestion", "label": "Travel currency suggestion", "kind": "text", "help": "Optional 3-letter local currency code. Confirm or replace it in the app." },
+    { "key": "feePercent", "label": "Estimated card fee (%)", "kind": "number", "min": 0, "max": 20, "step": 0.1, "default": 0 },
+    { "key": "feeFixed", "label": "Estimated fixed fee (home currency)", "kind": "number", "min": 0, "max": 100, "step": 0.01, "default": 0 },
+    { "key": "tipPercent", "label": "Tip percentage", "kind": "number", "min": 0, "max": 100, "step": 1, "default": 10 },
+    { "key": "people", "label": "People sharing the bill", "kind": "number", "min": 1, "max": 20, "step": 1, "default": 1 },
+    { "key": "historyEnabled", "label": "Save recent conversions on this phone", "kind": "switch", "default": true },
+    { "key": "decimalPlaces", "label": "Converted amount decimal places", "kind": "number", "min": 0, "max": 4, "step": 1, "default": 2 },
+    { "key": "refreshRates", "label": "Refresh rates on launch when older than (hours)", "kind": "number", "min": 6, "max": 72, "step": 6, "default": 24 },
+    { "key": "currencyList", "label": "Load searchable supported currencies", "kind": "action" }
+  ]
+}

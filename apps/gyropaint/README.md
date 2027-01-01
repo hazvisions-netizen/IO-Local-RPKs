@@ -14,7 +14,7 @@ GyroPaint is an experimental offline drawing toy for io-local hosted RPKs in Len
 
 ## Sensors and settings
 
-Enable **Head movement** and **Heading** for GyroPaint in Lens. Head movement is used for vertical cursor movement; the absolute heading sensor is used for horizontal movement to avoid continuous yaw integration drift. Look ahead and use Recenter Cursor to set your neutral direction. Movement sensitivity and axis inversion are available in the Lens setup form. The Settings screen explains which values are changed in Lens. The app reads no location, audio, network or companion-app data.
+Enable **Head movement** and **Heading** for GyroPaint in Lens. Head movement is used for vertical cursor movement; the absolute heading sensor is used for horizontal movement to avoid continuous yaw integration drift. Look ahead and use Recenter Cursor to set your neutral direction. Overall cursor speed, separate axis sensitivity, gyro smoothing, dead zone and axis inversion are available in the Lens setup form. The app reads no location, audio, network or companion-app data.
 
 Lens build identifiers in upstream documentation and release notes have differed: the hosted guide build matrix labels motion and heading as **Next build**, while reported Lens release notes describe opt-in sensor switches. Verify the installed Lens version and permission prompts. Sensor availability, axis direction, accuracy, comfort, update rate and physical rendering are not verified by the emulator or synthetic tests.
 
@@ -22,7 +22,7 @@ Lens build identifiers in upstream documentation and release notes have differed
 
 Drawings use independent point-list strokes with brush width and tool metadata and are stored through `iolocal.storage` on the phone. Storage stays local to Lens and is limited by Lens's per-app storage quota. RPK hosted apps have no documented arbitrary file export or companion messaging interface, so GyroPaint does not claim SVG/PNG export or phone-side sharing. There is no internet dependency. Spatial Canvas is orientation-relative, not room-scale positional tracking.
 
-The display is monochrome green. Three brush widths use line width and a sparse line pattern; eraser draws over strokes in the black/clear tone. Trace scores are approximate point-distance comparisons, not a precise assessment.
+The display is monochrome green. Three brush widths use supported line widths 2, 4 and 6 with a sparse line pattern. The eraser removes nearby vector points and splits affected strokes. Trace scores are approximate point-distance comparisons, not a precise assessment.
 
 ## Development checks
 
