@@ -14,10 +14,24 @@ assert.ok(optionsStart >= 0 && optionsEnd > optionsStart, "preview fixture optio
 const dynamicOptionsFor = vm.runInNewContext(`(()=>{${source.slice(optionsStart, optionsEnd)};return dynamicOptionsFor;})()`);
 
 test("generated worker scripts parse for each supported RPK", () => {
-  for (const packageId of ["local.haz.flappy-wings", "local.haz.flight-departures", "local.haz.trains", "local.haz.home-control", "local.haz.driving-hud"]) {
+  for (const packageId of ["local.haz.flappy-wings", "local.haz.flight-departures", "local.haz.trains", "local.haz.home-control", "local.haz.driving-hud", "local.haz.system-monitor"]) {
     const worker = workerBootstrap({ package: packageId, name: "Preview", version: "1.0.0", settings: [] }, {});
     assert.doesNotThrow(() => new vm.Script(`${worker}\n;(()=>{})();`), packageId);
   }
+});
+
+test("synthetic gyro widget sends motion only to apps declaring the permission", () => {
+  const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  assert.match(html, /id="gyro-joystick"/);
+  assert.match(html, /id="gyro-roll"/);
+  assert.match(source, /send\("motion", \{ pitch: gyro\.pitch, yaw: gyro\.yaw, roll: gyro\.roll \}\)/);
+  assert.match(source, /preview\.manifest\.permissions\?\.includes\("iolocal\.motion"\)/);
+  const allowed = workerBootstrap({ package: "local.test.motion", name: "Motion", version: "1", permissions: ["iolocal.motion"], settings: [] }, {});
+  const denied = workerBootstrap({ package: "local.test.motion", name: "Motion", version: "1", permissions: [], settings: [] }, {});
+  assert.match(allowed, /motion:\{start:async\(\)=>\{\},stop:async\(\)=>\{\}\}/);
+  assert.match(allowed, /preview\.manifest\.permissions\?\.includes\("iolocal\.motion"\)/);
+  assert.match(denied, /preview\.manifest\.permissions\?\.includes\("iolocal\.motion"\)/);
+  assert.match(fs.readFileSync(new URL("./README.md", import.meta.url), "utf8"), /Synthetic gyro.*pitch and yaw/s);
 });
 
 test("Driving HUD preview receives only a synthetic mode preset", () => {
@@ -60,4 +74,18 @@ test("Driving HUD gallery export has a separate target for all three synthetic c
   assert.match(source, /save-gallery-preview/);
   const server = fs.readFileSync(new URL("./server.mjs", import.meta.url), "utf8");
   for (const name of ["driving-hud-speed-first.png", "driving-hud-road-preview.png", "driving-hud-quiet-glance.png"]) assert.ok(server.includes(name));
+});
+
+test("System Monitor uses separate synthetic entity choices for each dashboard category", () => {
+  const pc = dynamicOptionsFor("local.haz.system-monitor", { key: "pcCpu", kind: "choice", group: "PC" });
+  const extra = dynamicOptionsFor("local.haz.system-monitor", { key: "extras", kind: "pick" });
+  assert.ok(pc.some((item) => item.value === "sensor.pc_cpu"));
+  assert.equal(pc.some((item) => item.value === "sensor.server_cpu"), false);
+  assert.ok(extra.some((item) => item.value === "sensor.pihole_blocked"));
+  const worker = workerBootstrap({ package: "local.haz.system-monitor", name: "Preview", version: "0.1.0", settings: [] }, { pcCpu: "sensor.pc_cpu" });
+  assert.match(worker, /sensor\.pc_cpu/);
+  assert.match(worker, /sensor\.last_download/);
+  assert.match(source, /Synthetic Home Assistant sensors only/);
+  const server = fs.readFileSync(new URL("./server.mjs", import.meta.url), "utf8");
+  assert.match(server, /system-monitor-pc\.png/);
 });

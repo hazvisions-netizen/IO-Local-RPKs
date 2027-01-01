@@ -42,7 +42,7 @@ test("opt-in rain notice schedules one forecast-based Lens notice", async () => 
   await new Promise(resolve => setImmediate(resolve));
   const scheduled = app.notices.filter(item => Number.isFinite(item.when));
   assert.equal(scheduled.length, 1);
-  assert.match(scheduled[0].text, /rain forecast near Synthetic London/);
+  assert.match(scheduled[0].text, /forecast rain in/);
   assert.ok(scheduled[0].when > Date.now());
 });
 

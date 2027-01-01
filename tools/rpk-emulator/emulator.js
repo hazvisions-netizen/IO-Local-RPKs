@@ -38,11 +38,27 @@ const trainsStationOptions = [
   ["SFA", "Stratford International"], ["SAV", "Stratford-upon-Avon"],
   ["STY", "Stratford-upon-Avon Parkway"], ["NRW", "Norwich"], ["YRK", "York"],
 ].map(([value, label]) => ({ value, label, detail: value, group: "Stations", icon: "navigation" }));
+const systemMonitorEntities = [
+  ["sensor.pc_fps", "Gaming PC FPS", "PC", "144", "fps"], ["sensor.pc_cpu", "Gaming PC CPU", "PC", "42", "%"],
+  ["sensor.pc_gpu", "Gaming PC GPU", "PC", "68", "%"], ["sensor.pc_ram", "Gaming PC RAM", "PC", "61", "%"],
+  ["sensor.pc_app", "Current game", "PC", "Example Game", ""], ["binary_sensor.pc_online", "Gaming PC online", "PC", "on", ""],
+  ["sensor.cpu_temperature", "CPU temperature", "Sensors", "58", "°C"], ["sensor.gpu_temperature", "GPU temperature", "Sensors", "64", "°C"],
+  ["sensor.frametime", "Game frametime", "Sensors", "6.9", "ms"], ["sensor.gpu_clock", "GPU clock", "Sensors", "2415", "MHz"],
+  ["sensor.gpu_vram", "GPU VRAM used", "Sensors", "7.2", "GB"], ["sensor.power_draw", "System power draw", "Sensors", "386", "W"],
+  ["sensor.server_cpu", "Server CPU", "Server", "23", "%"], ["sensor.server_memory", "Server memory", "Server", "54", "%"],
+  ["sensor.server_disk", "Server disk", "Server", "71", "%"], ["sensor.server_uptime", "Server uptime", "Server", "12d 4h", ""],
+  ["sensor.docker_online", "Docker containers online", "Server", "8/8", ""], ["sensor.server_alerts", "Active server alerts", "Server", "0", ""],
+  ["sensor.last_download", "Last speed test download", "Network", "925", "Mbps"], ["sensor.live_download", "Live download throughput", "Network", "16.4", "Mbps"],
+  ["sensor.live_upload", "Live upload throughput", "Network", "2.1", "Mbps"], ["binary_sensor.wan_online", "WAN status", "Network", "on", ""],
+  ["sensor.network_latency", "Network latency", "Network", "12", "ms"], ["binary_sensor.vpn_connected", "VPN connected", "Network", "on", ""],
+  ["sensor.pihole_blocked", "Pi-hole blocked today", "Sensors", "1842", "queries"], ["sensor.packet_loss", "Packet loss", "Sensors", "0.1", "%"],
+].map(([value, label, group, state, unit]) => ({ value, label, group, state, unit, detail: value, icon: "sensor" }));
 
 function dynamicOptionsFor(packageId, field) {
   if (packageId === "local.haz.flight-departures" && field.key === "airportPicker") return flightAirportOptions;
   if (packageId === "local.haz.trains" && (field.key === "stations" || field.list === "stations")) return trainsStationOptions;
   if (packageId === "local.haz.home-control" && field.key === "airconEntities") return homeControlEntities.filter((item) => item.group === "Climate" && item.value !== "climate.hall");
+  if (packageId === "local.haz.system-monitor") return systemMonitorEntities.filter((item) => !field.group || item.group === field.group || field.key === "extras");
   return null;
 }
 
@@ -148,6 +164,17 @@ function drivingHudDemo(manifest) {
   if (manifest.package !== "local.haz.driving-hud") return {};
   return { previewMode: true };
 }
+function systemMonitorDemo(manifest) {
+  if (manifest.package !== "local.haz.system-monitor") return {};
+  const choose = (id) => id;
+  return {
+    primaryAddress: "https://ha.example.test:8123", token: "preview-only-fake-token", refresh: 15,
+    pcFps: choose("sensor.pc_fps"), pcCpu: choose("sensor.pc_cpu"), pcGpu: choose("sensor.pc_gpu"), pcRam: choose("sensor.pc_ram"), pcApp: choose("sensor.pc_app"), pcOnline: choose("binary_sensor.pc_online"),
+    serverCpu: choose("sensor.server_cpu"), serverMemory: choose("sensor.server_memory"), serverDisk: choose("sensor.server_disk"), serverUptime: choose("sensor.server_uptime"), serverContainers: choose("sensor.docker_online"), serverAlerts: choose("sensor.server_alerts"),
+    netDownload: choose("sensor.last_download"), netLiveDown: choose("sensor.live_download"), netLiveUp: choose("sensor.live_upload"), netWan: choose("binary_sensor.wan_online"), netLatency: choose("sensor.network_latency"), netVpn: choose("binary_sensor.vpn_connected"),
+    extras: ["sensor.cpu_temperature", "sensor.gpu_temperature", "sensor.frametime", "sensor.pihole_blocked"],
+  };
+}
 
 function settingDefault(field) {
   if (field.kind === "secret") return `preview-only-${field.key}`;
@@ -172,8 +199,9 @@ function addDynamicSetting(field, value, wrap) {
       const input = document.createElement("select");
       const isTrains = loaded?.manifest.package === "local.haz.trains";
       const isHomeAircon = loaded?.manifest.package === "local.haz.home-control" && field.key === "airconEntities";
-      if (isTrains || isHomeAircon) { input.multiple = true; input.size = 3; }
-      const empty = document.createElement("option"); empty.value = ""; empty.textContent = isTrains ? "Choose stations for preview" : isHomeAircon ? "Choose synthetic air conditioners" : "Select a synthetic preview airport"; input.append(empty);
+      const isSystemMonitor = loaded?.manifest.package === "local.haz.system-monitor";
+      if (isTrains || isHomeAircon || isSystemMonitor) { input.multiple = true; input.size = 4; }
+      const empty = document.createElement("option"); empty.value = ""; empty.textContent = isTrains ? "Choose stations for preview" : isHomeAircon ? "Choose synthetic air conditioners" : isSystemMonitor ? "Choose synthetic sensor entities" : "Select a synthetic preview airport"; input.append(empty);
       for (const item of options) {
         const option = document.createElement("option"); option.value = item.value; option.textContent = `${item.label} · ${item.value}`; input.append(option);
       }
@@ -181,7 +209,9 @@ function addDynamicSetting(field, value, wrap) {
       for (const option of input.options) option.selected = selected.has(option.value);
       currentSettings[field.key] = [...selected];
       input.addEventListener("change", () => { currentSettings[field.key] = [...input.selectedOptions].map((option) => option.value).filter(Boolean); });
-      note.textContent = loaded?.manifest.package === "local.haz.trains"
+      note.textContent = isSystemMonitor
+        ? "Synthetic Home Assistant sensors only. Lens loads the real entity choices when its app offer handler runs during setup."
+        : loaded?.manifest.package === "local.haz.trains"
         ? "Synthetic preview station list only. Lens populates the live list through the Trains app offer handler."
         : isHomeAircon
           ? "Synthetic preview air conditioners only. Lens fills this list from Home Assistant when the app's offer handler runs in setup."
@@ -357,7 +387,7 @@ function showManifest(manifest) {
     const note = document.createElement("div"); note.className = "help"; note.id = "aviation-live-note"; note.textContent = "Synthetic preview only. No key or request leaves this computer.";
     consent.append(note); settingsPanel.append(consent);
   }
-  const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest), ...trainsDemo(manifest), ...drivingHudDemo(manifest) };
+  const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest), ...trainsDemo(manifest), ...drivingHudDemo(manifest), ...systemMonitorDemo(manifest) };
   const fields = Array.isArray(manifest.settings) ? manifest.settings : [];
   const fieldsByKey = new Map(fields.map((field) => [field.key, field]));
   const rendered = new Set();
@@ -441,8 +471,27 @@ async function loadDrivingHudExample() {
   } catch (error) { say(error.message, true); }
 }
 
+async function loadSystemMonitorExample() {
+  say("Loading System Monitor with synthetic Home Assistant telemetry.");
+  try {
+    const response = await fetch("/system-monitor-example.rpk");
+    if (!response.ok) throw new Error("System Monitor example package not found");
+    const archive = await response.arrayBuffer();
+    await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: archive }));
+  } catch (error) { say(error.message, true); }
+}
+
 function workerBootstrap(manifest, settings) {
-  const config = JSON.stringify({ manifest, settings, aviationLiveOptIn });
+  const systemMonitorStates = [
+    ["sensor.pc_fps", "Gaming PC FPS", "144", "fps"], ["sensor.pc_cpu", "Gaming PC CPU", "42", "%"], ["sensor.pc_gpu", "Gaming PC GPU", "68", "%"], ["sensor.pc_ram", "Gaming PC RAM", "61", "%"],
+    ["sensor.pc_app", "Current game", "Example Game", ""], ["binary_sensor.pc_online", "Gaming PC online", "on", ""], ["sensor.cpu_temperature", "CPU temperature", "58", "°C"], ["sensor.gpu_temperature", "GPU temperature", "64", "°C"],
+    ["sensor.frametime", "Game frametime", "6.9", "ms"], ["sensor.gpu_clock", "GPU clock", "2415", "MHz"], ["sensor.gpu_vram", "GPU VRAM used", "7.2", "GB"], ["sensor.power_draw", "System power draw", "386", "W"],
+    ["sensor.server_cpu", "Server CPU", "23", "%"], ["sensor.server_memory", "Server memory", "54", "%"], ["sensor.server_disk", "Server disk", "71", "%"], ["sensor.server_uptime", "Server uptime", "12d 4h", ""],
+    ["sensor.docker_online", "Docker containers online", "8/8", ""], ["sensor.server_alerts", "Active server alerts", "0", ""], ["sensor.last_download", "Last speed test download", "925", "Mbps"], ["sensor.live_download", "Live download throughput", "16.4", "Mbps"],
+    ["sensor.live_upload", "Live upload throughput", "2.1", "Mbps"], ["binary_sensor.wan_online", "WAN status", "on", ""], ["sensor.network_latency", "Network latency", "12", "ms"], ["binary_sensor.vpn_connected", "VPN connected", "on", ""],
+    ["sensor.pihole_blocked", "Pi-hole blocked today", "1842", "queries"], ["sensor.packet_loss", "Packet loss", "0.1", "%"],
+  ].map(([entity_id, friendly_name, state, unit_of_measurement]) => ({ entity_id, state, attributes: { friendly_name, ...(unit_of_measurement ? { unit_of_measurement } : {}) } }));
+  const config = JSON.stringify({ manifest, settings, aviationLiveOptIn, systemMonitorStates });
   return `
 const preview = ${config};
 const handlers = new Map();
@@ -458,7 +507,8 @@ const sampleStates = [
   {entity_id:"climate.hall",state:"heat",attributes:{friendly_name:"Hall heating",hvac_modes:["off","heat"],supported_features:1,current_temperature:20,temperature:21,min_temp:10,max_temp:30,target_temp_step:1}},
   {entity_id:"climate.ac_lounge",state:"off",attributes:{friendly_name:"Lounge air con",hvac_modes:["off","cool","heat","dry","fan_only","auto"],supported_features:1,current_temperature:22,temperature:22,min_temp:16,max_temp:30,target_temp_step:1}},
   {entity_id:"climate.ac_bedroom",state:"off",attributes:{friendly_name:"Bedroom air con",hvac_modes:["off","cool","heat","dry","fan_only","auto"],supported_features:1,current_temperature:21,temperature:21,min_temp:16,max_temp:30,target_temp_step:1}},
-  {entity_id:"alarm_control_panel.house",state:"armed_home",attributes:{friendly_name:"House alarm",supported_features:15}}
+  {entity_id:"alarm_control_panel.house",state:"armed_home",attributes:{friendly_name:"House alarm",supported_features:15}},
+  ...preview.systemMonitorStates
 ];
 const aviationLive = preview.manifest.package === "local.haz.flight-departures" && preview.settings.source === "aviationstack" && preview.aviationLiveOptIn;
 const flightDemo = preview.manifest.package === "local.haz.flight-departures" && !aviationLive;
@@ -520,6 +570,7 @@ const fakeFetch=async(url,init={})=>{
 };
 const api={
  version:1,width:540,height:220,app:{id:preview.manifest.package,name:preview.manifest.name,version:preview.manifest.version},
+ motion:{start:async()=>{},stop:async()=>{}},
  settings:{get:(key)=>preview.settings[key],missing:(preview.manifest.settings||[]).filter((x)=>x.required&&(preview.settings[x.key]===undefined||preview.settings[x.key]===null||preview.settings[x.key]==="")).map((x)=>x.key)},
  on:(name,handler)=>handlers.set(name,handler),
  draw:(work)=>{const commands=[];const c={};for(const name of ["text","number","line","rect","circle","arc","dot","icon","bitmap","clip","unclip","brackets"])c[name]=(...args)=>commands.push({type:name,args});try{work(c);if(commands.length>96)throw new Error("Drawing is over the 96-command preview limit");postMessage({type:"draw",commands});}catch(error){postMessage({type:"error",message:String(error.message||error)});}},
@@ -531,7 +582,7 @@ const api={
  close:()=>postMessage({type:"closed"})
 };
 globalThis.iolocal=api;
-self.onmessage=(event)=>{const data=event.data||{};if(data.type==="live-reply"){const resolve=pending.get(data.id);if(resolve){pending.delete(data.id);resolve(data);}return;}if(data.type!=="event")return;const handler=handlers.get(data.name);if(handler){try{handler(...(data.args||[]));}catch(error){postMessage({type:"error",message:String(error.message||error)});}}};
+self.onmessage=(event)=>{const data=event.data||{};if(data.type==="live-reply"){const resolve=pending.get(data.id);if(resolve){pending.delete(data.id);resolve(data);}return;}if(data.type!=="event")return;if(data.name==="motion"&&preview.manifest.permissions?.includes("iolocal.motion")){const handler=handlers.get("motion");if(handler){try{handler(...(data.args||[]));}catch(error){postMessage({type:"error",message:String(error.message||error)});}}return;}const handler=handlers.get(data.name);if(handler){try{handler(...(data.args||[]));}catch(error){postMessage({type:"error",message:String(error.message||error)});}}};
 postMessage({type:"ready",name:preview.manifest.name||preview.manifest.package,version:preview.manifest.version||""});
 `;
 }
@@ -571,11 +622,67 @@ function send(name, ...args) {
   if (worker) worker.postMessage({ type: "event", name, args });
 }
 
+const gyroJoystick = document.querySelector("#gyro-joystick");
+const gyroKnob = document.querySelector("#gyro-knob");
+const gyroRoll = document.querySelector("#gyro-roll");
+const gyroValues = document.querySelector("#gyro-values");
+const gyro = { pitch: 0, yaw: 0, roll: 0 };
+let gyroPointer = null;
+
+function updateGyro({ emit = true } = {}) {
+  gyroKnob.style.left = `${50 + gyro.yaw / 90 * 42}%`;
+  gyroKnob.style.top = `${50 + gyro.pitch / 90 * 42}%`;
+  gyroRoll.value = String(gyro.roll);
+  gyroValues.textContent = `Pitch ${gyro.pitch}° · Yaw ${gyro.yaw}° · Roll ${gyro.roll}°`;
+  if (emit) send("motion", { pitch: gyro.pitch, yaw: gyro.yaw, roll: gyro.roll });
+}
+
+function setGyroFromPointer(event) {
+  const rect = gyroJoystick.getBoundingClientRect();
+  const radius = Math.min(rect.width, rect.height) / 2 - 18;
+  const dx = event.clientX - (rect.left + rect.width / 2);
+  const dy = event.clientY - (rect.top + rect.height / 2);
+  const length = Math.hypot(dx, dy);
+  const scale = length > radius ? radius / length : 1;
+  gyro.yaw = Math.round(Math.max(-90, Math.min(90, dx * scale / radius * 90)));
+  gyro.pitch = Math.round(Math.max(-90, Math.min(90, dy * scale / radius * 90)));
+  updateGyro();
+}
+
+gyroJoystick.addEventListener("pointerdown", (event) => {
+  gyroPointer = event.pointerId;
+  gyroJoystick.setPointerCapture(event.pointerId);
+  setGyroFromPointer(event);
+});
+gyroJoystick.addEventListener("pointermove", (event) => { if (event.pointerId === gyroPointer) setGyroFromPointer(event); });
+function endGyroPointer(event) {
+  if (event.pointerId !== gyroPointer) return;
+  gyroPointer = null;
+  gyro.pitch = 0;
+  gyro.yaw = 0;
+  updateGyro();
+}
+gyroJoystick.addEventListener("pointerup", endGyroPointer);
+gyroJoystick.addEventListener("pointercancel", endGyroPointer);
+gyroJoystick.addEventListener("keydown", (event) => {
+  const step = event.shiftKey ? 15 : 5;
+  const keys = { ArrowUp: ["pitch", -step], ArrowDown: ["pitch", step], ArrowLeft: ["yaw", -step], ArrowRight: ["yaw", step] };
+  const change = keys[event.key];
+  if (!change) return;
+  event.preventDefault();
+  gyro[change[0]] = Math.max(-90, Math.min(90, gyro[change[0]] + change[1]));
+  updateGyro();
+});
+gyroRoll.addEventListener("input", () => { gyro.roll = Number(gyroRoll.value); updateGyro(); });
+document.querySelector("#gyro-reset").addEventListener("click", () => { gyro.pitch = 0; gyro.yaw = 0; gyro.roll = 0; updateGyro(); });
+updateGyro({ emit: false });
+
 document.querySelector("#load-file").addEventListener("click", loadSelected);
 document.querySelector("#load-example").addEventListener("click", loadExample);
 document.querySelector("#load-flight-example").addEventListener("click", loadFlightExample);
 document.querySelector("#load-trains-example").addEventListener("click", loadTrainsExample);
 document.querySelector("#load-driving-hud-example")?.addEventListener("click", loadDrivingHudExample);
+document.querySelector("#load-system-monitor-example")?.addEventListener("click", loadSystemMonitorExample);
 document.querySelector("#restart").addEventListener("click", runApp);
 document.querySelector("#run-settings").addEventListener("click", runApp);
 document.querySelector("#phone-save").addEventListener("click", runApp);

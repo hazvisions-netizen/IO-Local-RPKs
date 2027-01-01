@@ -37,6 +37,9 @@ test("Crown browses pages and targets, press selects, and back returns to sky", 
   const app = run();
   app.handlers.get("turn")(1);
   assert.equal(app.screen.S.page, "find");
+  const findFrame = app.frames.at(-1).flat().join(" ");
+  assert.match(findFrame, /line/);
+  assert.match(findFrame, /° TO TARGET/);
   app.handlers.get("press")();
   assert.equal(app.screen.S.page, "info");
   assert.equal(app.screen.S.target, "Moon");

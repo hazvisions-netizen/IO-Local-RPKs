@@ -150,17 +150,17 @@ function draw() {
     c.line(14, 58, 526, 58, { width: 2, tone: "quiet" });
     const rows = rowsForPage();
     rows.slice(0, 8).forEach((row, i) => {
-      const col = i < 4 ? 0 : 1, r = i < 4 ? i : i - 4, x = col ? 278 : 14, y = 70 + r * 25;
+      const col = i < 4 ? 0 : 1, r = i < 4 ? i : i - 4, x = col ? 278 : 14, y = 68 + r * 28;
       c.text(row.label, x, y, { size: 16, tone: "quiet" });
       c.text(display(row.item, row.key), x + 248, y, { size: 16, align: "right", tone: row.item ? "text" : "quiet" });
-      if (Number.isFinite(numeric(row.item)) && /cpu|gpu|ram|memory|disk|download|upload|latency/i.test(row.label)) {
+      if (String(row.item?.attributes?.unit_of_measurement || "") === "%") {
         const v = Math.max(0, Math.min(100, numeric(row.item)));
-        c.rect(x, y + 16, 220, 4, { width: 2, tone: "quiet" });
-        c.rect(x + 2, y + 17, Math.max(2, 216 * v / 100), 2, { width: 2, tone: "peak" });
+        c.rect(x, y + 16, 220, 3, { width: 2, tone: "quiet" });
+        c.rect(x + 2, y + 17, Math.max(2, 216 * v / 100), 1, { width: 2, tone: "peak" });
       }
     });
     const graphRow = rows.find((row) => row.item && Number.isFinite(numeric(row.item)));
-    if (graphRow) drawGraph(c, graphRow.item, 427, 168, 97, 24);
+    if (graphRow) drawGraph(c, graphRow.item, 427, 169, 97, 22);
     c.text("< TURN: CATEGORY    PRESS: REFRESH", 14, 202, { size: 16, tone: "quiet" });
     if (S.error) c.text(S.error.slice(0, 40), 14, 178, { size: 16, tone: "text" });
     if (S.lastUpdate) c.text(`${Math.max(0, Math.round((Date.now() - S.lastUpdate) / 1000))}S`, 526, 202, { size: 16, align: "right", tone: "quiet" });

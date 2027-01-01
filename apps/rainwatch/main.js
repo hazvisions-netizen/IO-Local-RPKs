@@ -80,15 +80,20 @@ function scheduleRainNotice() {
   if (!cfg.notice) { cancelRainNotice(); return; }
   if (typeof iolocal.notice?.at !== "function") { S.message = "Rain notices unavailable in this Lens build"; return; }
   const now = Date.now();
-  const near = S.minutely.find(item => new Date(item.time).getTime() > now && item.rain >= 0.1);
+  let near;
+  if (Number(S.current?.rain ?? S.current?.precipitation) >= 0.1) {
+    const dryIndex = S.minutely.findIndex(item => new Date(item.time).getTime() > now && item.rain < 0.1);
+    near = dryIndex >= 0 ? S.minutely.slice(dryIndex + 1).find(item => item.rain >= 0.1) : null;
+  } else {
+    near = S.minutely.find(item => new Date(item.time).getTime() > now && item.rain >= 0.1);
+  }
   const later = S.hourly.find(item => new Date(item.time).getTime() > now + 60 * 60000 && Number(item.rain) >= 0.1 && (Number(item.probability) || 0) >= 40);
   const rainAt = near ? new Date(near.time).getTime() : later ? new Date(later.time).getTime() : 0;
   if (!rainAt) { cancelRainNotice(); return; }
   const leadAt = rainAt - cfg.lead * 60000;
   const when = Math.max(now + 60000, leadAt);
   const eta = Math.max(1, Math.round((rainAt - now) / 60000));
-  const place = String(S.place || "your area").slice(0, 22);
-  const message = `RainWatch: rain forecast near ${place} in ~${eta} min. Estimate.`.slice(0, 80);
+  const message = `RainWatch: forecast rain in ~${eta} min. Estimate.`;
   try {
     Promise.resolve(iolocal.notice.at(when, message)).catch(() => { S.message = "Could not schedule rain notice"; draw(); });
   } catch { S.message = "Could not schedule rain notice"; }
@@ -132,7 +137,7 @@ function drawGraph(c) {
     c.text(`${Math.round(item.rain * 10) / 10}`, x, 169, { size: 13, align: "center", tone: "text" });
     c.text(i === 0 ? "NOW" : `+${i * 15}M`, x, 191, { size: 13, align: "center", tone: "quiet" });
   });
-  c.text("MODEL ESTIMATE · PRESS CROWN FOR VOICE SEARCH", 270, 213, { size: 11, align: "center", tone: "quiet" });
+  c.text("TURN BACK TO HOME · PRESS CROWN FOR VOICE", 270, 213, { size: 11, align: "center", tone: "quiet" });
 }
 function drawHourly(c) {
   c.text("HOURLY OUTLOOK", 18, 52, { size: 18, tone: "peak" });
@@ -146,7 +151,7 @@ function drawHourly(c) {
     c.text(`${Number.isFinite(item.probability) ? `${item.probability}%` : "—"}`, 259, y, { size: 15, tone: "text" });
     c.text(rainClass(Number(item.rain)) || "DRY", 422, y, { size: 14, tone: "quiet" });
   });
-  c.text("Hourly model forecast · press for menu / refresh", 270, 211, { size: 12, align: "center", tone: "quiet" });
+  c.text("PRESS CROWN TO GO BACK · TURN TO SCROLL", 270, 211, { size: 11, align: "center", tone: "quiet" });
 }
 function draw() {
   iolocal.draw(c => {
@@ -155,7 +160,6 @@ function draw() {
     if (config().preview) c.text("SYNTHETIC", 270, 17, { size: 11, align: "center", tone: "quiet" });
     c.line(18, 31, 522, 31, { tone: "trace" });
     if (S.page === 0) drawNow(c); else if (S.page === 1) drawGraph(c); else drawHourly(c);
-    if (S.page !== 0) c.text("BACK", 522, 212, { size: 12, align: "right", tone: "quiet" });
     if (S.message !== "Forecast updated" && S.current) c.text(S.message, 270, 196, { size: 12, align: "center", tone: "quiet" });
   });
 }
@@ -203,9 +207,8 @@ iolocal.on("press", () => {
   if (S.page === 1) { void voiceLocation(); return; }
   S.page = 0; S.cursor = 0; draw();
 });
-iolocal.on("settings", () => { if (!config().notice) cancelRainNotice(); schedule(); void loadForecast(); });
+iolocal.on("settings", () => { S.locationOverride = false; if (!config().notice) cancelRainNotice(); schedule(); void loadForecast(); });
 iolocal.on("resume", () => { schedule(); void loadForecast(); });
-iolocal.on("back", () => { if (S.page) S.page--; draw(); });
 iolocal.on("stop", () => { clearInterval(refreshTimer); if (S.voiceDone) { S.voiceDone(new Error("Voice search stopped")); try { iolocal.listen.stop(); } catch {} } });
 S.preview = false;
 schedule(); draw(); void loadForecast();

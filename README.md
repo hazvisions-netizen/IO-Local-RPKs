@@ -15,6 +15,16 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 
 These previews show synthetic emulator data, not live Home Assistant or flight information.
 
+### System Monitor
+
+**Version:** 0.1.0 - First release with three Home Assistant telemetry pages, dynamic entity selection, read-only route failover and local history graphs.
+
+**Aim:** View configurable PC performance, server health and network telemetry from selected Home Assistant entities on a compact glasses HUD.
+
+![System Monitor PC dashboard emulator preview with synthetic data](screenshots/apps/system-monitor-pc.png)
+
+[System Monitor setup and usage](apps/system-monitor/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/System%20Monitor/system-monitor-0.1.0.rpk)
+
 ### Home Control
 
 **Version:** 0.6.6 - Fixes folder device state updates after toggles and makes the selected device clear with a left-side arrow.
@@ -45,7 +55,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 **Version:** 1.0.0 - Initial local testing release; not published.
 
-**Aim:** Glance at current conditions, estimated rain timing and intensity, 60-minute precipitation steps and hourly rain chances using Open-Meteo forecasts.
+**Aim:** Glance at current conditions, estimated rain timing and intensity, 60-minute precipitation steps and hourly rain chances using Open-Meteo forecasts, with an optional Lens notice before forecast rain.
 
 ![RainWatch synthetic emulator preview](screenshots/apps/rainwatch-home.png)
 
@@ -88,6 +98,22 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 ![Driving HUD Speed First emulator preview with synthetic data](screenshots/apps/driving-hud-speed-first.png)
 
 [Driving HUD setup and usage](apps/driving-hud/README.md) · [App catalogue](Apps.md)
+
+### Star Finder
+
+**Version:** 0.1.0 - Initial local sky guide with bright stars, approximate planet positions, directional aiming and a synthetic emulator preview.
+
+**Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading and optional head-motion aiming. Sensor behavior and physical-glasses rendering remain unverified.
+
+![Star Finder live sky synthetic emulator preview](screenshots/apps/star-finder-sky.png)
+
+![Star Finder find screen synthetic emulator preview](screenshots/apps/star-finder-find.png)
+
+![Star Finder object information synthetic emulator preview](screenshots/apps/star-finder-info.png)
+
+![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
+
+[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.0.rpk)
 
 ## Current Capabilities and Limitations
 

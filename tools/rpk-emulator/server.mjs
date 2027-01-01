@@ -12,6 +12,7 @@ const exampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions
 const flightExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Flight Departures", "flight-departures-0.5.0.rpk");
 const trainsExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Trains", "trains-1.4.0.rpk");
 const drivingHudExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Driving HUD", "driving-hud-0.1.5.rpk");
+const systemMonitorExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "System Monitor", "system-monitor-0.1.0.rpk");
 const staticRoutes = new Map([
   ["/", [path.join(toolsDir, "index.html"), "text/html; charset=utf-8"]],
   ["/preview.js", [path.join(toolsDir, "emulator.js"), "text/javascript; charset=utf-8"]],
@@ -33,6 +34,7 @@ const galleryTargets = new Map([
   ["local.haz.rainwatch", new Map([
     ["home", "rainwatch-home.png"], ["graph", "rainwatch-graph.png"], ["hourly", "rainwatch-hourly.png"],
   ])],
+  ["local.haz.system-monitor", "system-monitor-pc.png"],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
 
@@ -180,6 +182,13 @@ const server = http.createServer(async (request, response) => {
       response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
     }
     catch { response.writeHead(404).end("Driving HUD example package not found"); }
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/system-monitor-example.rpk") {
+    try {
+      const data = fs.readFileSync(systemMonitorExampleRpk);
+      response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
+    } catch { response.writeHead(404).end("System Monitor example package not found"); }
     return;
   }
   const target = staticRoutes.get(url.pathname);

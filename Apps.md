@@ -17,6 +17,17 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 - [Setup and usage](apps/home-control/README.md)
 - [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Home%20Control/home-control-0.6.6.rpk)
 
+## System Monitor
+
+**Version:** 0.1.0
+
+**Aim:** View configurable PC, server and network telemetry from Home Assistant on a 540 × 220 glasses HUD. It reads only selected entities and keeps historical speed-test results distinct from live throughput.
+
+![System Monitor PC dashboard emulator preview](screenshots/apps/system-monitor-pc.png)
+
+- [Setup and usage](apps/system-monitor/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/System%20Monitor/system-monitor-0.1.0.rpk)
+
 ## Flight Departures
 
 **Version:** 0.8.2
@@ -32,7 +43,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 **Version:** 1.0.0 (local testing; not published)
 
-**Aim:** Glance at current conditions, estimated rain timing and intensity, 60-minute precipitation steps and hourly rain chances using Open-Meteo forecasts. Lens location and press-started voice search are optional; no API key is required.
+**Aim:** Glance at current conditions, estimated rain timing and intensity, 60-minute precipitation steps and hourly rain chances using Open-Meteo forecasts. Lens location, press-started voice search and one scheduled rain notice are optional; no API key is required.
 
 ![RainWatch home screen emulator preview](screenshots/apps/rainwatch-home.png)
 
@@ -88,3 +99,20 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 - [Setup and usage](apps/driving-hud/README.md)
 - [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Driving%20HUD/driving-hud-0.1.5.rpk)
+
+## Star Finder
+
+**Version:** 0.1.0
+
+**Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading and optional head-motion aiming. The compact ephemerides and integrated motion are approximate; Lens sensors and physical-glasses behavior remain unverified.
+
+![Star Finder live sky synthetic emulator preview](screenshots/apps/star-finder-sky.png)
+
+![Star Finder find screen synthetic emulator preview](screenshots/apps/star-finder-find.png)
+
+![Star Finder object information synthetic emulator preview](screenshots/apps/star-finder-info.png)
+
+![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
+
+- [Setup and limitations](apps/star-finder/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.0.rpk)
