@@ -7,10 +7,10 @@ const S = { card: 0, details: false, detailPage: 0, aircraft: [], selected: 0, l
 let refreshTimer = null, generation = 0;
 const routeCache = new Map();
 const SYNTHETIC = [
-  { hex: "a00001", flight: "BA178", lat: 51.53, lon: -0.22, alt_baro: 12500, gs: 320, track: 245, type: "B738" },
-  { hex: "a00002", flight: "U22018", lat: 51.56, lon: -0.11, alt_baro: 8200, gs: 280, track: 88, type: "A320" },
-  { hex: "a00003", flight: "EK006", lat: 51.48, lon: 0.02, alt_baro: 28000, gs: 430, track: 310, type: "B77W" },
-  { hex: "a00004", flight: "FR2192", lat: 51.61, lon: -0.32, alt_baro: 16400, gs: 355, track: 170, type: "B738" },
+  { hex: "a00001", flight: "TEST01", lat: 0.03, lon: -0.07, alt_baro: 12500, gs: 320, track: 245, type: "B738" },
+  { hex: "a00002", flight: "TEST02", lat: 0.06, lon: -0.01, alt_baro: 8200, gs: 280, track: 88, type: "A320" },
+  { hex: "a00003", flight: "TEST03", lat: -0.02, lon: 0.05, alt_baro: 28000, gs: 430, track: 310, type: "B77W" },
+  { hex: "a00004", flight: "TEST04", lat: 0.11, lon: -0.04, alt_baro: 16400, gs: 355, track: 170, type: "B738" },
 ];
 
 function wrap360(n) { return ((n % 360) + 360) % 360; }
@@ -51,7 +51,7 @@ function deriveAircraft(rows) {
     const old = previous.get(ac.hex), elapsed = old && old.seenAt != null ? (ac.seenAt - old.seenAt) / 1000 : 0;
     const verticalFpm = old && elapsed > 5 && ac.altitudeFt != null && old.altitudeFt != null ? (ac.altitudeFt - old.altitudeFt) * 60 / elapsed : null;
     return { ...ac, ...geo, elevation, verticalFpm, route: old?.route || "", slantNm: relativeHeightFt == null ? null : Math.hypot(geo.distanceNm, relativeHeightFt / 6076.12) };
-  }).sort((a, b) => a.distanceNm - b.distanceNm);
+  }).sort((a, b) => a.distanceNm - b.distanceNm).slice(0, 100);
 }
 function config() {
   const lat = Number(iolocal.settings.get("latitude")), lon = Number(iolocal.settings.get("longitude"));
@@ -71,7 +71,6 @@ function base(d) {
   text(d, "SKYR A D A R".replaceAll(" ", ""), 12, 18, 12, "left", "peak");
   text(d, `${S.aircraft.length} AIRCRAFT · ${S.status}`, 528, 18, 10, "right");
   d.line(10, 27, 530, 27, { stroke: "#007d22", width: 1 });
-  text(d, `${S.details ? "AIRCRAFT DETAILS" : `${S.card + 1}/3  ·  CROWN: SWITCH / SCROLL`}  ·  PRESS: ${S.details ? "BACK" : S.card === 1 ? "RECENTER" : "SELECT"}`, 12, 213, 8, "left", "dim");
 }
 function aircraftOrder() {
   const sort = iolocal.settings.get("sort") || "distance";
@@ -114,8 +113,12 @@ function drawSky(d) {
   text(d, `HEAD ${S.heading == null ? "--" : `${Math.round(S.heading)}°`}  ·  PITCH ${Math.round(S.pitch)}°`, 528, 43, 9, "right");
   d.line(270, 43, 270, 174, { stroke: "#004d16", width: 1 }); d.line(28, 111, 512, 111, { stroke: "#004d16", width: 1 });
   d.circle(270, 111, 4, { stroke: "#00ff00", fill: "#003b12" });
-  for (const [i, item] of visible.slice(0, 6).entries()) {
-    const x = Math.max(45, Math.min(495, 270 + item.az * 4.0)), y = Math.max(58, Math.min(160, 111 - item.alt * 1.25));
+  const placed = [];
+  for (const [i, item] of visible.slice(0, 8).entries()) {
+    const x = Math.max(45, Math.min(495, 270 + item.az * 4.0)), rawY = Math.max(58, Math.min(150, 111 - item.alt * 1.25));
+    const y = [0, -18, 18, -36, 36].map(offset => rawY + offset).find(candidate => candidate >= 48 && candidate <= 154 && placed.every(p => Math.hypot(p.x - x, p.y - candidate) >= 44));
+    if (y == null) continue;
+    placed.push({ x, y });
     d.line(x, y + 8, x, y + 16, { stroke: "#00aa32", width: 1 }); d.circle(x, y, i === 0 ? 7 : 5, { stroke: "#00ff00", fill: "#001b08" });
     text(d, item.ac.flight.slice(0, 8), x, y + 29, 10, "center", i === 0 ? "peak" : "normal");
     text(d, distLabel(item.ac.distanceNm), x, y + 42, 8, "center", "dim");
@@ -221,24 +224,27 @@ async function resolveSelectedRoute() {
   const key = ac.flight.trim().toUpperCase();
   if (routeCache.has(key)) { ac.route = routeCache.get(key); return; }
   if (S.routeBusy || typeof iolocal.fetch !== "function") return;
-  S.routeBusy = true; draw();
+  S.routeBusy = true; const session = generation; draw();
   try {
     const apiKey = String(iolocal.settings.get("apiKey") || "");
     const headers = { Accept: "application/json", "Content-Type": "application/json" };
     if (apiKey) headers["x-api-key"] = apiKey;
     const response = await iolocal.fetch("https://api.adsb.lol/api/0/routeset", { method: "POST", headers, body: JSON.stringify({ planes: [{ callsign: ac.flight.trim(), lat: ac.lat, lng: ac.lon }] }) });
+    if (session !== generation) return;
     if (!response?.ok) throw new Error(response?.status === 429 ? "Route hint rate limited" : "Route hint unavailable");
     const route = parseRouteHint(await response.json(), ac.flight);
+    if (session !== generation) return;
     routeCache.set(key, route);
     const current = S.aircraft.find(x => x.hex === ac.hex);
     if (current) current.route = route;
   } catch { routeCache.set(key, ""); }
-  finally { S.routeBusy = false; draw(); }
+  finally { if (session === generation) { S.routeBusy = false; draw(); } }
 }
 function setupLocation() {
   const session = generation, cfg = config(); S.preview = cfg.preview;
-  if (cfg.preview) { S.latitude = 51.5; S.longitude = -0.1; S.userAltFt = 0; S.heading = 315; S.yaw = 0; S.pitch = 0; S.status = "PREVIEW"; loadAircraft(session); return; }
+  if (cfg.preview) { S.latitude = 0; S.longitude = 0; S.userAltFt = 0; S.heading = 315; S.yaw = 0; S.pitch = 0; S.status = "PREVIEW"; loadAircraft(session); return; }
   if (cfg.manual) { S.latitude = cfg.manual.lat; S.longitude = cfg.manual.lon; }
+  else { S.latitude = null; S.longitude = null; S.userAltFt = null; }
   if (!cfg.automatic) { S.status = cfg.manual ? "MANUAL" : "NO LOCATION"; loadAircraft(session); return; }
   if (typeof iolocal.location?.get !== "function") { S.status = cfg.manual ? "MANUAL" : "NO LOCATION"; S.error = cfg.manual ? "Location unavailable · manual centre" : "Enable location or enter manual coordinates"; loadAircraft(session); return; }
   S.status = "LOCATION"; draw();
@@ -297,10 +303,13 @@ function start() {
   startMotion();
   setupLocation();
   if (typeof iolocal.heading?.start === "function") { try { iolocal.heading.start(); } catch {} }
-  iolocal.on("heading", event => { if (event?.problem || event?.calibrated === false || !Number.isFinite(event?.degrees)) return; S.heading = wrap360(event.degrees + (Number(iolocal.settings.get("headingCorrection")) || 0)); if (S.card === 1) draw(); });
+  iolocal.on("heading", event => {
+    if (event?.problem || event?.calibrated === false || !Number.isFinite(event?.degrees)) { S.heading = null; if (S.card === 1) { S.error = "Compass unavailable · manual recenter"; draw(); } return; }
+    S.heading = wrap360(event.degrees + (Number(iolocal.settings.get("headingCorrection")) || 0)); if (S.card === 1) draw();
+  });
   iolocal.on("motion", onMotion); iolocal.on("turn", onTurn); iolocal.on("press", onPress);
-  iolocal.on("pause", () => { S.paused = true; S.busy = false; generation++; stopMotion(); clearInterval(refreshTimer); });
-  iolocal.on("stop", () => { S.paused = true; S.busy = false; generation++; stopMotion(); clearInterval(refreshTimer); try { iolocal.heading?.stop?.(); } catch {} });
+  iolocal.on("pause", () => { S.paused = true; S.busy = false; S.routeBusy = false; generation++; stopMotion(); clearInterval(refreshTimer); });
+  iolocal.on("stop", () => { S.paused = true; S.busy = false; S.routeBusy = false; generation++; stopMotion(); clearInterval(refreshTimer); try { iolocal.heading?.stop?.(); } catch {} });
   iolocal.on("resume", () => { S.paused = false; generation++; setupLocation(); if (S.card === 1) startMotion(); scheduleRefresh(); });
   iolocal.on("settings", () => { generation++; setupLocation(); scheduleRefresh(); });
   scheduleRefresh();

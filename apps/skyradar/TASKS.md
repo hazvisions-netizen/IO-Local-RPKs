@@ -1,6 +1,6 @@
 # SkyRadar development tasks
 
-## Implemented in 0.1.0
+## Implemented in 0.1.1
 
 - [x] Three switchable 540 × 220 monochrome cards: Radar View, Sky View and Nearby Aircraft.
 - [x] Nearby aircraft selection, Aircraft Details, approximate Find Aircraft guidance and a reachable Back to Radar item.

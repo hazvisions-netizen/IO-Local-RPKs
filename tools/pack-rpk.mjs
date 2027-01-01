@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 export function pack(folder) {
   const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => {
-      if (!entry.isFile() || entry.name.startsWith(".") || entry.name === "README.md" || entry.name.includes(".test.")) return false;
+      if (!entry.isFile() || entry.name.startsWith(".") || ["README.md", "TASKS.md"].includes(entry.name) || entry.name.includes(".test.")) return false;
       const relative = path.relative(folder, path.join(entry.parentPath, entry.name));
       return !relative.split(path.sep).includes("previous-versions");
     })

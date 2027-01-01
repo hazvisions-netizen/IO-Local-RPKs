@@ -21,9 +21,9 @@ function run(settings = { previewMode: true, radiusNm: "10" }) {
 }
 
 test("manifest has three cards, only needed permissions, and synthetic preview", () => {
-  assert.equal(manifest.version, "0.1.0");
+  assert.equal(manifest.version, "0.1.1");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion"]);
-  assert.equal(manifest.settings.find(x => x.key === "previewMode").default, true);
+  assert.equal(manifest.settings.find(x => x.key === "previewMode").default, false);
   assert.ok(manifest.settings.some(x => x.key === "receiverAddress" && x.kind === "address"));
 });
 
@@ -42,8 +42,8 @@ test("preview loads fictional aircraft and Crown switches all three cards", () =
 test("geodesy and ADS-B normalization retain valid observations and sort proximity", () => {
   const app = run();
   const rows = app.app.normalizeAircraft([
-    { hex: "a", flight: "FAR1", lat: 52, lon: 0, alt_baro: 10000, gs: 300, track: 92 },
-    { hex: "b", flight: "NEAR2", lat: 51.51, lon: -0.1, alt_baro: 8000 },
+    { hex: "a", flight: "FAR1", lat: 0.2, lon: 0.1, alt_baro: 10000, gs: 300, track: 92 },
+    { hex: "b", flight: "NEAR2", lat: 0.01, lon: 0.01, alt_baro: 8000 },
     { hex: "bad", lat: 999, lon: 0 },
   ]);
   assert.equal(rows.length, 2);
@@ -67,16 +67,16 @@ test("stale aircraft are filtered and route hints are parsed without claiming ce
 });
 
 test("manual receiver is user-entered and fetches only its documented tar1090 path", async () => {
-  const app = run({ previewMode: false, automaticLocation: false, latitude: 51.5, longitude: -0.1, source: "receiver", receiverAddress: "https://receiver.example", radiusNm: "10" });
+  const app = run({ previewMode: false, automaticLocation: false, latitude: 0, longitude: 0, source: "receiver", receiverAddress: "https://receiver.example", radiusNm: "10" });
   await app.app.loadAircraft(0);
   assert.equal(app.calls.length, 1);
   assert.equal(app.calls[0][0], "https://receiver.example/tar1090/data/aircraft.json");
 });
 
 test("ADS-B.fi uses the documented v3 geographic endpoint", async () => {
-  const app = run({ previewMode: false, automaticLocation: false, latitude: 40, longitude: -70, source: "adsbfi", radiusNm: "25" });
+  const app = run({ previewMode: false, automaticLocation: false, latitude: 0, longitude: 0, source: "adsbfi", radiusNm: "25" });
   await app.app.loadAircraft(0);
-  assert.equal(app.calls[0][0], "https://opendata.adsb.fi/api/v3/lat/40.00000/lon/-70.00000/dist/25");
+  assert.equal(app.calls[0][0], "https://opendata.adsb.fi/api/v3/lat/0.00000/lon/0.00000/dist/25");
 });
 
 test("nearby list scrolls, opens details, and offers a reachable return to radar", () => {
