@@ -36,7 +36,7 @@ const galleryTargets = new Map([
     ["home", "rainwatch-home.png"], ["graph", "rainwatch-graph.png"], ["hourly", "rainwatch-hourly.png"],
   ])],
   ["local.haz.star-finder", new Map([
-    ["sky", "star-finder-sky.png"], ["find", "star-finder-find.png"], ["info", "star-finder-info.png"], ["tonight", "star-finder-tonight.png"],
+    ["star-finder-calibrate", "star-finder-calibrate.png"], ["sky", "star-finder-sky.png"], ["find", "star-finder-find.png"], ["info", "star-finder-info.png"], ["tonight", "star-finder-tonight.png"],
   ])],
   ["local.haz.skyradar", new Map([
     ["radar", "skyradar-radar.png"], ["skyradar-sky", "skyradar-sky.png"], ["nearby", "skyradar-nearby.png"], ["details", "skyradar-details.png"],

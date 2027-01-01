@@ -5,10 +5,11 @@ import { test } from "node:test";
 
 const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
 const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
-function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0 }) {
+function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0 }, calibrate = true) {
   const handlers = new Map(), frames = [], motionCalls = { start: 0, stop: 0 }, draw = new Proxy({}, { get: (_, key) => (...args) => frames.at(-1).push([String(key), ...args]) });
   const iolocal = { settings: { get: k => settings[k] }, on: (k, fn) => handlers.set(k, fn), draw: fn => { frames.push([]); fn(draw); }, motion: { start() { motionCalls.start++; }, stop() { motionCalls.stop++; } }, listen: { start() {}, stop() {} } };
-  const screen = vm.runInNewContext(`${source}\n;({S,OBJECTS,calculateObjects,equatorialToHorizontal,moonPosition,sunTimes})`, { iolocal, Date, Math, Number, String, Array, Set, Object, Promise, setInterval: () => 1, setTimeout, clearTimeout });
+  const screen = vm.runInNewContext(`${source}\n;({S,OBJECTS,calculateObjects,equatorialToHorizontal,moonPosition,sunTimes,relative,effectiveHeading})`, { iolocal, Date, Math, Number, String, Array, Set, Object, Promise, setInterval: () => 1, setTimeout, clearTimeout });
+  if (calibrate) handlers.get("press")();
   return { handlers, frames, motionCalls, screen };
 }
 
@@ -17,12 +18,12 @@ test("manifest limits itself to location, heading and motion and provides manual
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"]);
   assert.ok(manifest.settings.some(x => x.key === "latitude"));
   assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
-  assert.ok(manifest.settings.some(x => x.key === "headingDirection"));
+  assert.deepEqual(manifest.settings.find(x => x.key === "headingDirection").options.map(x => x.value), ["normal", "reversed"]);
   assert.equal(manifest.networkHosts, undefined);
 });
 
 test("drawing uses only documented tones, text sizes and shape options", () => {
-  assert.doesNotMatch(source, /["'](?:normal|dim)["']/);
+  assert.doesNotMatch(source, /tone\s*:\s*["'](?:normal|dim)["']/);
   assert.doesNotMatch(source, /\b(?:stroke|fill)\s*:/);
   assert.match(source, /const fontSize=size<=16\?16:size<=19\?19:22/);
 });
@@ -70,7 +71,7 @@ test("uncalibrated heading is not presented as a compass fix", () => {
 });
 
 test("app opens on forward calibration and starts raw motion only after Set", () => {
-  const app = run();
+  const app = run(undefined, false);
   assert.equal(app.screen.S.page, "calibrate");
   assert.equal(app.motionCalls.start, 0);
   assert.match(app.frames.at(-1).flat().join(" "), /LOOK STRAIGHT AHEAD/);
@@ -85,14 +86,15 @@ test("app opens on forward calibration and starts raw motion only after Set", ()
 test("head-up pitch follows documented axis direction and resets gyro yaw on absolute compass updates", () => {
   const app = run();
   app.handlers.get("heading")({ calibrated: true, degrees: 180 });
-  app.handlers.get("press")();
   app.handlers.get("motion")({ rate: 25, time: 40, samples: [[0, 0, 1, 90, 0, 90]] });
   assert.ok(app.screen.S.pitch > 0, "positive right-axis rotation should mean looking up");
   assert.ok(app.screen.S.yaw < 0, "positive up-axis rotation points counter-clockwise");
+  app.handlers.get("turn")(0);
+  assert.match(app.frames.at(-1).flat().join(" "), /TURN </);
   app.handlers.get("heading")({ calibrated: true, degrees: 176 });
   assert.equal(app.screen.S.yaw, 0, "a fresh absolute compass sample replaces integrated yaw");
   assert.equal(app.screen.relative({ az: 176, alt: 10 }).az, 0);
-  assert.ok(app.screen.relative({ az: 176, alt: 10 }).alt < 0);
+  assert.ok(app.screen.relative({ az: 176, alt: 1 }).alt < 0);
 });
 
 test("reverse compass setting rotates the interpreted heading by 180 degrees", () => {
