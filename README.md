@@ -137,6 +137,16 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 [Compass setup and limitations](apps/compass/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Compass/compass-1.0.0.rpk)
 
+### GyroPaint
+
+**Version:** 0.1.0 - Experimental offline head-controlled canvas with independent strokes, shapes, trace challenges and local vector saves. Sensor behavior needs Lens and physical-glasses validation.
+
+**Aim:** Draw on a compact monochrome glasses canvas using head movement and Crown controls.
+
+**Preview:** Emulator screenshot pending; sensor input remains unverified in the local emulator.
+
+[GyroPaint instructions and limitations](apps/gyropaint/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/GyroPaint/gyropaint-0.1.0.rpk)
+
 ## Current Capabilities and Limitations
 
 This is a changing snapshot. The upstream [hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) and Lens release notes currently disagree about the newest sensor APIs. The user reports running Lens build `392923`. The supplied changelog entry is Lens `1.0 (202612302023)` and says it brings io-local firmware `261231.0412`; keep these identifiers separate. Earlier build `202612301754` remains the upstream-documented first build for dynamic setup and Tailscale addresses, not the current installed build.

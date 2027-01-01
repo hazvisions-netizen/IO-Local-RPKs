@@ -10,7 +10,7 @@ GyroPaint is an experimental offline drawing toy for io-local hosted RPKs in Len
 - Recenter asks you to look in a comfortable neutral direction, then press Crown.
 - Shape mode: select Shape from tools, press to set the first corner, move to resize, and press to place. Crown turn cycles circle, rectangle, triangle, line and star.
 - Trace Challenge: trace the displayed target with the pen, then press again to finish and see an approximate score. Crown turn selects a challenge.
-- Choose **Save drawing** in Tools to store the current canvas locally. Set an optional default name in Lens setup; otherwise GyroPaint uses a dated name. **Saved Drawings** reopens a drawing. **Delete saved** in Tools opens the drawing list and asks for confirmation before deletion.
+- Choose **Save drawing** in Tools to store the current canvas locally. Set an optional default name in Lens setup; otherwise GyroPaint uses a dated name. **Saved Drawings** reopens a drawing. **Rename saved** in Tools applies the name currently configured in Lens setup to a selected saved drawing. **Delete saved** in Tools opens the drawing list and asks for confirmation before deletion.
 
 ## Sensors and settings
 

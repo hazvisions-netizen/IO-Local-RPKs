@@ -140,3 +140,14 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 - [Setup and limitations](apps/compass/README.md)
 - [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Compass/compass-1.0.0.rpk)
+
+## GyroPaint
+
+**Version:** 0.1.0 (local experimental preview; not published)
+
+**Aim:** Draw on a compact monochrome glasses canvas using heading-relative horizontal movement and calibrated gyro-relative vertical movement. Includes independent strokes, shapes, trace challenges, tools and local vector saves. The emulator does not emulate sensors; physical behavior and sensor accuracy remain unverified.
+
+**Preview:** Emulator screenshot pending; sensor input remains unverified in the local emulator.
+
+- [Instructions and limitations](apps/gyropaint/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/GyroPaint/gyropaint-0.1.0.rpk)

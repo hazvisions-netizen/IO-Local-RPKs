@@ -60,6 +60,25 @@ test("storage persists and reloads vector drawings", async () => {
   assert.ok(Array.isArray(r.values.get("drawings")[0].strokes));
 });
 
+test("trace mode records head movement and reports a score", () => {
+  const r = runtime(); r.fire("turn", 1); r.fire("turn", 1); r.fire("press");
+  r.fire("press");
+  r.fire("motion", { rate: 25, samples: [[0, 0, 0, -15, 0, 0], [0, 0, 0, -15, 0, 0]] });
+  r.fire("press");
+  const s = r.state();
+  assert.ok(s.strokes.length > 0);
+  assert.match(s.message, /TRACE SCORE \d+%/);
+});
+
+test("eraser removes nearby points from saved vector strokes", () => {
+  const r = runtime(); r.fire("turn", 1); r.fire("press"); r.fire("press");
+  r.fire("motion", { rate: 25, samples: [[0,0,0,-150,0,0]] }); r.fire("press");
+  assert.equal(r.state().strokes.length, 1);
+  r.fire("turn", 1); r.fire("turn", 1); r.fire("press"); // choose Eraser
+  r.fire("press"); r.fire("motion", { rate: 25, samples: [[0,0,0,150,0,0]] }); r.fire("press");
+  assert.equal(r.state().strokes.length, 0);
+});
+
 test("source uses supported drawing tones, sizes and events", () => {
   assert.doesNotMatch(source, /iolocal\.on\(["'](?:back|hold|double)/);
   assert.doesNotMatch(source, /tone:\s*["'](?:normal|dim)/);

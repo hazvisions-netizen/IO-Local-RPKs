@@ -45,6 +45,10 @@ const galleryTargets = new Map([
   ])],
   ["local.haz.system-monitor", "system-monitor-pc.png"],
   ["local.haz.compass", "compass-main.png"],
+  ["local.haz.gyropaint", new Map([
+    ["home", "gyropaint-home.png"],
+    ["canvas", "gyropaint-canvas.png"],
+  ])],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
 
