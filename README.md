@@ -63,7 +63,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Alien Intercept
 
-**Version:** 0.1.1 - Reversed gyro aiming axes, improved response and spawn spacing, and fixed HUD counter overlap.
+**Version:** 0.1.3 - Sets sensitivity to 3.5, caps the active alien count at four, improves input response and explains escaped-alien life loss.
 
 **Aim:** Aim at geometric aliens by turning the head, hold the fixed reticle to lock and fire, and survive increasingly difficult waves. Requires Lens head movement permission; physical sensor support is unverified.
 

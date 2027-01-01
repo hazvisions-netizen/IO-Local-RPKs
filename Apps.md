@@ -54,7 +54,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Alien Intercept
 
-**Version:** 0.1.1
+**Version:** 0.1.3
 
 **Aim:** Experimental stationary arcade shooter controlled by head motion. Aim with yaw and pitch, hold the reticle over an alien to fire, and survive waves. Requires `iolocal.motion`; the upstream build table and reported release notes disagree about availability, and physical behavior is unverified.
 

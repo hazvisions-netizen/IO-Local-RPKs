@@ -1,3 +1,3 @@
-# Alien Intercept 0.1.1
+# Alien Intercept 0.1.3
 
-Experimental head-tracked arcade shooter. Requires Lens `iolocal.motion`. Version 0.1.1 reverses yaw and pitch, improves response, spreads spawns and fixes HUD counter spacing. See [setup and limitations](../../../apps/alien-intercept/README.md). Physical behavior remains unverified.
+Experimental head-tracked arcade shooter. Requires Lens `iolocal.motion`. This release uses 3.5 default sensitivity, four active aliens maximum, quicker response, and a visible escaped-alien life-loss notice. See [setup and game rules](../../../apps/alien-intercept/README.md). Hardware response remains unverified.

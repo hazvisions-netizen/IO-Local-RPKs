@@ -112,6 +112,10 @@ The hosted screen is 540 × 220 pixels. The main calls are:
 - `iolocal.listen.start()` and the `listen` event when the manifest declares `iolocal.listen`; invoke start only from a direct user press.
 - `iolocal.calendar.next()`, when calendar permission is declared and enabled, and `iolocal.notice`, when notice permission is declared and enabled.
 
+### Display refresh and hosted draw rate
+
+The wearer reports that the physical glasses display can run at 60 FPS. Keep that separate from the hosted-app delivery limit: the current upstream guide says Lens sends at most 10 new screens per second, and may reduce that to 2 per second while walking, when either battery is below 20%, or when Motion is switched off. Calling `iolocal.draw()` more often does not increase delivered frames; Lens keeps only the newest screen. Treat 60 FPS as a panel capability, not proof that hosted RPKs can deliver 60 distinct frames per second. Profile on hardware and update this note if the upstream contract changes.
+
 Use the upstream [hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) as the source for draw commands, setting kinds, APIs, permissions and limits. Check **Which build has what**, examples and release notes together; when they conflict, record the exact version labels and prefer neither silently. Do not assume this is the full native RApp SDK.
 
 ## 7. Make controls safe and predictable
