@@ -101,7 +101,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Star Finder
 
-**Version:** 0.1.3 - Adds forward calibration and live look/turn indicators; corrects gyro rate integration and offers a reversible compass direction.
+**Version:** 0.1.4 - Inverts both gyro axes by default for the verified RayNeo IO mapping, with a setup switch to restore raw axes.
 
 **Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The glasses show the interpreted look bearing and turn direction. Neptune is listed as a dim directional target. Physical sensor behavior remains unverified.
 
@@ -115,7 +115,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
-[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.3.rpk)
+[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.4.rpk)
 
 ### SkyRadar
 
@@ -126,6 +126,16 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 ![SkyRadar Radar View synthetic emulator preview](screenshots/apps/skyradar-radar.png)
 
 [SkyRadar setup, sources and limitations](apps/skyradar/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/SkyRadar/skyradar-0.1.5.rpk)
+
+### Compass
+
+**Version:** 1.0.0 - Initial live heading compass.
+
+**Aim:** Show the direction faced at the top of a rotating eight-point compass with a fixed crosshair and numeric bearing, using the glasses heading sensor.
+
+![Compass synthetic emulator preview](screenshots/apps/compass-main.png)
+
+[Compass setup and limitations](apps/compass/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Compass/compass-1.0.0.rpk)
 
 ## Current Capabilities and Limitations
 

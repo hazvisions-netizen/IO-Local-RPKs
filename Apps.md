@@ -102,7 +102,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Star Finder
 
-**Version:** 0.1.3
+**Version:** 0.1.4
 
 **Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The glasses show the interpreted look bearing and turn direction. Neptune is listed as a dim directional target. Lens sensor behavior and physical-glasses rendering remain unverified.
 
@@ -117,7 +117,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
 - [Setup and limitations](apps/star-finder/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.3.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.4.rpk)
 
 ## SkyRadar
 
@@ -129,3 +129,14 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 - [Setup, data sources and limitations](apps/skyradar/README.md)
 - [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/SkyRadar/skyradar-0.1.5.rpk)
+
+## Compass
+
+**Version:** 1.0.0
+
+**Aim:** Show the direction you face at the top of a rotating eight-point compass, with a fixed crosshair and numeric bearing, using the glasses heading sensor.
+
+![Compass synthetic emulator preview](screenshots/apps/compass-main.png)
+
+- [Setup and limitations](apps/compass/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Compass/compass-1.0.0.rpk)

@@ -10,15 +10,16 @@ function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0
   const iolocal = { settings: { get: k => settings[k] }, on: (k, fn) => handlers.set(k, fn), draw: fn => { frames.push([]); fn(draw); }, motion: { start() { motionCalls.start++; }, stop() { motionCalls.stop++; } }, listen: { start() {}, stop() {} } };
   const screen = vm.runInNewContext(`${source}\n;({S,OBJECTS,calculateObjects,equatorialToHorizontal,moonPosition,sunTimes,relative,effectiveHeading})`, { iolocal, Date, Math, Number, String, Array, Set, Object, Promise, setInterval: () => 1, setTimeout, clearTimeout });
   if (calibrate) handlers.get("press")();
-  return { handlers, frames, motionCalls, screen };
+  return { handlers, frames, motionCalls, screen, settings };
 }
 
 test("manifest limits itself to location, heading and motion and provides manual/display settings", () => {
-  assert.equal(manifest.version, "0.1.3");
+  assert.equal(manifest.version, "0.1.4");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"]);
   assert.ok(manifest.settings.some(x => x.key === "latitude"));
   assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
   assert.deepEqual(manifest.settings.find(x => x.key === "headingDirection").options.map(x => x.value), ["normal", "reversed"]);
+  assert.equal(manifest.settings.find(x => x.key === "invertHeadMotion").default, true);
   assert.equal(manifest.networkHosts, undefined);
 });
 
@@ -83,20 +84,39 @@ test("app opens on forward calibration and starts raw motion only after Set", ()
   assert.equal(app.motionCalls.start, 1);
 });
 
-test("head-up pitch follows documented axis direction and resets gyro yaw on absolute compass updates", () => {
+test("verified RayNeo IO mode inverts yaw and pitch and resets gyro yaw on absolute compass updates", () => {
   const app = run();
   app.handlers.get("heading")({ calibrated: true, degrees: 180 });
   app.handlers.get("motion")({ rate: 25, time: 40, samples: [[0, 0, 1, 90, 0, 90]] });
-  assert.ok(app.screen.S.pitch > 0, "positive right-axis rotation should mean looking up");
-  assert.equal(app.screen.S.pitch, 3.6, "gyro degrees per second are integrated directly");
-  assert.ok(app.screen.S.yaw < 0, "positive up-axis rotation points counter-clockwise");
+  assert.equal(app.screen.S.pitch, -3.6, "RayNeo IO pitch sign is inverted after integrating degrees per second");
+  assert.ok(Math.abs(app.screen.S.yaw - 3.6) < 1e-9, "RayNeo IO yaw sign is inverted after integrating degrees per second");
   app.handlers.get("turn")(0);
-  assert.match(app.frames.at(-1).flat().join(" "), /TURN </);
+  assert.match(app.frames.at(-1).flat().join(" "), /TURN > RIGHT/);
   assert.match(app.frames.at(-1).flat().join(" "), /LOOK 180 S/);
   app.handlers.get("heading")({ calibrated: true, degrees: 176 });
   assert.equal(app.screen.S.yaw, 0, "a fresh absolute compass sample replaces integrated yaw");
   assert.equal(app.screen.relative({ az: 176, alt: 10 }).az, 0);
-  assert.ok(app.screen.relative({ az: 176, alt: 1 }).alt < 0);
+  assert.ok(Math.abs(app.screen.relative({ az: 176, alt: 10 }).alt - 13.6) < 1e-9);
+});
+
+test("head-motion inversion can be disabled for a different glasses axis mapping", () => {
+  const app = run({ automaticLocation: false, latitude: 51.5, longitude: 0, invertHeadMotion: false });
+  app.handlers.get("motion")({ rate: 25, samples: [[0, 0, 1, 90, 0, 90]] });
+  assert.equal(app.screen.S.pitch, 3.6);
+  assert.ok(Math.abs(app.screen.S.yaw + 3.6) < 1e-9);
+});
+
+test("changing gyro mapping asks for a new forward calibration before motion resumes", () => {
+  const app = run();
+  assert.equal(app.screen.S.calibrated, true);
+  app.settings.invertHeadMotion = false;
+  app.handlers.get("settings")();
+  assert.equal(app.screen.S.calibrated, false);
+  assert.equal(app.screen.S.page, "calibrate");
+  assert.equal(app.motionCalls.stop, 1);
+  app.handlers.get("press")();
+  assert.equal(app.screen.S.calibrated, true);
+  assert.equal(app.screen.S.motionSign, 1);
 });
 
 test("Neptune remains a selectable directional target but is omitted from naked-eye Visible Now", () => {

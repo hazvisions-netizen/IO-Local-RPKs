@@ -14,9 +14,11 @@ const trainsExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Ve
 const drivingHudExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Driving HUD", "driving-hud-0.1.5.rpk");
 const systemMonitorExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "System Monitor", "system-monitor-0.1.0.rpk");
 const skyRadarExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "SkyRadar", "skyradar-0.1.5.rpk");
+const compassExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Compass", "compass-1.0.0.rpk");
 const staticRoutes = new Map([
   ["/", [path.join(toolsDir, "index.html"), "text/html; charset=utf-8"]],
   ["/preview.js", [path.join(toolsDir, "emulator.js"), "text/javascript; charset=utf-8"]],
+  ["/compass-example.rpk", [compassExampleRpk, "application/vnd.rayneo.rpk"]],
 ]);
 const port = Number(process.argv[2] || 4173);
 const maxArchiveBytes = 8 * 1024 * 1024;
@@ -42,6 +44,7 @@ const galleryTargets = new Map([
     ["radar", "skyradar-radar.png"], ["skyradar-sky", "skyradar-sky.png"], ["nearby", "skyradar-nearby.png"], ["details", "skyradar-details.png"],
   ])],
   ["local.haz.system-monitor", "system-monitor-pc.png"],
+  ["local.haz.compass", "compass-main.png"],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");
 

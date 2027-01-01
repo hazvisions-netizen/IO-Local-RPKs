@@ -23,7 +23,7 @@ const OBJECTS = [
   {name:"Pleiades",type:"Open cluster",ra:56.75,dec:24.12,mag:1.6,desc:"Seven Sisters star cluster"}
 ];
 const RAD = Math.PI / 180, DEG = 180 / Math.PI;
-const S = {page:"calibrate", index:0, menu:0, target:"", lat:null, lon:null, locationReady:false, preview:false, locationSource:"NONE", heading:null, trueNorth:null, elevation:0, yaw:0, pitch:0, calibrated:false, motion:false, message:"", objects:[], lastCalc:0, lastDraw:0, listening:false, voiceMessage:""};
+const S = {page:"calibrate", index:0, menu:0, target:"", lat:null, lon:null, locationReady:false, preview:false, locationSource:"NONE", heading:null, trueNorth:null, elevation:0, yaw:0, pitch:0, motionSign:null, calibrated:false, motion:false, message:"", objects:[], lastCalc:0, lastDraw:0, listening:false, voiceMessage:""};
 let voiceTimeout=null;
 
 function wrap360(v){return ((v%360)+360)%360;}
@@ -82,7 +82,7 @@ function starScreenPoint(o){const r=relative(o), fov=34, x=270+(r.az/fov)*270, y
 function text(d,t,x,y,size=16,align="left",tone="text"){const fontSize=size<=16?16:size<=19?19:22;d.text(t,x,y,{size:fontSize,align,tone});}
 function base(d,title){d.rect(0,0,540,220,{tone:"trace",width:2});text(d,"STAR FINDER",12,20,12);text(d,title,528,20,12,"right");d.line(10,28,530,28,{tone:"trace",width:2});}
 function directionName(degrees){return ["N","NE","E","SE","S","SW","W","NW"][Math.round(wrap360(degrees)/45)%8];}
-function drawCalibrate(d){base(d,"SET FORWARD");text(d,"LOOK STRAIGHT AHEAD",270,68,22,"center","peak");text(d,"KEEP YOUR HEAD LEVEL",270,98,19,"center");const direction=String(iolocal.settings.get("headingDirection")||"normal")==="reversed"?"REVERSED":"NORMAL",north=S.trueNorth===true?" TRUE":S.trueNorth===false?" MAG":"";text(d,S.heading===null?"WAITING FOR COMPASS":`COMPASS ${Math.round(effectiveHeading())} ${directionName(effectiveHeading())}${north}`,270,137,16,"center",S.heading===null?"quiet":"text");text(d,`HEADING: ${direction} · CHANGE IN LENS SETUP`,270,165,16,"center");text(d,"PRESS CROWN TO SET FORWARD",270,204,16,"center","peak");}
+function drawCalibrate(d){base(d,"SET FORWARD");text(d,"LOOK STRAIGHT AHEAD",270,68,22,"center","peak");text(d,"KEEP YOUR HEAD LEVEL",270,98,19,"center");const direction=String(iolocal.settings.get("headingDirection")||"normal")==="reversed"?"REVERSED":"NORMAL",north=S.trueNorth===true?" TRUE":S.trueNorth===false?" MAG":"",gyro=iolocal.settings.get("invertHeadMotion")===false?"RAW":"INVERTED";text(d,S.heading===null?"WAITING FOR COMPASS":`COMPASS ${Math.round(effectiveHeading())} ${directionName(effectiveHeading())}${north}`,270,137,16,"center",S.heading===null?"quiet":"text");text(d,`HEAD ${direction} · GYRO ${gyro}`,270,165,16,"center");text(d,"PRESS CROWN TO SET FORWARD",270,204,16,"center","peak");}
 function drawSky(d){base(d,"LIVE SKY");if(!S.locationReady){text(d,"LOCATION NEEDED",270,94,19,"center","peak");text(d,"Allow location or enter coordinates",270,124,16,"center");if(S.message)text(d,S.message,270,155,16,"center","quiet");text(d,"CROWN: FIND · PRESS: OPEN",270,199,16,"center");return;}if(!S.preview&&S.heading===null){text(d,"CALIBRATE COMPASS",270,94,19,"center","peak");text(d,"Enable calibrated Heading in Lens",270,124,16,"center");text(d,"AIMING UNAVAILABLE",270,155,16,"center","quiet");text(d,"CROWN: FIND · PRESS: OPEN",270,199,16,"center");return;}const density=String(iolocal.settings.get("density")||"balanced"),limit=density==="sparse"?1.4:density==="rich"?2.6:2.1,stars=S.objects.filter(o=>o.type==="Star"&&o.mag<=limit).map(o=>({...o,...starScreenPoint(o)})).filter(o=>o.visible);
   if(iolocal.settings.get("showConstellations")!==false) for(const [a,b] of LINES){const p=stars.find(o=>o.name===a),q=stars.find(o=>o.name===b);if(p&&q)d.line(p.x,p.y,q.x,q.y,{tone:"trace",width:2});}
   for(const o of stars){const r=Math.max(1,3.4-o.mag*.75);d.circle(o.x,o.y,r,{tone:"peak",width:2});}
@@ -105,11 +105,29 @@ function onTurn(steps){if(S.page==="calibrate")return;if(S.page==="find"){S.inde
 function onListen(event){if(!S.listening)return;if(event?.problem){finishVoice(new Error(String(event.problem)));return;}if(event?.final===true&&typeof event.text==="string")finishVoice(event.text.trim());}
 function finishVoice(result){if(!S.listening)return;S.listening=false;clearTimeout(voiceTimeout);voiceTimeout=null;try{iolocal.listen.stop();}catch{}if(result instanceof Error){const detail=String(result.message||"").toLowerCase();S.voiceMessage=detail.includes("denied")?"Speech permission denied":detail.includes("timed out")?"No speech heard - try again":"Speech unavailable";draw();return;}const query=String(result||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim().replace(/^(find|locate|show|search for)\s+/,"");const match=OBJECTS.map((o,index)=>({o,index,score:query.includes(o.name.toLowerCase())?o.name.length:0})).sort((a,b)=>b.score-a.score)[0];if(!query||!match?.score){S.voiceMessage=query?"No matching object - try again":"No speech heard - try again";draw();return;}S.index=match.index;S.target=match.o.name;S.voiceMessage=`Found ${match.o.name}`;S.page="find";draw();}
 function startVoiceSearch(){if(S.listening)return;if(typeof iolocal.listen?.start!=="function"||typeof iolocal.listen?.stop!=="function"){S.voiceMessage="Speech search unavailable";draw();return;}S.listening=true;S.voiceMessage="Say: Find Jupiter";draw();voiceTimeout=setTimeout(()=>finishVoice(new Error("timed out")),12000);try{const started=iolocal.listen.start();if(started?.catch)started.catch(error=>finishVoice(error));}catch(error){finishVoice(error);}}
-function setForwardReference(){S.calibrated=true;S.pitch=0;S.yaw=0;S.elevation=0;S.page="sky";startMotion();updateSky(true);}
+function headMotionAxisSign(){return iolocal.settings.get("invertHeadMotion")===false?1:-1;}
+function setForwardReference(){S.calibrated=true;S.motionSign=headMotionAxisSign();S.pitch=0;S.yaw=0;S.elevation=0;S.message="";S.page="sky";startMotion();updateSky(true);}
 function onPress(){if(S.page==="calibrate"){setForwardReference();return;}if(S.page==="sky"){chooseFind();return;}if(S.page==="find"){if(S.index===OBJECTS.length){startVoiceSearch();return;}if(S.index===OBJECTS.length+1){S.page="sky";draw();return;}const obj=OBJECTS[S.index];S.target=obj.name;S.page="info";draw();return;}if(S.page==="info"){S.page="sky";draw();return;}S.page="sky";draw();}
 function stopMotion(){if(!S.motion)return;try{iolocal.motion.stop();}catch{}S.motion=false;}
 function startMotion(){if(S.preview||!S.calibrated||S.motion)return;if(typeof iolocal.motion?.start!=="function"){S.message="Head motion unavailable";return;}try{const started=iolocal.motion.start(25);S.motion=true;if(started?.catch)started.catch(()=>{S.motion=false;S.message="Head motion denied - compass only";updateSky(true);});}catch{S.message="Head motion denied - compass only";}}
-function motion(event){if(!S.calibrated)return;if(event?.problem){S.message="Head motion unavailable - compass only";stopMotion();updateSky(true);return;}const samples=Array.isArray(event?.samples)?event.samples:[];if(!samples.length)return;const dt=1/(Number(event.rate)||25),sensitivity=Math.max(.5,Math.min(2,Number(iolocal.settings.get("orientationSensitivity"))||1));for(const sample of samples){if(!Array.isArray(sample)||sample.length<6)continue;const gx=Number(sample[3]),gz=Number(sample[5]);if(Number.isFinite(gx))S.pitch=Math.max(-35,Math.min(35,S.pitch+gx*dt*sensitivity));if(Number.isFinite(gz)){if(Math.abs(gz)>4){S.turnDirection=gz>0?"LEFT":"RIGHT";S.turnAt=Date.now();}S.yaw=wrap180(S.yaw-gz*dt*sensitivity);}}updateSky();}
+function motion(event){
+  if(!S.calibrated)return;
+  if(event?.problem){S.message="Head motion unavailable - compass only";stopMotion();updateSky(true);return;}
+  const samples=Array.isArray(event?.samples)?event.samples:[];
+  if(!samples.length)return;
+  const dt=1/(Number(event.rate)||25),sensitivity=Math.max(.5,Math.min(2,Number(iolocal.settings.get("orientationSensitivity"))||1)),axisSign=headMotionAxisSign();
+  for(const sample of samples){
+    if(!Array.isArray(sample)||sample.length<6)continue;
+    const gx=Number(sample[3]),gz=Number(sample[5]);
+    if(Number.isFinite(gx))S.pitch=Math.max(-35,Math.min(35,S.pitch+gx*axisSign*dt*sensitivity));
+    if(Number.isFinite(gz)){
+      const correctedGz=gz*axisSign;
+      if(Math.abs(correctedGz)>4){S.turnDirection=correctedGz>0?"LEFT":"RIGHT";S.turnAt=Date.now();}
+      S.yaw=wrap180(S.yaw-correctedGz*dt*sensitivity);
+    }
+  }
+  updateSky();
+}
 try{iolocal.on("heading",h=>{if(h?.problem||!h?.calibrated||!Number.isFinite(h.degrees)){S.heading=null;S.trueNorth=null;S.message="Compass needs calibration";updateSky();return;}S.heading=wrap360(h.degrees);S.trueNorth=typeof h.trueNorth==="boolean"?h.trueNorth:null;S.yaw=0;S.message="";updateSky();});}catch{S.heading=null;S.message="Enable Heading in Lens";}
 try{iolocal.on("motion",motion);}catch{S.message="Head movement off - compass only";}
 try{iolocal.on("listen",onListen);}catch{S.voiceMessage="Enable Speech text in Lens";}
@@ -118,7 +136,7 @@ iolocal.on("press",onPress);
 iolocal.on("pause",()=>{stopMotion();if(S.listening)finishVoice(new Error("speech stopped"));});
 iolocal.on("stop",()=>{stopMotion();if(S.listening)finishVoice(new Error("speech stopped"));});
 iolocal.on("resume",()=>{requestLocation();startMotion();});
-iolocal.on("settings",()=>{requestLocation();if(S.preview)stopMotion();else startMotion();});
+iolocal.on("settings",()=>{requestLocation();if(S.preview){stopMotion();return;}const axisSign=headMotionAxisSign();if(S.calibrated&&S.motionSign!==axisSign){stopMotion();S.calibrated=false;S.motionSign=null;S.pitch=0;S.yaw=0;S.page="calibrate";S.message="Gyro mapping changed - set forward";draw();return;}startMotion();});
 requestLocation();
 startMotion();
 setInterval(()=>updateSky(),100);

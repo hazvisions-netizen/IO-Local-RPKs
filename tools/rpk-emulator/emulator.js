@@ -433,6 +433,14 @@ async function loadSelected() {
   catch (error) { say(error.message, true); }
 }
 
+async function loadCompassExample() {
+  say("Loading Compass with a synthetic 37° heading.");
+  try {
+    const response = await fetch("/compass-example.rpk");
+    if (!response.ok) throw new Error("Compass example package not found");
+    await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: await response.arrayBuffer() }));
+  } catch (error) { say(error.message, true); }
+}
 async function loadExample() {
   say("Loading the included Home Control RPK…");
   try {
@@ -582,11 +590,13 @@ const fakeFetch=async(url,init={})=>{
   if(method==="POST"&&service){const body=JSON.parse(init.body||"{}");const item=sampleStates.find((x)=>x.entity_id===body.entity_id);if(!item)return fakeReply({message:"missing"},404);const [domain,action]=service;if(action==="turn_on")item.state="on";else if(action==="turn_off")item.state="off";else if(domain==="alarm_control_panel")item.state=action==="alarm_disarm"?"disarmed":"armed_"+action.slice("alarm_arm_".length);else if(domain==="climate"&&action==="set_temperature")item.attributes.temperature=body.temperature;else if(domain==="climate"&&action==="set_hvac_mode")item.state=body.hvac_mode;return fakeReply([]);}
   throw new Error("This emulator has no fixture for that request. Live network access is blocked.");
 };
+const headingDemo=preview.manifest.package==="local.haz.compass";
+const headingHandler=()=>{const handler=handlers.get("heading");if(handler)handler({degrees:37,calibrated:true,trueNorth:false});};
 const api={
  version:1,width:540,height:220,app:{id:preview.manifest.package,name:preview.manifest.name,version:preview.manifest.version},
  motion:{start:async()=>{},stop:async()=>{}},
  settings:{get:(key)=>preview.settings[key],missing:(preview.manifest.settings||[]).filter((x)=>x.required&&(preview.settings[x.key]===undefined||preview.settings[x.key]===null||preview.settings[x.key]==="")).map((x)=>x.key)},
- on:(name,handler)=>handlers.set(name,handler),
+ on:(name,handler)=>{handlers.set(name,handler);if(name==="heading"&&headingDemo)setTimeout(headingHandler,0);},
  draw:(work)=>{const commands=[];const c={};for(const name of ["text","number","line","rect","circle","arc","dot","icon","bitmap","clip","unclip","brackets"])c[name]=(...args)=>commands.push({type:name,args});try{work(c);if(commands.length>96)throw new Error("Drawing is over the 96-command preview limit");postMessage({type:"draw",commands});}catch(error){postMessage({type:"error",message:String(error.message||error)});}},
  fetch:fakeFetch,
   storage:{get:async(key)=>storage.has(key)?storage.get(key):null,set:async(key,value)=>{storage.set(key,value);},remove:async(key)=>{storage.delete(key);},keys:async()=>Array.from(storage.keys())},
@@ -698,6 +708,7 @@ document.querySelector("#load-trains-example").addEventListener("click", loadTra
 document.querySelector("#load-driving-hud-example")?.addEventListener("click", loadDrivingHudExample);
 document.querySelector("#load-system-monitor-example")?.addEventListener("click", loadSystemMonitorExample);
 document.querySelector("#load-skyradar-example")?.addEventListener("click", loadSkyRadarExample);
+document.querySelector("#load-compass-example")?.addEventListener("click", loadCompassExample);
 document.querySelector("#restart").addEventListener("click", runApp);
 document.querySelector("#run-settings").addEventListener("click", runApp);
 document.querySelector("#phone-save").addEventListener("click", runApp);
