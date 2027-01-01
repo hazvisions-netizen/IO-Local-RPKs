@@ -2,12 +2,14 @@
 
 Star Finder is a local Lens hosted RPK for the RayNeo IO glasses. It draws a monochrome 540 × 220 sky map, a bright-star selection list with a moving direction arrow, object details and a compact tonight screen. It has no network destinations or external data dependency.
 
+Current release: **0.1.1**. It removes an unsupported Lens `back` event subscription that prevented launch and exposes **Back to Sky** as a Crown-selectable finder item.
+
 ## Controls
 
 - Crown turn: switch between Live Sky, Find Object, Object Info and Tonight; on Find Object, browse the catalogue.
 - Crown press: open the finder, select the highlighted target, or return to the sky.
 - Select **Voice Search** at the end of the finder list and press the Crown to say an object name such as “Find Jupiter”. Speech starts only after that explicit press; nearby speech may be transcribed as text by Lens. It is used only to choose a catalogue target.
-- Lens back action: return to Live Sky.
+- On Find Object, Crown-turn to **Back to Sky** and press to return. Object Info and Tonight return to Live Sky with a press.
 
 Set manual latitude and longitude in Lens setup. Automatic location requests one fix when enabled; if it is denied or unavailable, the app uses the manual coordinates and displays that state. Enable Heading and Head movement in the Lens app permissions for directional aiming. Heading must report calibrated degrees. The heading correction setting is a user-entered offset; the documented API does not expose magnetic declination, so this does not automatically convert magnetic north to true north.
 

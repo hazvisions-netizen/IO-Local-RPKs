@@ -101,7 +101,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Star Finder
 
-**Version:** 0.1.0 - Adds Crown-browsed object guidance, a moving direction arrow and press-started voice search.
+**Version:** 0.1.1 - Fixes launch by removing the unsupported back event and adds a Crown-reachable Back to Sky item.
 
 **Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The object picker shows a moving direction arrow. Sensor behavior and physical-glasses rendering remain unverified.
 
@@ -113,7 +113,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
-[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.0.rpk)
+[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.1.rpk)
 
 ## Current Capabilities and Limitations
 

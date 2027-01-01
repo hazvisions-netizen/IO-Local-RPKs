@@ -1,8 +1,8 @@
-# Star Finder 0.1.0
+# Star Finder 0.1.1
 
 **Aim:** Local sky map and approximate directional guide for stars, planets, the Moon and selected deep-sky objects.
 
-**Package:** `star-finder-0.1.0.rpk`
+**Package:** `star-finder-0.1.1.rpk`
 
 **Features:** Crown-browsed object selection with a moving azimuth/elevation arrow and remaining angular distance; press-started voice search; object details; tonight overview; manual or optional automatic location; calibrated heading and optional relative head-motion aiming.
 

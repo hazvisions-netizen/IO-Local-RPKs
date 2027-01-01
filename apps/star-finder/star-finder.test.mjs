@@ -13,6 +13,7 @@ function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0
 }
 
 test("manifest limits itself to location, heading and motion and provides manual/display settings", () => {
+  assert.equal(manifest.version, "0.1.1");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"]);
   assert.ok(manifest.settings.some(x => x.key === "latitude"));
   assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
@@ -33,7 +34,7 @@ test("local sky calculation returns bright objects with valid horizontal coordin
   assert.ok(moon.phase >= 0 && moon.phase <= 1);
 });
 
-test("Crown browses pages and targets, press selects, and back returns to sky", () => {
+test("Crown browses pages and targets, and press returns to sky", () => {
   const app = run();
   app.handlers.get("turn")(1);
   assert.equal(app.screen.S.page, "find");
@@ -44,7 +45,7 @@ test("Crown browses pages and targets, press selects, and back returns to sky", 
   app.handlers.get("press")();
   assert.equal(app.screen.S.page, "info");
   assert.equal(app.screen.S.target, "Moon");
-  app.handlers.get("back")();
+  app.handlers.get("press")();
   assert.equal(app.screen.S.page, "sky");
   app.handlers.get("turn")(-1);
   assert.equal(app.screen.S.page, "tonight");
@@ -57,6 +58,16 @@ test("uncalibrated heading is not presented as a compass fix", () => {
   assert.match(app.screen.S.message, /calibration/);
   app.handlers.get("heading")({ calibrated: true, degrees: 123 });
   assert.equal(app.screen.S.heading, 123);
+});
+
+test("finder provides a Crown reachable back item and registers no unsupported back event", () => {
+  const app = run();
+  assert.equal(app.handlers.has("back"), false);
+  app.handlers.get("turn")(1);
+  app.screen.S.index = app.screen.OBJECTS.length + 1;
+  app.handlers.get("turn")(0);
+  app.handlers.get("press")();
+  assert.equal(app.screen.S.page, "sky");
 });
 
 test("voice search starts from Crown press and selects a spoken object name", () => {
