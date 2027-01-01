@@ -263,6 +263,10 @@ function setupLocation() {
   }).catch(error => { if (session !== generation) return; S.status = cfg.manual ? "MANUAL" : "NO LOCATION"; S.error = cfg.manual ? "Location denied · using manual centre" : String(error?.message || "Location denied · enter manual coordinates").slice(0, 54); loadAircraft(session); });
 }
 function stopMotion() { if (!S.motion) return; try { iolocal.motion.stop(); } catch {} S.motion = false; }
+function syncMotion() {
+  if (S.card === 1 || (S.card === 0 && iolocal.settings.get("orientation") === "heading")) startMotion();
+  else stopMotion();
+}
 function onMotion(event) {
   if (event?.problem) { S.error = "Head tracking unavailable · compass only"; stopMotion(); draw(); return; }
   const samples = Array.isArray(event?.samples) ? event.samples : [];
@@ -272,14 +276,13 @@ function onMotion(event) {
     if (Number.isFinite(gz)) S.yaw = wrap180(S.yaw - gz * dt * DEG);
     if (Number.isFinite(gx)) S.pitch = Math.max(-50, Math.min(50, S.pitch + gx * dt * DEG));
   }
-  if (S.card === 1) draw();
+  if (S.card === 1 || (S.card === 0 && iolocal.settings.get("orientation") === "heading")) draw();
 }
 function onTurn(steps) {
   if (S.details) S.detailPage = (S.detailPage + steps % 2 + 2) % 2;
   else if (S.card === 2 && S.aircraft.length) { const count = Math.min(S.aircraft.length, 5) + 1; S.selected = (S.selected + steps % count + count) % count; }
   else S.card = (S.card + steps % 3 + 3) % 3;
-  if (S.card === 1 && !S.motion) startMotion();
-  else if (S.card !== 1) stopMotion();
+  syncMotion();
   draw();
 }
 function onPress() {
@@ -294,6 +297,7 @@ function onPress() {
     const visible = S.aircraft.map(ac => ({ ac, score: Math.hypot(wrap180(ac.bearing - (S.heading ?? 0) - S.yaw), (ac.elevation ?? 0) - S.pitch) })).sort((a, b) => a.score - b.score);
     if (visible.length) S.selected = aircraftOrder().indexOf(visible[0].ac);
   }
+  syncMotion();
   draw();
 }
 function refresh() { const session = generation; loadAircraft(session); }
@@ -307,8 +311,8 @@ function start() {
   if ([0, 1, 2].includes(initialCard)) S.card = initialCard;
   S.preview = config().preview;
   S.heading = null;
-  startMotion();
   setupLocation();
+  syncMotion();
   if (typeof iolocal.heading?.start === "function") { try { iolocal.heading.start(); } catch {} }
   iolocal.on("heading", event => {
     if (event?.problem || event?.calibrated === false || !Number.isFinite(event?.degrees)) { S.heading = null; if (S.card === 1) { S.error = "Compass unavailable · manual recenter"; draw(); } return; }
@@ -317,8 +321,8 @@ function start() {
   iolocal.on("motion", onMotion); iolocal.on("turn", onTurn); iolocal.on("press", onPress);
   iolocal.on("pause", () => { S.paused = true; S.busy = false; S.routeBusy = false; generation++; stopMotion(); clearInterval(refreshTimer); });
   iolocal.on("stop", () => { S.paused = true; S.busy = false; S.routeBusy = false; generation++; stopMotion(); clearInterval(refreshTimer); try { iolocal.heading?.stop?.(); } catch {} });
-  iolocal.on("resume", () => { S.paused = false; generation++; setupLocation(); if (S.card === 1) startMotion(); scheduleRefresh(); });
-  iolocal.on("settings", () => { generation++; setupLocation(); scheduleRefresh(); });
+  iolocal.on("resume", () => { S.paused = false; generation++; setupLocation(); syncMotion(); scheduleRefresh(); });
+  iolocal.on("settings", () => { generation++; setupLocation(); syncMotion(); scheduleRefresh(); });
   scheduleRefresh();
 }
 

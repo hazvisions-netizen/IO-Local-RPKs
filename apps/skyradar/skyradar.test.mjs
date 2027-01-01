@@ -7,6 +7,7 @@ const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.me
 const source = fs.readFileSync(new URL("./main.js", import.meta.url), "utf8");
 function run(settings = { previewMode: true, radiusNm: "10" }) {
   const handlers = new Map(), frames = [], calls = [];
+  const motion = { starts: 0, stops: 0 };
   const drawProxy = new Proxy({}, { get: (_, key) => (...args) => {
     if (key === "text" && !["trace", "quiet", "text", "peak"].includes(args[3]?.tone)) throw new Error(`Unsupported text tone: ${args[3]?.tone}`);
     if (["line", "rect", "circle"].includes(key)) {
@@ -19,16 +20,16 @@ function run(settings = { previewMode: true, radiusNm: "10" }) {
     settings: { get: key => settings[key] },
     on: (event, fn) => handlers.set(event, fn),
     draw: fn => { frames.push([]); fn(drawProxy); },
-    motion: { start() {}, stop() {} }, heading: { stop() {} },
+    motion: { start() { motion.starts++; }, stop() { motion.stops++; } }, heading: { stop() {} },
     location: { get: async () => ({ latitude: 51.5, longitude: -0.1, altitude: 20 }) },
     fetch: async (url, options) => { calls.push([url, options]); return { ok: true, json: async () => ({ ac: [] }) }; },
   };
-  const app = vm.runInNewContext(`${source}\n;({S, normalizeAircraft, deriveAircraft, distanceBearing, onTurn, onPress, onMotion, radarRotation, loadAircraft, parseRouteHint, draw})`, { iolocal, Date, Math, Number, String, Array, Map, Set, Object, Promise, Error, setInterval: () => 1, clearInterval() {} });
-  return { handlers, frames, calls, app, iolocal };
+  const app = vm.runInNewContext(`${source}\n;({S, normalizeAircraft, deriveAircraft, distanceBearing, onTurn, onPress, onMotion, radarRotation, syncMotion, loadAircraft, parseRouteHint, draw})`, { iolocal, Date, Math, Number, String, Array, Map, Set, Object, Promise, Error, setInterval: () => 1, clearInterval() {} });
+  return { handlers, frames, calls, app, iolocal, motion };
 }
 
 test("manifest has three cards, only needed permissions, and synthetic preview", () => {
-  assert.equal(manifest.version, "0.1.4");
+  assert.equal(manifest.version, "0.1.5");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion"]);
   assert.equal(manifest.settings.find(x => x.key === "previewMode").default, false);
   assert.ok(manifest.settings.some(x => x.key === "receiverAddress" && x.kind === "address"));
@@ -38,14 +39,29 @@ test("manifest has three cards, only needed permissions, and synthetic preview",
 test("looking up increases pitch and Radar View rotates to the wearer pointing direction", () => {
   const app = run({ previewMode: true, radiusNm: "10", orientation: "heading" });
   app.app.S.pitch = 0;
-  app.app.onMotion({ rate: 25, samples: [[0, 0, 0, 1, 0, 0]] });
-  assert.ok(app.app.S.pitch > 0);
   app.app.S.heading = 90;
+  const beforeMotion = app.frames.length;
+  app.app.onMotion({ rate: 25, samples: [[0, 0, 0, 1, 0, 1]] });
+  assert.ok(app.app.S.pitch > 0);
+  assert.ok(app.frames.length > beforeMotion);
+  assert.ok(app.app.S.yaw < 0);
+  assert.ok(Math.abs(app.app.radarRotation() - (90 + app.app.S.yaw)) < 1e-9);
   app.app.S.yaw = 15;
   assert.equal(app.app.radarRotation(), 105);
   app.app.S.card = 0;
   app.app.draw();
   assert.ok(app.frames.at(-1).some(command => command[0] === "text" && command[1] === "ESE"));
+});
+
+test("pointing-up Radar View keeps head motion active and releases it on other cards", () => {
+  const app = run({ previewMode: false, automaticLocation: false, latitude: 0, longitude: 0, orientation: "heading" });
+  assert.equal(app.motion.starts, 1);
+  app.app.S.card = 2;
+  app.app.syncMotion();
+  assert.equal(app.motion.stops, 1);
+  app.app.S.card = 0;
+  app.app.syncMotion();
+  assert.equal(app.motion.starts, 2);
 });
 
 test("preview loads fictional aircraft and Crown switches all three cards", () => {

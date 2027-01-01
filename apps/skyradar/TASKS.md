@@ -1,6 +1,6 @@
 # SkyRadar development tasks
 
-## Implemented in 0.1.4
+## Implemented in 0.1.5
 
 - [x] Three switchable 540 × 220 monochrome cards: Radar View, Sky View and Nearby Aircraft.
 - [x] Radar View defaults to pointing-up orientation and rotates with compass heading plus relative head yaw.

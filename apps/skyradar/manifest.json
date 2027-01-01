@@ -1,6 +1,6 @@
 {
   "package": "local.haz.skyradar",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "name": "SkyRadar",
   "iolocalIcon": "navigation",
   "subtitle": "Three switchable views of nearby aircraft.",

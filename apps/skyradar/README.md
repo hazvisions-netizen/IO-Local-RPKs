@@ -1,6 +1,6 @@
 # SkyRadar
 
-SkyRadar is a Lens hosted RPK for io-local glasses with three cards: **Radar View**, **Sky View**, and **Nearby Aircraft**. Crown turn moves from Radar to Sky to Nearby; on Nearby it scrolls the list, ending at **Back to Radar**. Crown press opens selected aircraft details. The details card has an info page and an approximate **Find Aircraft** guidance page; press returns to Nearby. Sky View press recentres its relative head-motion estimate. The radar supports north-up or heading-up orientation and 2, 5, 10, 25, or 50 nautical mile ranges.
+SkyRadar is a Lens hosted RPK for io-local glasses with three cards: **Radar View**, **Sky View**, and **Nearby Aircraft**. Crown turn moves from Radar to Sky to Nearby; on Nearby it scrolls the list, ending at **Back to Radar**. Crown press opens selected aircraft details. The details card has an info page and an approximate **Find Aircraft** guidance page; press returns to Nearby. Sky View press recentres its relative head-motion estimate. Radar View defaults to pointing-up and uses compass heading plus relative head yaw. The radar supports north-up or heading-up orientation and 2, 5, 10, 25, or 50 nautical mile ranges.
 
 ![SkyRadar Radar View emulator preview](../../screenshots/apps/skyradar-radar.png)
 
@@ -38,5 +38,5 @@ The emulator preview uses only fictional records. It does not validate Lens perm
 ```powershell
 node --check apps/skyradar/main.js
 node --test apps/skyradar/skyradar.test.mjs
-node tools/pack-rpk.mjs apps/skyradar "Latest RPK's Developed (Current Versions)/SkyRadar/skyradar-0.1.4.rpk"
+node tools/pack-rpk.mjs apps/skyradar "Latest RPK's Developed (Current Versions)/SkyRadar/skyradar-0.1.5.rpk"
 ```
