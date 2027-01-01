@@ -73,7 +73,11 @@ function base(d) {
   d.line(10, 27, 530, 27, { stroke: "#007d22", width: 1 });
   text(d, `${S.details ? "AIRCRAFT DETAILS" : `${S.card + 1}/3  ·  CROWN: SWITCH / SCROLL`}  ·  PRESS: ${S.details ? "BACK" : S.card === 1 ? "RECENTER" : "SELECT"}`, 12, 213, 8, "left", "dim");
 }
-function selected() { return S.aircraft.length ? S.aircraft[Math.min(S.selected, S.aircraft.length - 1)] : null; }
+function aircraftOrder() {
+  const sort = iolocal.settings.get("sort") || "distance";
+  return [...S.aircraft].sort(sort === "altitude" ? (a, b) => (b.altitudeFt ?? -1) - (a.altitudeFt ?? -1) : sort === "flight" ? (a, b) => (a.flight || "").localeCompare(b.flight || "") : (a, b) => a.distanceNm - b.distanceNm);
+}
+function selected() { const rows = aircraftOrder(); return rows.length ? rows[Math.min(S.selected, rows.length - 1)] : null; }
 function drawRadar(d) {
   const radius = config().radius, cx = 118, cy = 113, limit = radius * 6076.12, max = 91;
   for (const fraction of [1, 2 / 3, 1 / 3]) d.circle(cx, cy, max * fraction, { stroke: "#005d1a", width: 1 });
@@ -122,9 +126,7 @@ function drawSky(d) {
   text(d, "EXPERIMENTAL · APPROXIMATE AIM", 270, 207, 8, "center", "dim");
 }
 function drawNearby(d) {
-  const radius = config().radius, sort = iolocal.settings.get("sort") || "distance";
-  const ordered = [...S.aircraft].sort(sort === "altitude" ? (a, b) => (b.altitudeFt ?? -1) - (a.altitudeFt ?? -1) : sort === "flight" ? (a.flight || "").localeCompare(b.flight || "") : (a.distanceNm - b.distanceNm));
-  const rows = ordered.slice(0, 5);
+  const radius = config().radius, rows = aircraftOrder().slice(0, 5);
   text(d, `RADIUS ${radius} NM`, 528, 43, 9, "right");
   text(d, "FLIGHT", 24, 63, 9, "left", "dim"); text(d, "TYPE", 164, 63, 9, "left", "dim"); text(d, "ALTITUDE", 300, 63, 9, "left", "dim"); text(d, "DISTANCE", 520, 63, 9, "right", "dim");
   d.line(16, 69, 524, 69, { stroke: "#005d1a", width: 1 });
@@ -261,7 +263,7 @@ function onMotion(event) {
 }
 function onTurn(steps) {
   if (S.details) S.detailPage = (S.detailPage + steps % 2 + 2) % 2;
-  else if (S.card === 2 && S.aircraft.length) S.selected = (S.selected + steps % Math.min(S.aircraft.length + 1, 6) + Math.min(S.aircraft.length + 1, 6)) % Math.min(S.aircraft.length + 1, 6);
+  else if (S.card === 2 && S.aircraft.length) { const count = Math.min(S.aircraft.length, 5) + 1; S.selected = (S.selected + steps % count + count) % count; }
   else S.card = (S.card + steps % 3 + 3) % 3;
   if (S.card === 1 && !S.motion) startMotion();
   else if (S.card !== 1) stopMotion();
@@ -277,7 +279,7 @@ function onPress() {
     if (S.aircraft.length) S.selected = (S.selected + 1) % S.aircraft.length;
   } else {
     const visible = S.aircraft.map(ac => ({ ac, score: Math.hypot(wrap180(ac.bearing - (S.heading ?? 0) - S.yaw), (ac.elevation ?? 0) - S.pitch) })).sort((a, b) => a.score - b.score);
-    if (visible.length) S.selected = S.aircraft.indexOf(visible[0].ac);
+    if (visible.length) S.selected = aircraftOrder().indexOf(visible[0].ac);
   }
   draw();
 }
@@ -290,14 +292,15 @@ function startMotion() {
 function start() {
   const initialCard = Number(iolocal.settings.get("defaultCard"));
   if ([0, 1, 2].includes(initialCard)) S.card = initialCard;
+  S.preview = config().preview;
   S.heading = null;
   startMotion();
   setupLocation();
   if (typeof iolocal.heading?.start === "function") { try { iolocal.heading.start(); } catch {} }
   iolocal.on("heading", event => { if (event?.problem || event?.calibrated === false || !Number.isFinite(event?.degrees)) return; S.heading = wrap360(event.degrees + (Number(iolocal.settings.get("headingCorrection")) || 0)); if (S.card === 1) draw(); });
   iolocal.on("motion", onMotion); iolocal.on("turn", onTurn); iolocal.on("press", onPress);
-  iolocal.on("pause", () => { S.paused = true; generation++; stopMotion(); clearInterval(refreshTimer); });
-  iolocal.on("stop", () => { S.paused = true; generation++; stopMotion(); clearInterval(refreshTimer); try { iolocal.heading?.stop?.(); } catch {} });
+  iolocal.on("pause", () => { S.paused = true; S.busy = false; generation++; stopMotion(); clearInterval(refreshTimer); });
+  iolocal.on("stop", () => { S.paused = true; S.busy = false; generation++; stopMotion(); clearInterval(refreshTimer); try { iolocal.heading?.stop?.(); } catch {} });
   iolocal.on("resume", () => { S.paused = false; generation++; setupLocation(); if (S.card === 1) startMotion(); scheduleRefresh(); });
   iolocal.on("settings", () => { generation++; setupLocation(); scheduleRefresh(); });
   scheduleRefresh();

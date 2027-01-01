@@ -7,7 +7,7 @@
   "permissions": ["iolocal.location", "iolocal.heading", "iolocal.motion"],
   "networkHosts": ["api.adsb.lol", "opendata.adsb.fi"],
   "settings": [
-    { "key": "previewMode", "label": "Synthetic preview", "kind": "switch", "default": true, "help": "Shows fictional aircraft for layout review. Turn off for live data." },
+    { "key": "previewMode", "label": "Synthetic preview", "kind": "switch", "default": false, "help": "Shows fictional aircraft for layout review. Turn this on for the local emulator." },
     { "key": "source", "label": "Aircraft source", "kind": "choice", "default": "adsblol", "options": [{ "value": "adsblol", "label": "ADS-B.lol" }, { "value": "adsbfi", "label": "ADS-B.fi (personal use)" }, { "value": "receiver", "label": "My tar1090 receiver" }] },
     { "key": "apiKey", "label": "Optional ADS-B.lol API key", "kind": "secret", "help": "Optional x-api-key for your own ADS-B.lol key. It stays in Lens settings and is not included in the package." },
     { "key": "routeEnrichment", "label": "Route hints for selected aircraft", "kind": "switch", "default": false, "help": "Makes one batched ADS-B.lol route request when you select an aircraft. Routes are callsign-based hints and may be stale or wrong." },

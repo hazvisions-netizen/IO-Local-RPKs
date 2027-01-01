@@ -19,7 +19,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## System Monitor
 
-**Version:** 0.1.1
+**Version:** 0.1.2
 
 **Aim:** View configurable PC, server and network telemetry from Home Assistant on a 540 × 220 glasses HUD. It reads only selected entities and keeps historical speed-test results distinct from live throughput.
 
@@ -115,4 +115,15 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
 - [Setup and limitations](apps/star-finder/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.1.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.2.rpk)
+
+## SkyRadar
+
+**Version:** 0.1.0
+
+**Aim:** Spot nearby aircraft across Radar View, experimental head-tracked Sky View and a Crown-scrolling Nearby Aircraft list. Inspect observed ADS-B data, open aircraft details and use approximate directional guidance. Supports ADS-B.lol, ADS-B.fi personal use or a user-configured tar1090 receiver; route hints are optional and unverified.
+
+![SkyRadar Radar View synthetic emulator preview](screenshots/apps/skyradar-radar.png)
+
+- [Setup, data sources and limitations](apps/skyradar/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/SkyRadar/skyradar-0.1.0.rpk)

@@ -13,6 +13,7 @@ const flightExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Ve
 const trainsExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Trains", "trains-1.4.0.rpk");
 const drivingHudExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Driving HUD", "driving-hud-0.1.5.rpk");
 const systemMonitorExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "System Monitor", "system-monitor-0.1.0.rpk");
+const skyRadarExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "SkyRadar", "skyradar-0.1.0.rpk");
 const staticRoutes = new Map([
   ["/", [path.join(toolsDir, "index.html"), "text/html; charset=utf-8"]],
   ["/preview.js", [path.join(toolsDir, "emulator.js"), "text/javascript; charset=utf-8"]],
@@ -36,6 +37,9 @@ const galleryTargets = new Map([
   ])],
   ["local.haz.star-finder", new Map([
     ["sky", "star-finder-sky.png"], ["find", "star-finder-find.png"], ["info", "star-finder-info.png"], ["tonight", "star-finder-tonight.png"],
+  ])],
+  ["local.haz.skyradar", new Map([
+    ["radar", "skyradar-radar.png"], ["skyradar-sky", "skyradar-sky.png"], ["nearby", "skyradar-nearby.png"], ["details", "skyradar-details.png"],
   ])],
   ["local.haz.system-monitor", "system-monitor-pc.png"],
 ]);
@@ -192,6 +196,13 @@ const server = http.createServer(async (request, response) => {
       const data = fs.readFileSync(systemMonitorExampleRpk);
       response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
     } catch { response.writeHead(404).end("System Monitor example package not found"); }
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/skyradar-example.rpk") {
+    try {
+      const data = fs.readFileSync(skyRadarExampleRpk);
+      response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
+    } catch { response.writeHead(404).end("SkyRadar example package not found"); }
     return;
   }
   const target = staticRoutes.get(url.pathname);

@@ -2,7 +2,7 @@
 
 Star Finder is a local Lens hosted RPK for the RayNeo IO glasses. It draws a monochrome 540 × 220 sky map, a bright-star selection list with a moving direction arrow, object details and a compact tonight screen. It has no network destinations or external data dependency.
 
-Current release: **0.1.1**. It removes an unsupported Lens `back` event subscription that prevented launch and exposes **Back to Sky** as a Crown-selectable finder item.
+Current release: **0.1.2**. It uses Lens's documented drawing tones and options, keeps unsupported events out, exposes **Back to Sky** as a Crown-selectable item, and avoids directional guidance until location and calibrated heading are available.
 
 ## Controls
 

@@ -164,6 +164,10 @@ function drivingHudDemo(manifest) {
   if (manifest.package !== "local.haz.driving-hud") return {};
   return { previewMode: true };
 }
+function skyRadarDemo(manifest) {
+  if (manifest.package !== "local.haz.skyradar") return {};
+  return { previewMode: true, source: "adsblol", radiusNm: "10", refreshSeconds: "180", defaultCard: "0", units: "nm", sort: "distance" };
+}
 function systemMonitorDemo(manifest) {
   if (manifest.package !== "local.haz.system-monitor") return {};
   const choose = (id) => id;
@@ -387,7 +391,7 @@ function showManifest(manifest) {
     const note = document.createElement("div"); note.className = "help"; note.id = "aviation-live-note"; note.textContent = "Synthetic preview only. No key or request leaves this computer.";
     consent.append(note); settingsPanel.append(consent);
   }
-  const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest), ...trainsDemo(manifest), ...drivingHudDemo(manifest), ...systemMonitorDemo(manifest) };
+  const presets = { ...homeControlDemo(manifest), ...flightDeparturesDemo(manifest), ...trainsDemo(manifest), ...drivingHudDemo(manifest), ...skyRadarDemo(manifest), ...systemMonitorDemo(manifest) };
   const fields = Array.isArray(manifest.settings) ? manifest.settings : [];
   const fieldsByKey = new Map(fields.map((field) => [field.key, field]));
   const rendered = new Set();
@@ -476,6 +480,16 @@ async function loadSystemMonitorExample() {
   try {
     const response = await fetch("/system-monitor-example.rpk");
     if (!response.ok) throw new Error("System Monitor example package not found");
+    const archive = await response.arrayBuffer();
+    await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: archive }));
+  } catch (error) { say(error.message, true); }
+}
+
+async function loadSkyRadarExample() {
+  say("Loading SkyRadar with fictional aircraft only.");
+  try {
+    const response = await fetch("/skyradar-example.rpk");
+    if (!response.ok) throw new Error("SkyRadar example package not found");
     const archive = await response.arrayBuffer();
     await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: archive }));
   } catch (error) { say(error.message, true); }
@@ -683,6 +697,7 @@ document.querySelector("#load-flight-example").addEventListener("click", loadFli
 document.querySelector("#load-trains-example").addEventListener("click", loadTrainsExample);
 document.querySelector("#load-driving-hud-example")?.addEventListener("click", loadDrivingHudExample);
 document.querySelector("#load-system-monitor-example")?.addEventListener("click", loadSystemMonitorExample);
+document.querySelector("#load-skyradar-example")?.addEventListener("click", loadSkyRadarExample);
 document.querySelector("#restart").addEventListener("click", runApp);
 document.querySelector("#run-settings").addEventListener("click", runApp);
 document.querySelector("#phone-save").addEventListener("click", runApp);

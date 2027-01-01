@@ -101,7 +101,7 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ### Star Finder
 
-**Version:** 0.1.1 - Fixes launch by removing the unsupported back event and adds a Crown-reachable Back to Sky item.
+**Version:** 0.1.2 - Fixes launch tones and validates drawing options; shows location and compass readiness before aiming.
 
 **Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The object picker shows a moving direction arrow. Sensor behavior and physical-glasses rendering remain unverified.
 
@@ -113,7 +113,17 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
-[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.1.rpk)
+[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.2.rpk)
+
+### SkyRadar
+
+**Version:** 0.1.0 - Adds three switchable aircraft views, selected-aircraft details and optional ADS-B route hints.
+
+**Aim:** Spot nearby aircraft from a location-centred radar, experimental head-oriented Sky View and Crown-scrolling list. Use observed aircraft callsigns and telemetry, with route hints clearly marked unverified.
+
+![SkyRadar Radar View synthetic emulator preview](screenshots/apps/skyradar-radar.png)
+
+[SkyRadar setup, sources and limitations](apps/skyradar/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/SkyRadar/skyradar-0.1.0.rpk)
 
 ## Current Capabilities and Limitations
 

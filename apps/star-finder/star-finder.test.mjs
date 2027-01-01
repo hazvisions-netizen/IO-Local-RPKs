@@ -13,11 +13,17 @@ function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0
 }
 
 test("manifest limits itself to location, heading and motion and provides manual/display settings", () => {
-  assert.equal(manifest.version, "0.1.1");
+  assert.equal(manifest.version, "0.1.2");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"]);
   assert.ok(manifest.settings.some(x => x.key === "latitude"));
   assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
   assert.equal(manifest.networkHosts, undefined);
+});
+
+test("drawing uses only documented tones, text sizes and shape options", () => {
+  assert.doesNotMatch(source, /["'](?:normal|dim)["']/);
+  assert.doesNotMatch(source, /\b(?:stroke|fill)\s*:/);
+  assert.match(source, /const fontSize=size<=16\?16:size<=19\?19:22/);
 });
 
 test("local sky calculation returns bright objects with valid horizontal coordinates", () => {
@@ -36,6 +42,7 @@ test("local sky calculation returns bright objects with valid horizontal coordin
 
 test("Crown browses pages and targets, and press returns to sky", () => {
   const app = run();
+  app.handlers.get("heading")({ calibrated: true, degrees: 45 });
   app.handlers.get("turn")(1);
   assert.equal(app.screen.S.page, "find");
   const findFrame = app.frames.at(-1).flat().join(" ");
@@ -68,6 +75,13 @@ test("finder provides a Crown reachable back item and registers no unsupported b
   app.handlers.get("turn")(0);
   app.handlers.get("press")();
   assert.equal(app.screen.S.page, "sky");
+});
+
+test("missing manual and automatic location produces a visible setup prompt", () => {
+  const app = run({ automaticLocation: false });
+  assert.equal(app.screen.S.locationReady, false);
+  assert.match(app.frames.at(-1).flat().join(" "), /LOCATION NEEDED/);
+  assert.equal(app.screen.S.objects.length, 0);
 });
 
 test("voice search starts from Crown press and selects a spoken object name", () => {

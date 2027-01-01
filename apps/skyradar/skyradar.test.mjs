@@ -16,7 +16,7 @@ function run(settings = { previewMode: true, radiusNm: "10" }) {
     location: { get: async () => ({ latitude: 51.5, longitude: -0.1, altitude: 20 }) },
     fetch: async (url, options) => { calls.push([url, options]); return { ok: true, json: async () => ({ ac: [] }) }; },
   };
-  const app = vm.runInNewContext(`${source}\n;({S, normalizeAircraft, deriveAircraft, distanceBearing, onTurn, onPress, loadAircraft})`, { iolocal, Date, Math, Number, String, Array, Map, Set, Object, Promise, Error, setInterval: () => 1, clearInterval() {} });
+  const app = vm.runInNewContext(`${source}\n;({S, normalizeAircraft, deriveAircraft, distanceBearing, onTurn, onPress, loadAircraft, parseRouteHint})`, { iolocal, Date, Math, Number, String, Array, Map, Set, Object, Promise, Error, setInterval: () => 1, clearInterval() {} });
   return { handlers, frames, calls, app, iolocal };
 }
 
@@ -34,7 +34,7 @@ test("preview loads fictional aircraft and Crown switches all three cards", () =
   app.handlers.get("turn")(1); assert.equal(app.app.S.card, 1);
   app.handlers.get("turn")(1); assert.equal(app.app.S.card, 2);
   app.handlers.get("turn")(1); assert.equal(app.app.S.card, 2);
-  app.handlers.get("turn")(1); assert.equal(app.app.S.card, 2);
+  app.handlers.get("turn")(3);
   app.handlers.get("press")(); assert.equal(app.app.S.card, 0);
   assert.match(app.frames.at(-1).flat().join(" "), /SELECTED AIRCRAFT/);
 });
@@ -54,6 +54,18 @@ test("geodesy and ADS-B normalization retain valid observations and sort proximi
   assert.ok(Math.abs(app.app.distanceBearing({ lat: 0, lon: 0 }, { lat: 0, lon: 1 }).distanceNm - 60) < 0.1);
 });
 
+test("stale aircraft are filtered and route hints are parsed without claiming certainty", () => {
+  const app = run();
+  const rows = app.app.normalizeAircraft([
+    { hex: "new", flight: "ABC123", lat: 51, lon: 0, seen_pos: 4 },
+    { hex: "old", flight: "OLD123", lat: 51, lon: 0, seen_pos: 121 },
+  ]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].flight, "ABC123");
+  assert.equal(app.app.parseRouteHint([{ callsign: "ABC123", _airport_codes_iata: "AAA-BBB" }], "ABC123"), "AAA-BBB");
+  assert.equal(app.app.parseRouteHint([], "ABC123"), "");
+});
+
 test("manual receiver is user-entered and fetches only its documented tar1090 path", async () => {
   const app = run({ previewMode: false, automaticLocation: false, latitude: 51.5, longitude: -0.1, source: "receiver", receiverAddress: "https://receiver.example", radiusNm: "10" });
   await app.app.loadAircraft(0);
@@ -61,15 +73,26 @@ test("manual receiver is user-entered and fetches only its documented tar1090 pa
   assert.equal(app.calls[0][0], "https://receiver.example/tar1090/data/aircraft.json");
 });
 
-test("nearby list scrolls by Crown and press opens the radar details", () => {
+test("ADS-B.fi uses the documented v3 geographic endpoint", async () => {
+  const app = run({ previewMode: false, automaticLocation: false, latitude: 40, longitude: -70, source: "adsbfi", radiusNm: "25" });
+  await app.app.loadAircraft(0);
+  assert.equal(app.calls[0][0], "https://opendata.adsb.fi/api/v3/lat/40.00000/lon/-70.00000/dist/25");
+});
+
+test("nearby list scrolls, opens details, and offers a reachable return to radar", () => {
   const app = run();
   app.app.S.card = 2;
   app.handlers.get("turn")(1);
   assert.equal(app.app.S.card, 2);
   assert.equal(app.app.S.selected, 1);
   app.handlers.get("press")();
+  assert.equal(app.app.S.details, true);
+  app.handlers.get("press")();
+  assert.equal(app.app.S.details, false);
+  app.app.S.selected = 4;
+  app.handlers.get("press")();
   assert.equal(app.app.S.card, 0);
   app.app.S.card = 0;
   app.handlers.get("press")();
-  assert.equal(app.app.S.selected, 2);
+  assert.equal(app.app.S.selected, 1);
 });
