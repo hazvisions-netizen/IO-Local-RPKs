@@ -104,7 +104,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 
 ## Alien Intercept
 
-**Version:** 0.1.5
+**Version:** 0.1.6
 
 **Aim:** Experimental stationary arcade shooter controlled by head motion. Aim with yaw and pitch, hold the reticle over an alien to fire, and survive waves. Requires `iolocal.motion`; the upstream build table and reported release notes disagree about availability, and physical behavior is unverified.
 
@@ -141,7 +141,7 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
 - [Setup and limitations](apps/star-finder/README.md)
-- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.5.rpk)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.6.rpk)
 
 ## SkyRadar
 

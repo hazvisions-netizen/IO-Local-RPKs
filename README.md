@@ -123,7 +123,7 @@ These previews use synthetic emulator data; they do not show live service inform
 
 ### Star Finder
 
-**Version:** 0.1.5 - Adds gyro deadband and smoothing plus a 5-degree compass movement threshold to reduce jitter.
+**Version:** 0.1.6 - Adds a +40° adjustable horizon correction, raw gyro axes by default and jitter filtering.
 
 **Aim:** Browse a local sky map and find stars, planets and deep-sky objects using manual or optional device location, calibrated heading, optional head-motion aiming and press-started voice search. The glasses show the interpreted look bearing and turn direction. Neptune is listed as a dim directional target. Physical sensor behavior remains unverified.
 
@@ -137,7 +137,7 @@ These previews use synthetic emulator data; they do not show live service inform
 
 ![Star Finder tonight screen synthetic emulator preview](screenshots/apps/star-finder-tonight.png)
 
-[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.5.rpk)
+[Star Finder setup and limitations](apps/star-finder/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Star%20Finder/star-finder-0.1.6.rpk)
 
 ### SkyRadar
 

@@ -14,12 +14,13 @@ function run(settings = { automaticLocation: false, latitude: 51.5, longitude: 0
 }
 
 test("manifest limits itself to location, heading and motion and provides manual/display settings", () => {
-  assert.equal(manifest.version, "0.1.5");
+  assert.equal(manifest.version, "0.1.6");
   assert.deepEqual(manifest.permissions, ["iolocal.location", "iolocal.heading", "iolocal.motion", "iolocal.listen"]);
   assert.ok(manifest.settings.some(x => x.key === "latitude"));
   assert.ok(manifest.settings.some(x => x.key === "headingCorrection"));
   assert.deepEqual(manifest.settings.find(x => x.key === "headingDirection").options.map(x => x.value), ["normal", "reversed"]);
-  assert.equal(manifest.settings.find(x => x.key === "invertHeadMotion").default, true);
+  assert.equal(manifest.settings.find(x => x.key === "invertHeadMotion").default, false);
+  assert.equal(manifest.settings.find(x => x.key === "horizonCorrection").default, 40);
   assert.equal(manifest.networkHosts, undefined);
 });
 
@@ -84,8 +85,8 @@ test("app opens on forward calibration and starts raw motion only after Set", ()
   assert.equal(app.motionCalls.start, 1);
 });
 
-test("verified RayNeo IO mode inverts yaw and pitch and resets gyro yaw on absolute compass updates", () => {
-  const app = run();
+test("verified RayNeo IO inversion reverses both axes and compass updates reset integrated yaw", () => {
+  const app = run({ automaticLocation: false, latitude: 51.5, longitude: 0, invertHeadMotion: true });
   app.handlers.get("heading")({ calibrated: true, degrees: 180 });
   app.handlers.get("motion")({ rate: 25, time: 40, samples: [[0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90], [0, 0, 1, 90, 0, 90]] });
   assert.ok(app.screen.S.pitch < 0, "RayNeo IO pitch sign is inverted after integrating degrees per second");
@@ -100,7 +101,7 @@ test("verified RayNeo IO mode inverts yaw and pitch and resets gyro yaw on absol
 });
 
 test("gyro deadband and smoothing suppress stillness noise while retaining deliberate movement", () => {
-  const app = run();
+  const app = run({ automaticLocation: false, latitude: 51.5, longitude: 0, invertHeadMotion: true });
   for (let i = 0; i < 100; i++) app.handlers.get("motion")({ rate: 25, samples: [[0, 0, 1, 1.5, 0, -1.5]] });
   assert.equal(app.screen.S.pitch, 0);
   assert.equal(app.screen.S.yaw, 0);
@@ -119,8 +120,16 @@ test("compass ignores changes under five degrees and accepts accumulated movemen
   assert.equal(app.screen.S.heading, 105);
 });
 
-test("head-motion inversion can be disabled for a different glasses axis mapping", () => {
-  const app = run({ automaticLocation: false, latitude: 51.5, longitude: 0, invertHeadMotion: false });
+test("positive horizon correction shifts calculated targets down by the requested angle", () => {
+  const app = run({ automaticLocation: false, latitude: 51.5, longitude: 0, horizonCorrection: 40 });
+  const beforeCorrection = { az: 0, alt: 25 };
+  const relative = app.screen.relative(beforeCorrection);
+  assert.equal(relative.alt, -15);
+  assert.equal(relative.dist, 15);
+});
+
+test("raw head-motion axes are the default and inversion can be enabled for another mapping", () => {
+  const app = run();
   app.handlers.get("motion")({ rate: 25, samples: [[0, 0, 1, 90, 0, 90]] });
   assert.ok(app.screen.S.pitch > 0 && app.screen.S.pitch < 3.6);
   assert.ok(app.screen.S.yaw < 0 && app.screen.S.yaw > -3.6);
@@ -129,14 +138,14 @@ test("head-motion inversion can be disabled for a different glasses axis mapping
 test("changing gyro mapping asks for a new forward calibration before motion resumes", () => {
   const app = run();
   assert.equal(app.screen.S.calibrated, true);
-  app.settings.invertHeadMotion = false;
+  app.settings.invertHeadMotion = true;
   app.handlers.get("settings")();
   assert.equal(app.screen.S.calibrated, false);
   assert.equal(app.screen.S.page, "calibrate");
   assert.equal(app.motionCalls.stop, 1);
   app.handlers.get("press")();
   assert.equal(app.screen.S.calibrated, true);
-  assert.equal(app.screen.S.motionSign, 1);
+  assert.equal(app.screen.S.motionSign, -1);
 });
 
 test("Neptune remains a selectable directional target but is omitted from naked-eye Visible Now", () => {
