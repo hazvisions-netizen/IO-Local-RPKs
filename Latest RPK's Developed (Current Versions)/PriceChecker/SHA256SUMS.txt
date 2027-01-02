@@ -1,0 +1,1 @@
+6e4e203ce24735fb2ce6e34da21eb13105b311fe26c4ccc2b09daa85f2405f3d  pricechecker-0.1.0.rpk

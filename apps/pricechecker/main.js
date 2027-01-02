@@ -62,6 +62,17 @@ function offProduct(body, code) {
   if (body?.status !== 1 || !p) return null;
   return offProducts({ products: [{ ...p, code: p.code || code }] })[0] || null;
 }
+function variantFacts(value) {
+  const text = normal(value), facts = [];
+  const units = { terabyte: "tb", terabytes: "tb", tb: "tb", gigabyte: "gb", gigabytes: "gb", gb: "gb", megabyte: "mb", megabytes: "mb", mb: "mb", kilogram: "kg", kilograms: "kg", kg: "kg", gram: "g", grams: "g", g: "g", litre: "l", litres: "l", liter: "l", liters: "l", ml: "ml", millilitre: "ml", millilitres: "ml", milliliter: "ml", milliliters: "ml", ounce: "oz", ounces: "oz", oz: "oz", pound: "lb", pounds: "lb", lbs: "lb", lb: "lb", inch: "in", inches: "in", in: "in", cm: "cm" };
+  const size = /\b(\d+(?:\.\d+)?)\s*(terabytes?|tb|gigabytes?|gb|megabytes?|mb|kilograms?|kg|grams?|g|litres?|liters?|ml|millilitres?|milliliters?|ounces?|oz|pounds?|lbs?|inches?|inch|in|cm)\b/g;
+  for (const match of text.matchAll(size)) {
+    const unit = match[2].replace(/s$/, "");
+    facts.push(`${Number(match[1])}${units[match[2]] || units[unit] || unit}`);
+  }
+  for (const colour of ["black", "white", "silver", "grey", "gray", "blue", "red", "green", "pink", "purple", "gold", "yellow", "orange", "brown"]) if (new RegExp(`\\b${colour}\\b`).test(text)) facts.push(`colour:${colour}`);
+  return facts.sort();
+}
 function priceRows(body) {
   return (Array.isArray(body?.items) ? body.items : []).map((row) => {
     const p = row?.product || {}, location = row?.location || {};
@@ -89,6 +100,8 @@ function equivalent(a, b) {
   const left = normal(`${a.brand || ""} ${a.name || a.title || ""} ${a.quantity || ""} ${a.model || ""}`);
   const right = normal(`${b.brand || ""} ${b.name || b.title || ""} ${b.quantity || ""} ${b.model || ""}`);
   if (!left || !right) return false;
+  const leftFacts = variantFacts(left), rightFacts = variantFacts(right);
+  if ((leftFacts.length || rightFacts.length) && leftFacts.join("|") !== rightFacts.join("|")) return false;
   const model = (v) => (normal(v).match(/\b[a-z]*\d[a-z0-9-]*\b/g) || []).filter((t) => t.length >= 4);
   const lm = model(left), rm = model(right);
   if (lm.length && rm.length && !lm.some((token) => rm.includes(token))) return false;
@@ -232,7 +245,7 @@ function draw() {
     c.text(S.mode.toUpperCase(), 522, 18, { size: 16, align: "right", tone: "quiet" });
     line(c, 29);
     if (S.screen === "home") {
-      c.text("SPEAK A PRODUCT OR BARCODE", 20, 57, { size: 19, tone: "text" });
+      c.text("SPEAK PRODUCT OR BARCODE", 20, 57, { size: 19, tone: "text" });
       c.text("“Price check Sony WH-CH720N”", 20, 84, { size: 16, tone: "quiet" });
       c.text("“Shop is charging 129 pounds”", 20, 106, { size: 16, tone: "quiet" });
       c.text("“Search second-hand listings”", 20, 128, { size: 16, tone: "quiet" });
@@ -240,7 +253,7 @@ function draw() {
       c.text("MENU", 302, 53, { size: 16, tone: "quiet" });
       S.pageItems.slice(S.scroll, S.scroll + 4).forEach((item, i) => {
         const selected = S.scroll + i === S.cursor;
-        c.text(`${selected ? "> " : "  "}${item.label}`.slice(0, 26), 302, 78 + i * 25, { size: 16, tone: selected ? "peak" : "text" });
+        c.text(`${selected ? "> " : "  "}${item.label}`.slice(0, 26), 302, 73 + i * 22, { size: 16, tone: selected ? "peak" : "text" });
       });
       c.text(S.status.slice(0, 62), 20, 164, { size: 16, tone: S.busy || S.listening ? "peak" : "text" });
       c.text("TURN: MENU · PRESS: SELECT", 270, 205, { size: 16, align: "center", tone: "quiet" });

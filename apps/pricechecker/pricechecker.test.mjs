@@ -64,6 +64,8 @@ test("retail response normalization omits invalid price and unknown delivery kee
 test("equivalence rejects mismatched model identifiers and accepts matching barcode", () => {
   const h = harness();
   assert.equal(h.equivalent({ brand: "Sony", name: "WH-CH720N" }, { brand: "Sony", title: "WH-CH520" }), false);
+  assert.equal(h.equivalent({ brand: "Samsung", name: "990 Pro 2 TB black" }, { brand: "Samsung", title: "990 Pro 2 terabytes black" }), true);
+  assert.equal(h.equivalent({ brand: "Samsung", name: "990 Pro 2 TB black" }, { brand: "Samsung", title: "990 Pro 1 TB white" }), false);
   assert.equal(h.equivalent({ code: "12345678" }, { code: "12345678" }), true);
 });
 

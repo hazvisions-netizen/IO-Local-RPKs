@@ -7,7 +7,7 @@
 - [x] Add normalised provider adapters and an HTTPS configurable endpoint contract.
 - [x] Implement press-started speech search, Crown navigation, grocery product choice, price comparisons, deal checks, saved products and recent searches.
 - [x] Add focused synthetic tests for parsing, normalization, matching, provider configuration and navigation.
-- [ ] Review the packaged app in the local RPK emulator and capture a synthetic screenshot.
+- [x] Review the packaged app in the local RPK emulator and capture a synthetic screenshot.
 - [ ] Verify voice permission and display on the installed Lens release and physical glasses.
 
 ## Follow-up
