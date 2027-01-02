@@ -25,14 +25,14 @@
 
 - [x] Add width estimation using a known distance and calibrated heading to two edges.
 - [x] Add rectangular area and volume calculations from phone-entered dimensions.
-- [ ] Add a validated external-surface slope workflow; do not infer surface slope from gaze.
-- [ ] Add measurement units/profile controls and review imperial input/output handling.
+- [x] Calculate external slope from entered rise and run; do not infer surface slope from gaze.
+- [x] Add metric/imperial controls, separate standing/seated eye-height profiles and imperial conversion handling.
 
 ## Phase 5: history, UI and release
 
-- [x] Store and reopen basic measurement history on the phone; support deletion.
-- [ ] Add rename and richer reopen/delete navigation within available Lens controls.
+- [x] Store, reopen, rename and confirm deletion of local measurement history.
 - [ ] Capture synthetic emulator screenshots for the wizard, level, result and history views.
-- [ ] Run focused app tests, hosted-app checker, package inspection and release checks.
+- [x] Run focused app tests, hosted-app checker and package inspection.
+- [ ] Capture emulator gallery screenshots; the current browser's preview controls rejected automated clicks.
 - [ ] Verify phone setup, storage, sensor permission behavior and physical-glasses rendering.
 - [ ] Publish the app and verify publication only after release checks pass.

@@ -441,6 +441,14 @@ async function loadCompassExample() {
     await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: await response.arrayBuffer() }));
   } catch (error) { say(error.message, true); }
 }
+async function loadMeasureKitExample() {
+  say("Loading MeasureKit with synthetic sensor preview.");
+  try {
+    const response = await fetch("/measurekit-example.rpk");
+    if (!response.ok) throw new Error("MeasureKit example package not found");
+    await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: await response.arrayBuffer() }));
+  } catch (error) { say(error.message, true); }
+}
 async function loadExample() {
   say("Loading the included Home Control RPK…");
   try {
@@ -709,6 +717,7 @@ document.querySelector("#load-driving-hud-example")?.addEventListener("click", l
 document.querySelector("#load-system-monitor-example")?.addEventListener("click", loadSystemMonitorExample);
 document.querySelector("#load-skyradar-example")?.addEventListener("click", loadSkyRadarExample);
 document.querySelector("#load-compass-example")?.addEventListener("click", loadCompassExample);
+document.querySelector("#load-measurekit-example")?.addEventListener("click", loadMeasureKitExample);
 document.querySelector("#restart").addEventListener("click", runApp);
 document.querySelector("#run-settings").addEventListener("click", runApp);
 document.querySelector("#phone-save").addEventListener("click", runApp);

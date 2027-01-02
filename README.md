@@ -137,6 +137,16 @@ These previews show synthetic emulator data, not live Home Assistant or flight i
 
 [Compass setup and limitations](apps/compass/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Compass/compass-1.0.0.rpk)
 
+### MeasureKit
+
+**Version:** 0.1.0 - Offline glasses orientation and geometry estimates with required calibration, local readings and explicit geometry assumptions.
+
+**Aim:** Estimate angles, level, ground distance, height, width, slope, rectangular area and volume using gravity-referenced motion and user-entered references. Sensor and physical measurement behavior still needs Lens and glasses validation.
+
+**Preview:** Synthetic emulator screenshot pending; no physical device validation has been performed.
+
+[MeasureKit setup and limitations](apps/measurekit/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/MeasureKit/measurekit-0.1.0.rpk)
+
 ### GyroPaint
 
 **Version:** 0.1.0 - Experimental offline head-controlled canvas with independent strokes, shapes, trace challenges and local vector saves. Sensor behavior needs Lens and physical-glasses validation.

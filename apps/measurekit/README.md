@@ -17,11 +17,12 @@ Calibration is stored in Lens app storage. Recalibrate after moving/reseating th
 - **Angle** captures two viewing directions. Vertical separation uses gravity-referenced pitch; horizontal and combined separation are included only when calibrated heading is available.
 - **Ground distance** estimates horizontal distance as eye height divided by the tangent of the downward angle. It assumes level ground and rejects angles outside 8 to 75 degrees.
 - **Height** requires a manually entered horizontal distance and two captures, from the object's base to its top. It assumes a vertical object and level geometry.
-- **Width** requires a manually entered distance and calibrated heading to the left and right edges. It assumes both edges are at the entered distance.
+- **Width** requires a manually entered distance and calibrated heading to the left and right edges. It assumes the object is centred on the forward direction and both edges are at the entered distance.
+- **Slope** calculates an external surface angle and percentage gradient from a known horizontal run and vertical rise. The spirit level's gradient is the glasses' own pitch only.
 - **Area** and **volume** multiply manually entered rectangular dimensions. They do not reconstruct rooms or arbitrary objects.
-- **Saved readings** use local Lens storage. Choose the item and press Crown to delete it. Lens hosted apps have no documented companion export or general keyboard input API; names and numeric inputs are supplied in the phone setup form.
+- **Saved readings** use local Lens storage. Open an item to view it, rename it using the phone form's measurement-name field, or select Delete and confirm. Lens hosted apps have no documented companion export or general keyboard input API; names and numeric inputs are supplied in the phone setup form.
 
-Measurement settings use metric or imperial units. Eye height supports cm, m and feet (decimal feet). Results are estimates, not precision measurements. Sensor bias, glasses fit, heading quality, target geometry and ground slope can all change results. Do not use MeasureKit for structural engineering, surveying, construction safety or other safety-critical decisions.
+Measurement settings use metric or imperial units. Eye height supports cm, m, or separate feet and inches. Results are estimates, not precision measurements. Sensor bias, glasses fit, heading quality, target geometry and ground slope can all change results. Do not use MeasureKit for structural engineering, surveying, construction safety or other safety-critical decisions.
 
 ## API and validation limits
 

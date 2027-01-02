@@ -15,10 +15,12 @@ const drivingHudExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Curren
 const systemMonitorExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "System Monitor", "system-monitor-0.1.0.rpk");
 const skyRadarExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "SkyRadar", "skyradar-0.1.5.rpk");
 const compassExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Compass", "compass-1.0.0.rpk");
+const measureKitExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "MeasureKit", "measurekit-0.1.0.rpk");
 const staticRoutes = new Map([
   ["/", [path.join(toolsDir, "index.html"), "text/html; charset=utf-8"]],
   ["/preview.js", [path.join(toolsDir, "emulator.js"), "text/javascript; charset=utf-8"]],
   ["/compass-example.rpk", [compassExampleRpk, "application/vnd.rayneo.rpk"]],
+  ["/measurekit-example.rpk", [measureKitExampleRpk, "application/vnd.rayneo.rpk"]],
 ]);
 const port = Number(process.argv[2] || 4173);
 const maxArchiveBytes = 8 * 1024 * 1024;
@@ -50,11 +52,11 @@ const galleryTargets = new Map([
     ["canvas", "gyropaint-canvas.png"],
   ])],
   ["org.iolocal.measurekit", new Map([
-    ["calibration", "measurekit-calibration.png"],
-    ["home", "measurekit-menu.png"],
-    ["level", "measurekit-level.png"],
-    ["result", "measurekit-result.png"],
-    ["history", "measurekit-history.png"],
+    ["measurekit-calibration", "measurekit-calibration.png"],
+    ["measurekit-menu", "measurekit-menu.png"],
+    ["measurekit-level", "measurekit-level.png"],
+    ["measurekit-result", "measurekit-result.png"],
+    ["measurekit-history", "measurekit-history.png"],
   ])],
 ]);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Port must be between 1 and 65535");

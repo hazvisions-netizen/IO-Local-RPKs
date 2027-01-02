@@ -1,0 +1,23 @@
+{
+  "package": "local.pricechecker.app",
+  "version": "0.1.0",
+  "name": "PriceChecker",
+  "subtitle": "Voice-first grocery prices and deal checks",
+  "iolocalIcon": "tag",
+  "permissions": ["iolocal.listen"],
+  "networkHosts": ["world.openfoodfacts.org", "prices.openfoodfacts.org"],
+  "sections": [
+    { "key": "search", "title": "Search", "icon": "tag", "fields": ["phoneQuery", "searchOnPhone"] },
+    { "key": "region", "title": "Region and currency", "icon": "map", "fields": ["country", "currency"] },
+    { "key": "retail", "title": "Optional retail provider", "icon": "cloud", "fields": ["retailAddress", "retailToken", "retailInfo"] }
+  ],
+  "settings": [
+    { "key": "phoneQuery", "label": "Product search text", "kind": "text", "help": "Fallback for phone text entry. Voice search on glasses remains the main input." },
+    { "key": "searchOnPhone", "label": "Search phone text now", "kind": "action" },
+    { "key": "country", "label": "Country code", "kind": "text", "help": "Optional ISO 3166-1 alpha-2 code, for example GB or US. Used only for the optional retail endpoint." },
+    { "key": "currency", "label": "Preferred currency", "kind": "text", "help": "Optional ISO 4217 code such as GBP, USD or EUR. Prices from other currencies are not converted." },
+    { "key": "retailAddress", "label": "Retail provider address", "kind": "address", "help": "Optional HTTPS search endpoint you operate or are authorised to use. It must implement the schema in the app instructions." },
+    { "key": "retailToken", "label": "Retail provider token", "kind": "secret", "required": false, "help": "Optional bearer token for your configured endpoint. Kept in Lens and sent only to the enabled retail provider address." },
+    { "key": "retailInfo", "label": "Retail provider setup", "kind": "action" }
+  ]
+}

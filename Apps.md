@@ -141,6 +141,17 @@ Current releases of hosted RPK apps for io-local and Lens. Screenshots are emula
 - [Setup and limitations](apps/compass/README.md)
 - [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Compass/compass-1.0.0.rpk)
 
+## MeasureKit
+
+**Version:** 0.1.0 (first release; physical validation pending)
+
+**Aim:** Make offline recreational estimates of glasses orientation, angles, level-ground distance, vertical height, width from calibrated heading, external slope from known rise/run, and entered rectangular area or volume. Mandatory calibration checks motion stability and direction; no camera, LiDAR, network or account is used.
+
+**Preview:** Synthetic emulator screenshot pending. The local emulator does not validate Lens permissions, real sensor behavior, measurement accuracy or glasses rendering.
+
+- [Setup, tools and limitations](apps/measurekit/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/MeasureKit/measurekit-0.1.0.rpk)
+
 ## GyroPaint
 
 **Version:** 0.1.0 (local experimental preview; not published)

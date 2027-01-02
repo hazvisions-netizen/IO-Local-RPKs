@@ -10,7 +10,7 @@
     { "key": "home", "title": "Your currencies", "icon": "reader", "fields": ["homeCurrency", "foreignCurrency"] },
     { "key": "amount", "title": "Quick entry", "icon": "tap", "fields": ["amount", "quickAmounts"] },
     { "key": "travel", "title": "Travel and estimates", "icon": "navigation", "fields": ["travelMode", "localSuggestion", "feePercent", "feeFixed", "tipPercent", "people"] },
-    { "key": "privacy", "title": "Privacy and history", "icon": "settings", "fields": ["historyEnabled", "decimalPlaces", "refreshRates", "currencyList"] }
+    { "key": "privacy", "title": "Privacy and history", "icon": "settings", "fields": ["historyEnabled", "decimalPlaces", "refreshRates"] }
   ],
   "settings": [
     { "key": "homeCurrency", "label": "Preferred home currency", "kind": "choice", "options": [{ "value": "GBP", "label": "GBP - British Pound" }, { "value": "USD", "label": "USD - US Dollar" }, { "value": "EUR", "label": "EUR - Euro" }, { "value": "AUD", "label": "AUD - Australian Dollar" }, { "value": "CAD", "label": "CAD - Canadian Dollar" }, { "value": "JPY", "label": "JPY - Japanese Yen" }], "help": "Choose once. Travel Mode never changes this value." },
@@ -25,7 +25,6 @@
     { "key": "people", "label": "People sharing the bill", "kind": "number", "min": 1, "max": 20, "step": 1, "default": 1 },
     { "key": "historyEnabled", "label": "Save recent conversions on this phone", "kind": "switch", "default": true },
     { "key": "decimalPlaces", "label": "Converted amount decimal places", "kind": "number", "min": 0, "max": 4, "step": 1, "default": 2 },
-    { "key": "refreshRates", "label": "Refresh rates on launch when older than (hours)", "kind": "number", "min": 6, "max": 72, "step": 6, "default": 24 },
-    { "key": "currencyList", "label": "Load searchable supported currencies", "kind": "action" }
+    { "key": "refreshRates", "label": "Refresh rates on launch when older than (hours)", "kind": "number", "min": 6, "max": 72, "step": 6, "default": 24 }
   ]
 }
