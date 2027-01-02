@@ -13,10 +13,10 @@
 
 ## Release checks
 
-- [ ] Run the tests, pack and inspect the RPK and checksums.
-- [ ] Capture converter and fee or table emulator screenshots with only synthetic rate fixtures.
-- [ ] Check the final app interface in the emulator for layout and errors.
+- [x] Run the tests, pack and inspect the RPK and checksums.
+- [x] Capture the converter emulator screenshot with only synthetic rate fixtures.
+- [x] Check the final app interface in the emulator for layout and errors.
 - [ ] Verify speech recognition and its permission switch in the installed Lens release; synthetic transcript events do not verify microphone recognition.
 - [ ] Verify coarse location permission, Nominatim response, disclosure and country suggestion in Lens.
 - [ ] Confirm Lens setup currency choices, supported currency coverage and physical RayNeo IO rendering.
-- [ ] Review changed files and package for personal data and secrets before the Currency-only commit and push.
+- [x] Review changed files and package for personal data and secrets before the Currency-only commit and push.

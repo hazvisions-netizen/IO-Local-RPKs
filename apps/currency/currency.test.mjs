@@ -43,6 +43,10 @@ test("manifest scopes network and optional Lens permissions to Currency", () => 
 test("EUR-base ratios match the same pair rate and convert amounts locally", () => {
   const h = harness();
   assert.equal(h.rateFor("USD", "GBP", { USD: 1.25, GBP: 0.8 }), 0.64);
+  h.S.from = "USD"; h.S.to = "GBP"; h.S.rates = { USD: 1.25, GBP: 0.8 };
+  h.handleCommand("Swap currencies");
+  assert.equal(h.S.from, "GBP");
+  assert.equal(h.S.to, "USD");
   assert.equal(h.convert(150, "USD", "GBP", { USD: 1.25, GBP: 0.8 }), 96);
   assert.equal(h.convert(49, "EUR", "GBP", { GBP: 0.8 }), 39.2);
   assert.equal(h.convert(10, "JPY", "EUR", { JPY: 160 }), 0.06);
@@ -67,9 +71,13 @@ test("parses spoken numbers and requested natural-language conversion commands",
   assert.deepEqual(JSON.parse(JSON.stringify(h.parseCommand("How much is 49 euros?", { from: "USD", to: "GBP" }))), { kind: "convert", amount: 49, from: "EUR", to: "GBP" });
   assert.deepEqual(JSON.parse(JSON.stringify(h.parseCommand("Convert twenty-five dollars and fifty cents.", { from: "EUR", to: "GBP" }))), { kind: "clarify", ambiguous: "dollar", message: "Which dollar? Choose its ISO code", candidates: ["USD", "CAD", "AUD", "NZD", "SGD", "HKD"] });
   assert.equal(h.parseCommand("Split 120 euros between four people").people, 4);
+  assert.equal(h.parseCommand("Split 120 dollars between four people").kind, "clarify");
   assert.deepEqual(JSON.parse(JSON.stringify(h.parseCommand("Add a three percent transaction fee"))), { kind: "fee", percent: 3 });
   assert.deepEqual(JSON.parse(JSON.stringify(h.parseCommand("Add a 15 percent tip"))), { kind: "tipPercent", percent: 15 });
   assert.equal(h.parseCommand("Switch to Mexican pesos").to, "MXN");
+  assert.equal(h.parseCommand("Change currency to Canadian dollars").to, "CAD");
+  h.S.currencyMeta = { PLN: { name: "Polish Zloty", symbol: "PLN", subunit_to_unit: 100 } };
+  assert.equal(h.parseCommand("Convert 25 PLN to GBP", { from: "USD", to: "GBP" }).from, "PLN");
   assert.equal(h.parseCommand("What is the exchange rate for euros?").from, "EUR");
   assert.equal(h.parseCommand("Swap currencies").kind, "swap");
   assert.equal(h.parseCommand("Refresh exchange rates").kind, "refresh");
@@ -119,6 +127,28 @@ test("voice unavailable leaves Crown amount adjustment and companion text config
   h.turn(7);
   assert.equal(h.S.amount, 17);
   assert.equal(manifest.settings.some((item) => item.key === "amount" && item.kind === "text"), true);
+});
+
+test("manual Crown entry can be cancelled with the documented two quick presses", () => {
+  const h = harness();
+  h.S.screen = "manual"; h.S.lastManualPressAt = Date.now();
+  h.press();
+  assert.equal(h.S.screen, "home");
+  assert.equal(h.S.message, "Amount cancelled");
+});
+
+test("voice repeated-conversion command restores the last converted pair and amount", () => {
+  const h = harness();
+  h.S.rates = { EUR: 1, GBP: 0.8 };
+  h.S.home = "GBP"; h.S.to = "GBP";
+  h.handleCommand("How much is 49 euros?");
+  assert.equal(h.S.amount, 49);
+  assert.equal(h.S.from, "EUR");
+  h.S.amount = 3;
+  h.handleCommand("Repeat last conversion");
+  assert.equal(h.S.amount, 49);
+  assert.equal(h.S.from, "EUR");
+  assert.equal(h.S.to, "GBP");
 });
 
 test("refresh caches the provider response, uses it offline, and never invents a missing rate", async () => {

@@ -13,7 +13,19 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 
 ## Apps
 
-These previews show synthetic emulator data, not live Home Assistant or flight information.
+These previews use synthetic emulator data; they do not show live service information or prove physical-glasses behaviour.
+
+### Currency
+
+**Version:** 0.1.0 - Voice-first travel conversion with locally calculated Frankfurter daily reference rates, offline cache, fees, bill splits and favourites.
+
+**Aim:** Quickly convert foreign prices into a chosen home currency using Crown-started speech commands or Crown amount entry. Lens speech recognition is required for voice input; the upstream guide does not state whether transcription uses a network connection.
+
+![Currency app icon](screenshots/apps/currency-icon.svg)
+
+![Currency converter synthetic emulator preview](screenshots/apps/currency-home.png)
+
+[Currency setup, speech and rate limitations](apps/currency/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Currency/currency-0.1.0.rpk)
 
 ### PriceChecker
 

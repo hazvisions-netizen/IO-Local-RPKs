@@ -89,9 +89,11 @@ function parseNumberWords(input) {
   return total + group + (fraction ? Number(`0.${fraction}`) : 0);
 }
 function currencyCandidates(text) {
-  const t = String(text).toLowerCase().replace(/\b(usd|cad|aud|nzd|sgd|hkd|mxn|ars|clp|cop|php|uyu|dop|gbp|egp|lbp|eur|jpy|cny|inr|chf|sek|nok|dkk|brl|zar)\b/g, (v) => ` ${v.toUpperCase()} `);
+  const knownCodes = new Set([...Object.keys(CURRENCY_NAMES), ...Object.keys(S.currencyMeta || {})]);
+  const t = String(text).toLowerCase().replace(/\b[a-z]{3}\b/gi, (v) => knownCodes.has(v.toUpperCase()) ? ` ${v.toUpperCase()} ` : v);
   const found = [];
   for (const [c, names] of Object.entries(CURRENCY_NAMES)) if (new RegExp(`\\b${c}\\b`, "i").test(t) || names.some((name) => t.includes(name))) found.push(c);
+  for (const c of knownCodes) if (new RegExp(`\\b${c}\\b`, "i").test(t)) found.push(c);
   let unique = [...new Set(found)];
   const qualifier = (pattern) => t.match(pattern)?.[1] || "";
   const dollarName = qualifier(/\b(us|american|canadian|australian|new zealand|singapore|hong kong)\s+dollars?\b/);
@@ -138,15 +140,16 @@ function parseCommand(text, current = { from: "USD", to: "GBP", amount: 10 }) {
   if (split) {
     const amount = parseNumberWords(split[1]), people = parseNumberWords(split[2]);
     const cur = currencyCandidates(split[1]);
+    if (cur.ambiguous) return { kind: "clarify", ambiguous: cur.ambiguous, message: `Which ${cur.ambiguous}? Choose its ISO code`, candidates: cur.codes };
     return amount === null || people === null ? { kind: "clarify", message: "Say the bill and number of people" } : { kind: "tip", amount, people: Math.max(1, Math.min(20, Math.trunc(people))), from: cur.codes[0] || current.from };
   }
   const tip = t.match(/\b(?:add|set) (?:a )?(?:(\d+(?:\.\d+)?)|([a-z -]+?))\s*(?:percent|per cent|%)\s+tip\b/);
   if (tip) { const n = tip[1] ? Number(tip[1]) : parseNumberWords(tip[2]); return n === null ? { kind: "clarify", message: "Say the tip percentage" } : { kind: "tipPercent", percent: Math.max(0, Math.min(100, n)) }; }
-  const change = t.match(/\b(?:switch|change) to\s+(.+?)(?:\s+currency)?[.!?]*$/);
+  const change = t.match(/\b(?:switch|change)(?: currency)? to\s+(.+?)(?:\s+currency)?[.!?]*$/);
   if (change) {
     const c = currencyCandidates(change[1]);
     const literal = change[1].trim().toUpperCase();
-    if (/^[A-Z]{3}$/.test(literal)) c.codes.push(literal);
+    if (/^[A-Z]{3}$/.test(literal) && !c.codes.includes(literal)) c.codes.push(literal);
     return c.ambiguous || c.codes.length > 1 ? { kind: "clarify", ambiguous: c.ambiguous, message: `Which ${c.ambiguous || "currency"}? Choose its ISO code`, candidates: c.codes } : c.codes[0] ? { kind: "pair", from: current.from, to: c.codes[0] } : { kind: "clarify", message: "Choose a supported currency" };
   }
   if (/\b(?:exchange rate|rate) for\b/.test(t)) {
@@ -155,16 +158,16 @@ function parseCommand(text, current = { from: "USD", to: "GBP", amount: 10 }) {
   }
   const number = parseNumberWords(t);
   if (number === null) return { kind: "unknown", message: "Try: convert 25 euros to pounds" };
-  const c = currencyCandidates(t);
-  if (c.ambiguous) return { kind: "clarify", ambiguous: c.ambiguous, message: `Which ${c.ambiguous}? Choose its ISO code`, candidates: c.codes };
   const match = t.match(/\b(?:to|in|into)\s+([a-z ]+?)(?:[.!?]|$)/);
+  const c = currencyCandidates(match ? t.slice(0, match.index) : t);
+  if (c.ambiguous) return { kind: "clarify", ambiguous: c.ambiguous, message: `Which ${c.ambiguous}? Choose its ISO code`, candidates: c.codes };
   let to = "";
   if (match) {
     const destText = match[1].replace(/\b(?:please|today)\b/g, "").trim();
     const dest = currencyCandidates(destText);
     const literal = destText.toUpperCase();
     if (dest.ambiguous) return { kind: "clarify", ambiguous: dest.ambiguous, message: `Which ${dest.ambiguous}? Choose its ISO code`, candidates: dest.codes };
-    if (/^[A-Z]{3}$/.test(literal)) dest.codes.push(literal);
+    if (/^[A-Z]{3}$/.test(literal) && !dest.codes.includes(literal)) dest.codes.push(literal);
     if (dest.codes.length > 1) return { kind: "clarify", message: "Choose one destination currency" };
     to = dest.codes[0] || "";
   }

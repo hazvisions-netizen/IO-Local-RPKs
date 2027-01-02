@@ -4,6 +4,8 @@ Currency is a Lens-hosted io-local RPK for RayNeo IO glasses. It is a quick trav
 
 ## First setup
 
+The project icon artwork is [currency-icon.svg](../../screenshots/apps/currency-icon.svg). The [upstream hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md) lists built-in icon names but no custom icon-file field, so the RPK uses the supported `reader` icon in Lens's app list.
+
 1. In Lens app settings, choose a **Preferred home currency**. This stays your home currency while travelling.
 2. Set the starting foreign currency and optional starting amount, or choose another pair on the glasses.
 3. Optionally set your quick amounts, card fee estimate, tip and split defaults, and history preference.
@@ -41,6 +43,8 @@ The Nominatim lookup is user-triggered and cached as the selected pair. It ident
 Frankfurter v2 returns one `date`, `base`, `quote`, and numeric `rate` per rate row. Currency metadata has `iso_code`, `name`, `symbol`, `subunit_to_unit`, `type`, and coverage dates. The converter uses the EUR-base rows and calculates `targetRate / sourceRate` locally. Its code, documentation and Docker images use the MIT License. Public rate data comes from listed institutions and their own terms can apply; Frankfurter's blended rates are its own calculation. [Frankfurter API](https://frankfurter.dev/), [methodology](https://frankfurter.dev/methodology/), [licence and data terms](https://frankfurter.dev/license/).
 
 Lens's current upstream hosted-app guide documents `iolocal.listen.start()` from an explicit `press` handler and the `listen` event. Its current build table and the reported Lens release notes disagree about the rollout status of newer sensor permissions. This app does not infer that the location switch is available on every Lens build. Test speech and location with the exact Lens and firmware release. Synthetic tests do not prove recognition quality, permission behavior, network connectivity, or physical-glasses rendering.
+
+The reference release identifiers recorded for this project are Lens build `392923`, Lens release `1.0 (202612302023)`, and io-local firmware `261231.0412`. These are distinct identifiers. The upstream hosted-app guide's sensor API build table still labels these capabilities as “Next build”; the release notes report them as available. No physical device was available for this release check, so actual speech capture, permission behavior, latency and any transcription network dependency remain unverified.
 
 ## Local validation
 

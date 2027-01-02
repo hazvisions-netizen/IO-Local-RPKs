@@ -28,6 +28,10 @@ const flightAirportOptions = [
   { value: "JFK", label: "New York JFK", detail: "JFK" }, { value: "LGA", label: "New York LaGuardia", detail: "LGA" },
   { value: "EWR", label: "Newark", detail: "EWR" },
 ];
+const currencyOptions = [
+  { value: "AUD", label: "Australian Dollar" }, { value: "CAD", label: "Canadian Dollar" }, { value: "EUR", label: "Euro" },
+  { value: "GBP", label: "British Pound" }, { value: "JPY", label: "Japanese Yen" }, { value: "MXN", label: "Mexican Peso" }, { value: "USD", label: "US Dollar" },
+];
 const trainsStationOptions = [
   ["ABZ", "Aberdeen"], ["CBG", "Cambridge"], ["CDF", "Cardiff Central"], ["CHM", "Chelmsford"],
   ["EUS", "London Euston"], ["KGX", "London Kings Cross"], ["LST", "London Liverpool Street"],
@@ -55,6 +59,7 @@ const systemMonitorEntities = [
 ].map(([value, label, group, state, unit]) => ({ value, label, group, state, unit, detail: value, icon: "sensor" }));
 
 function dynamicOptionsFor(packageId, field) {
+  if (packageId === "local.haz.currency" && ["homeCurrency", "foreignCurrency"].includes(field.key)) return currencyOptions;
   if (packageId === "local.haz.flight-departures" && field.key === "airportPicker") return flightAirportOptions;
   if (packageId === "local.haz.trains" && (field.key === "stations" || field.list === "stations")) return trainsStationOptions;
   if (packageId === "local.haz.home-control" && field.key === "airconEntities") return homeControlEntities.filter((item) => item.group === "Climate" && item.value !== "climate.hall");

@@ -48,7 +48,7 @@ const galleryTargets = new Map([
   ])],
   ["local.haz.system-monitor", "system-monitor-pc.png"],
   ["local.haz.compass", "compass-main.png"],
-  ["local.haz.currency", new Map([["home", "currency-home.png"], ["table", "currency-table.png"], ["fees", "currency-fees.png"]])],
+  ["local.haz.currency", new Map([["currency-home", "currency-home.png"], ["currency-table", "currency-table.png"], ["currency-fees", "currency-fees.png"]])],
   ["local.haz.gyropaint", new Map([
     ["home", "gyropaint-home.png"],
     ["canvas", "gyropaint-canvas.png"],

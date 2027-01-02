@@ -25,8 +25,10 @@ test("Currency emulator uses a synthetic Frankfurter fixture and fixed screensho
   assert.match(source, /currencyPreview&&method==="GET"&&parsed\.hostname==="api\.frankfurter\.dev"&&parsed\.pathname==="\/v2\/rates"/);
   assert.match(source, /currencyPreview&&method==="GET"&&parsed\.hostname==="api\.frankfurter\.dev"&&parsed\.pathname==="\/v2\/currencies"/);
   assert.match(source, /load-currency-example/);
+  const html = fs.readFileSync(new URL("./index.html", import.meta.url), "utf8");
+  for (const target of ["currency-home", "currency-table", "currency-fees"]) assert.match(html, new RegExp(`value="${target}"`));
   const server = fs.readFileSync(new URL("./server.mjs", import.meta.url), "utf8");
-  assert.match(server, /local\.haz\.currency.*currency-home\.png/s);
+  for (const target of ["currency-home.png", "currency-table.png", "currency-fees.png"]) assert.ok(server.includes(target));
   assert.match(server, /currency-example\.rpk/);
 });
 

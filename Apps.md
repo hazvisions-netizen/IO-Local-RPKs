@@ -2,6 +2,19 @@
 
 Current releases of hosted RPK apps for io-local and Lens. Screenshots are emulator previews using synthetic data; they do not prove live service access or physical-glasses behaviour.
 
+## Currency
+
+**Version:** 0.1.0
+
+**Aim:** Convert travel and shopping prices into a fixed home currency with Crown-started speech transcription, deterministic local command parsing, daily Frankfurter reference rates, offline caching, a quick reference table, estimated fees and bill splitting. Voice transcription's network dependency is not specified by the Lens guide.
+
+![Currency app icon](screenshots/apps/currency-icon.svg)
+
+![Currency converter synthetic emulator preview](screenshots/apps/currency-home.png)
+
+- [Setup, speech, provider and limitations](apps/currency/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/Currency/currency-0.1.0.rpk)
+
 ## PriceChecker
 
 **Version:** 0.1.0
