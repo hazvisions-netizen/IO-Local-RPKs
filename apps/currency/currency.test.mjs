@@ -20,7 +20,7 @@ function harness({ homeCurrency = "GBP", online = true, listen = true, storageSe
         { date: "2027-01-02", base: "EUR", quote: "USD", rate: 1.25 }, { date: "2027-01-02", base: "EUR", quote: "GBP", rate: 0.8 },
         { date: "2027-01-02", base: "EUR", quote: "JPY", rate: 160 }, { date: "2027-01-02", base: "EUR", quote: "KWD", rate: 0.33 },
       ] };
-      if (String(url).includes("/currencies")) return { ok: true, status: 200, json: async () => [{ iso_code: "GBP", name: "British Pound", symbol: "GBP", subunit_to_unit: 100, type: "currency" }, { iso_code: "JPY", name: "Japanese Yen", symbol: "JPY", subunit_to_unit: 1, type: "currency" }] };
+      if (String(url).includes("/currencies")) return { ok: true, status: 200, json: async () => [{ iso_code: "GBP", name: "British Pound", symbol: "GBP", subunit_to_unit: 100, type: "currency" }, { iso_code: "USD", name: "US Dollar", symbol: "USD", subunit_to_unit: 100, type: "currency" }, { iso_code: "JPY", name: "Japanese Yen", symbol: "JPY", subunit_to_unit: 1, type: "currency" }, { iso_code: "KWD", name: "Kuwaiti Dinar", symbol: "KWD", subunit_to_unit: 1000, type: "currency" }] };
       if (String(url).includes("nominatim")) return { ok: true, status: 200, json: async () => ({ address: { country_code: "mx" }, licence: "OpenStreetMap contributors" }) };
       return { ok: false, status: 404, json: async () => ({}) };
     },
@@ -28,7 +28,7 @@ function harness({ homeCurrency = "GBP", online = true, listen = true, storageSe
     location: { async get() { locationCalls++; return { latitude: 25, longitude: -100, coarse: true }; } },
   };
   const context = vm.createContext({ iolocal: api, Date, Intl, URL, URLSearchParams, setInterval: () => 1, clearInterval() {} });
-  vm.runInContext(`${source}\nglobalThis.__currency = { S, convert, rateFor, currencyDigits, ageDays, parseNumberWords, currencyCandidates, parseCommand, refresh, offerCurrencies, press, turn, handleCommand, onListen, suggestLocalCurrency, selectList, draw };`, context);
+  vm.runInContext(`${source}\nglobalThis.__currency = { S, convert, rateFor, currencyDigits, ageDays, pairRateDate, pairIsStale, parseNumberWords, currencyCandidates, parseCommand, refresh, offerCurrencies, press, turn, handleCommand, onListen, suggestLocalCurrency, selectList, draw };`, context);
   return { ...context.__currency, handlers, storage, requests, drawings, get listenStarts() { return listenStarts; }, get listenStops() { return listenStops; }, get locationCalls() { return locationCalls; } };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -138,6 +138,9 @@ test("stale dates are reported and configured table values remain exact", () => 
   assert.equal(h.ageDays("2026-12-28") > 3, true);
   assert.equal(h.S.amounts.join(","), "1,5,10,20,50,100,500,1000");
   assert.equal(h.S.menu.includes("Quick amounts"), true);
+  h.S.rateDate = "2027-01-02"; h.S.rateDates = { USD: "2026-12-26", GBP: "2027-01-02" };
+  assert.equal(h.pairIsStale(), true);
+  assert.equal(h.pairRateDate(), "2026-12-26");
 });
 
 test("currency setup offers metadata and uses it for minor-unit display", async () => {
@@ -153,6 +156,9 @@ test("coarse location is requested only after a user selects the suggestion", as
   assert.equal(h.locationCalls, 0);
   await h.suggestLocalCurrency();
   assert.equal(h.locationCalls, 1);
+  assert.equal(h.S.suggestion, "MXN");
+  assert.equal(h.S.from, "USD");
+  h.selectList();
   assert.equal(h.S.from, "MXN");
   assert.equal(h.S.to, "GBP");
   assert.equal(h.requests.some((url) => url.includes("nominatim") && url.includes("zoom=3")), true);

@@ -15,6 +15,16 @@ An io-local hosted RPK is a JavaScript app package that Lens runs on the iPhone 
 
 These previews show synthetic emulator data, not live Home Assistant or flight information.
 
+### PriceChecker
+
+**Version:** 0.1.0 - Voice-first grocery lookup, dated Open Prices comparisons, saved products and an optional authorised retail endpoint.
+
+**Aim:** Check grocery product prices and compare supported offers from RayNeo IO glasses. Broad retail and second-hand coverage depends on an optional endpoint; no market-wide lowest-price claim is made.
+
+![PriceChecker home emulator preview](screenshots/apps/pricechecker-home.png)
+
+[PriceChecker setup and provider limitations](apps/pricechecker/README.md) · [App catalogue](Apps.md) · [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/PriceChecker/pricechecker-0.1.0.rpk)
+
 ### System Monitor
 
 **Version:** 0.1.0 - First release with three Home Assistant telemetry pages, dynamic entity selection, read-only route failover and local history graphs.

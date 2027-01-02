@@ -19,10 +19,10 @@ const CURRENCY_NAMES = {
 const CURRENCY_SYMBOLS = { GBP: "GBP", USD: "USD", EUR: "EUR", JPY: "JPY", CAD: "CAD", AUD: "AUD", NZD: "NZD", CHF: "CHF", CNY: "CNY", INR: "INR", MXN: "MXN", BRL: "BRL", ZAR: "ZAR", SEK: "SEK", NOK: "NOK", DKK: "DKK" };
 const S = {
   screen: "home", menu: ["Convert", "Currencies", "Quick amounts", "Reference table", "Favourites", "Fee estimate", "Tip + split", "History", "Travel Mode", "Refresh rates", "Manual amount"],
-  cursor: 0, subCursor: 0, amount: 10, from: "USD", to: "", home: "", rates: {}, rateDate: "", fetchedAt: 0,
+  cursor: 0, subCursor: 0, amount: 10, from: "USD", to: "", home: "", rates: {}, rateDates: {}, rateDate: "", fetchedAt: 0,
   message: "Starting", list: [], listTitle: "", selectedPlace: 0, favorites: [], history: [], historyEnabled: true,
   amounts: DEFAULT_AMOUNTS, currencyMeta: {}, feePercent: 0, feeFixed: 0, tipPercent: 10, people: 1, decimals: 2,
-  listening: false, listenText: "", wave: 0, travel: false, busy: false, lastPair: "", lastCmd: "", lastConversion: null, pendingSpeech: "", pendingAmbiguous: "", inputStep: 1,
+  listening: false, listenText: "", wave: 0, travel: false, busy: false, lastPair: "", lastCmd: "", lastConversion: null, pendingSpeech: "", pendingAmbiguous: "", suggestion: "", tableCursor: 0, inputStep: 1, lastManualPressAt: 0,
 };
 let waveTimer = null;
 
@@ -181,7 +181,7 @@ function loadState() {
   const amount = String(iolocal.settings?.get?.("amount") || ""); if (validAmount(amount)) S.amount = Number(amount);
   const amounts = String(iolocal.settings?.get?.("quickAmounts") || "").split(",").map(Number).filter((n) => Number.isFinite(n) && n > 0).slice(0, 16);
   if (amounts.length) S.amounts = amounts;
-  const suggestion = code(iolocal.settings?.get?.("localSuggestion")); if (suggestion) S.from = suggestion;
+  const suggestion = code(iolocal.settings?.get?.("localSuggestion")); if (suggestion) S.suggestion = suggestion;
   S.travel = iolocal.settings?.get?.("travelMode") === true; S.historyEnabled = iolocal.settings?.get?.("historyEnabled") !== false;
   S.feePercent = Number(iolocal.settings?.get?.("feePercent") || 0); S.feeFixed = Number(iolocal.settings?.get?.("feeFixed") || 0);
   S.tipPercent = Number(iolocal.settings?.get?.("tipPercent") ?? 10); S.people = Number(iolocal.settings?.get?.("people") || 1);
@@ -191,7 +191,7 @@ function loadState() {
 async function restore() {
   try {
     const [cache, favorites, history, pair, last, metadata] = await Promise.all([iolocal.storage.get("rates"), iolocal.storage.get("favorites"), iolocal.storage.get("history"), iolocal.storage.get("pair"), iolocal.storage.get("lastConversion"), iolocal.storage.get("currencyMeta")]);
-    if (cache && cache.base === "EUR" && cache.rates && typeof cache.rates === "object") { S.rates = cache.rates; S.rateDate = cache.date || ""; S.fetchedAt = Number(cache.savedAt) || 0; }
+    if (cache && cache.base === "EUR" && cache.rates && typeof cache.rates === "object") { S.rates = cache.rates; S.rateDates = cache.rateDates && typeof cache.rateDates === "object" ? cache.rateDates : {}; S.rateDate = cache.date || ""; S.fetchedAt = Number(cache.savedAt) || 0; }
     if (Array.isArray(favorites)) S.favorites = favorites.filter((p) => /^[A-Z]{3}\/[A-Z]{3}$/.test(p)).slice(0, 12);
     if (Array.isArray(history)) S.history = history.slice(0, 20);
     if (metadata && typeof metadata === "object") S.currencyMeta = metadata;
@@ -207,38 +207,46 @@ async function refresh(manual = true) {
   if (S.busy) return;
   S.busy = true; S.message = "Updating reference rates..."; draw();
   try {
+    if (!Object.keys(S.currencyMeta).length) await fetchCurrencyMetadata();
     const response = await iolocal.fetch(`${API}/rates?base=EUR`, { method: "GET", headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`Rates unavailable (${response.status})`);
     const rows = await response.json();
     if (!Array.isArray(rows)) throw new Error("Unexpected rate data");
-    const rates = {};
+    const rates = {}, rateDates = {};
     let newest = "";
-    for (const row of rows) if (row?.base === "EUR" && /^[A-Z]{3}$/.test(row.quote) && Number.isFinite(Number(row.rate)) && Number(row.rate) > 0) { rates[row.quote] = Number(row.rate); if (row.date > newest) newest = row.date; }
+    for (const row of rows) if (S.currencyMeta[row?.quote] && row?.base === "EUR" && /^[A-Z]{3}$/.test(row.quote) && Number.isFinite(Number(row.rate)) && Number(row.rate) > 0 && /^\d{4}-\d\d-\d\d$/.test(row.date)) { rates[row.quote] = Number(row.rate); rateDates[row.quote] = row.date; if (row.date > newest) newest = row.date; }
     if (!newest || !rates.USD) throw new Error("No usable exchange rates");
-    S.rates = rates; S.rateDate = newest; S.fetchedAt = Date.now();
-    safeSet("rates", { base: "EUR", date: newest, savedAt: S.fetchedAt, rates });
+    S.rates = rates; S.rateDates = rateDates; S.rateDate = newest; S.fetchedAt = Date.now();
+    safeSet("rates", { base: "EUR", date: newest, rateDates, savedAt: S.fetchedAt, rates });
     S.message = `Reference rates ${newest}`;
   } catch (error) { S.message = S.rateDate ? `Offline - saved rates ${S.rateDate}` : "No saved rate for this pair"; }
   finally { S.busy = false; draw(); }
 }
-async function offerCurrencies() {
+async function fetchCurrencyMetadata() {
   const response = await iolocal.fetch(`${API}/currencies`, { method: "GET", headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`Currency list unavailable (${response.status})`);
   const rows = await response.json();
   const metadata = {};
   for (const row of rows) if (row?.type === "currency" && /^[A-Z]{3}$/.test(row.iso_code)) metadata[row.iso_code] = { name: row.name, symbol: row.symbol || row.iso_code, subunit_to_unit: Number(row.subunit_to_unit) || 100 };
   S.currencyMeta = metadata; safeSet("currencyMeta", metadata);
-  const items = rows.filter((row) => row?.type === "currency" && /^[A-Z]{3}$/.test(row.iso_code)).map((row) => ({ value: row.iso_code, label: `${row.iso_code} - ${row.name}`.slice(0, 60), detail: row.symbol || row.iso_code, group: row.iso_code[0], icon: "reader" }));
+  return metadata;
+}
+async function offerCurrencies() {
+  if (!Object.keys(S.currencyMeta).length) await fetchCurrencyMetadata();
+  const metadata = S.currencyMeta;
+  const items = Object.entries(metadata).map(([iso_code, row]) => ({ value: iso_code, label: `${iso_code} - ${row.name}`.slice(0, 60), detail: row.symbol || iso_code, group: iso_code[0], icon: "reader" }));
   iolocal.settings.offer("homeCurrency", items); iolocal.settings.offer("foreignCurrency", items);
   iolocal.settings.status("home", { text: `${items.length} currencies ready`, tone: "ok" });
   return `${items.length} currencies ready`;
 }
 function pairValid(from, to) { return /^[A-Z]{3}$/.test(from) && /^[A-Z]{3}$/.test(to); }
 function result() { return convert(S.amount, S.from, S.to, S.rates, currencyDigits(S.to)); }
+function pairRateDate() { const dates = [S.from === "EUR" ? S.rateDate : S.rateDates[S.from], S.to === "EUR" ? S.rateDate : S.rateDates[S.to]].filter(Boolean).sort(); return dates[0] || S.rateDate; }
+function pairIsStale() { return [S.from === "EUR" ? S.rateDate : S.rateDates[S.from], S.to === "EUR" ? S.rateDate : S.rateDates[S.to]].some((date) => date && ageDays(date) > 3); }
 function savePair() { S.lastPair = `${S.from}/${S.to}`; safeSet("pair", S.lastPair); }
 function addHistory() {
   if (result() === null) return;
-  const entry = { amount: S.amount, from: S.from, value: result(), to: S.to, rate: rateFor(S.from, S.to, S.rates), rateDate: S.rateDate, at: Date.now() };
+  const entry = { amount: S.amount, from: S.from, value: result(), to: S.to, rate: rateFor(S.from, S.to, S.rates), rateDate: pairRateDate(), at: Date.now() };
   S.lastConversion = entry; safeSet("lastConversion", entry);
   if (S.historyEnabled) { S.history.unshift(entry); S.history = S.history.slice(0, 20); safeSet("history", S.history); }
 }
@@ -313,7 +321,8 @@ function drawHome(c) {
   c.text(`${formatNumber(S.amount, currencyDigits(S.from))} ${S.from}`, 14, 149, { size: 19, tone: "text" });
   const rate = rateFor(S.from, S.to, S.rates);
   c.text(rate === null ? "RATE --" : `1 ${S.from} = ${formatNumber(rate, 4)} ${S.to}`, 526, 149, { size: 16, align: "right", tone: "text" });
-  c.text(S.rateDate ? `REF ${S.rateDate}${ageDays(S.rateDate) > 3 ? "  STALE" : ""}` : "NO RATE SAVED", 14, 174, { size: 16, tone: ageDays(S.rateDate) > 3 ? "peak" : "quiet" });
+  const pairDate = pairRateDate(), stale = pairIsStale();
+  c.text(pairDate ? `REF ${pairDate}${stale ? "  STALE" : ""}` : "NO RATE SAVED", 14, 174, { size: 16, tone: stale ? "peak" : "quiet" });
   const status = S.message || (S.fetchedAt ? "CACHED" : "Waiting for rates");
   c.text(status.slice(0, 45), 526, 174, { size: 16, align: "right", tone: S.message.startsWith("Offline") || ageDays(S.rateDate) > 3 ? "peak" : "quiet" });
   c.text("Press: voice   Turn: amount   Say 'menu' for options", 14, 204, { size: 16, tone: "quiet" });
@@ -337,14 +346,16 @@ function drawList(c, title, items, cursor) {
 }
 function drawTable(c) {
   c.text(`REFERENCE  ${S.from} > ${S.to}`, 14, 18, { size: 19, tone: "peak" });
-  for (let i = 0; i < Math.min(6, S.amounts.length); i++) {
+  const start = Math.max(0, Math.min(S.tableCursor - 3, S.amounts.length - 6));
+  for (let i = start; i < Math.min(S.amounts.length, start + 6); i++) {
     const amount = S.amounts[i], value = convert(amount, S.from, S.to, S.rates, currencyDigits(S.to));
-    const y = 48 + i * 26;
-    c.text(`${formatNumber(amount, 0)} ${S.from}`, 20, y, { size: 16, tone: "text" });
-    c.text(value === null ? "--" : `${formatNumber(value, currencyDigits(S.to))} ${S.to}`, 520, y, { size: 16, align: "right", tone: "peak" });
-    if (i < 5) line(c, 20, y + 12, 520, y + 12, "trace", 2);
+    const rowY = 48 + (i - start) * 26;
+    if (i === S.tableCursor) c.rect(12, rowY - 13, 516, 25, { tone: "quiet", width: 2 });
+    c.text(`${formatNumber(amount, 0)} ${S.from}`, 20, rowY, { size: 16, tone: "text" });
+    c.text(value === null ? "--" : `${formatNumber(value, currencyDigits(S.to))} ${S.to}`, 520, rowY, { size: 16, align: "right", tone: "peak" });
+    if (i < start + 5) line(c, 20, rowY + 12, 520, rowY + 12, "trace", 2);
   }
-  c.text(`Rate date ${S.rateDate || "unavailable"}   Crown: scroll`, 14, 207, { size: 16, tone: "quiet" });
+  c.text(`Rate date ${S.rateDate || "unavailable"}   Turn: scroll all amounts  Press: back`, 14, 207, { size: 16, tone: "quiet" });
 }
 function drawFees(c) {
   c.text("ESTIMATED CARD COST", 14, 18, { size: 19, tone: "peak" });
@@ -354,7 +365,7 @@ function drawFees(c) {
   c.text(`Reference  ${formatNumber(base, digits)} ${S.to}`, 14, 54, { size: 19, tone: "text" });
   c.text(`Fee ~${formatNumber(fee, digits)} ${S.to}`, 14, 86, { size: 19, tone: "text" });
   c.number(formatNumber(base + fee, digits), 526, 105, { height: 48, align: "right", tone: "peak" });
-  c.text(`Fee ${S.feePercent}% + ${formatNumber(S.feeFixed, 2)} fixed. Estimate only.`, 14, 180, { size: 16, tone: "quiet" });
+  c.text(`Fee ${S.feePercent}% + ${formatNumber(S.feeFixed, digits)} fixed. Estimate only.`, 14, 180, { size: 16, tone: "quiet" });
 }
 function drawTip(c) {
   c.text("BILL + TIP SPLIT", 14, 18, { size: 19, tone: "peak" });
@@ -381,10 +392,15 @@ function draw(c) {
     else if (S.screen === "history") drawHistory(ctx);
     else if (S.screen === "currencies") drawList(ctx, S.listTitle || "SELECT CURRENCY", S.list, S.selectedPlace);
     else if (S.screen === "amounts") drawList(ctx, "QUICK AMOUNTS - choose or edit", [...S.amounts.map((a) => `${formatNumber(a, 2)} ${S.from}`), "Manual Crown amount", "Back"], S.selectedPlace);
-    else if (S.screen === "travel") drawList(ctx, "TRAVEL MODE", [S.travel ? "Turn Travel Mode off" : "Turn Travel Mode on", `Local pair: ${S.from} > ${S.home}`, "Find local currency from coarse location", "Back"], S.selectedPlace);
+    else if (S.screen === "travel") {
+      const options = S.suggestion ? [`Use suggested ${S.suggestion} > ${S.home}`, "Keep current pair", "Find local currency again", "Back"] : [S.travel ? "Turn Travel Mode off" : "Turn Travel Mode on", `Selected pair: ${S.from} > ${S.home}`, "Find local currency (coarse fix to OSM)", "Back"];
+      drawList(ctx, "TRAVEL MODE", options, S.selectedPlace);
+      ctx.text(S.message.slice(0, 48), 14, 181, { size: 16, tone: "text" });
+      ctx.text("Location: about 1 km to OpenStreetMap", 14, 199, { size: 16, tone: "quiet" });
+    }
     else if (S.screen === "manual") {
       ctx.text("CROWN AMOUNT", 14, 18, { size: 19, tone: "peak" }); ctx.number(formatNumber(S.amount, 2), 526, 52, { height: 58, align: "right", tone: "peak" });
-      ctx.text(`STEP ${formatNumber(S.inputStep, 2)}  |  ${S.from} > ${S.to}`, 14, 145, { size: 19, tone: "text" }); ctx.text("Turn: adjust  Press: next digit / save", 14, 194, { size: 16, tone: "quiet" });
+      ctx.text(`STEP ${formatNumber(S.inputStep, 2)}  |  ${S.from} > ${S.to}`, 14, 145, { size: 19, tone: "text" }); ctx.text("Turn: adjust  Press: digit  Double press: back", 14, 194, { size: 16, tone: "quiet" });
     }
   }); } catch { S.message = "Display error"; }
 }
@@ -404,8 +420,7 @@ async function suggestLocalCurrency() {
     const map = { GB: "GBP", US: "USD", CA: "CAD", AU: "AUD", NZ: "NZD", JP: "JPY", CN: "CNY", IN: "INR", CH: "CHF", MX: "MXN", BR: "BRL", ZA: "ZAR", SE: "SEK", NO: "NOK", DK: "DKK", SG: "SGD", HK: "HKD", KR: "KRW", TR: "TRY", TH: "THB", AE: "AED", EG: "EGP", PH: "PHP", ID: "IDR", MY: "MYR", PL: "PLN", CZ: "CZK", HU: "HUF", IL: "ILS", IS: "ISK", UA: "UAH", AR: "ARS", CL: "CLP", CO: "COP" };
     const suggested = map[country];
     if (!suggested) throw new Error("No supported currency suggestion for this country");
-    S.from = suggested; S.to = S.home; S.message = `Suggested ${suggested} - confirm or change`; savePair();
-    if (rateFor(S.from, S.to, S.rates) === null) void refresh(false);
+    S.suggestion = suggested; S.message = `Suggested ${suggested}. Select Use or Keep current.`;
   } catch (error) { S.message = String(error?.message || "Location unavailable").slice(0, 55); }
   S.screen = "travel"; draw();
 }
@@ -448,8 +463,13 @@ function selectList() {
     draw(); return;
   }
   if (S.screen === "travel") {
-    if (S.selectedPlace === 0) { S.travel = !S.travel; safeSet("travel", S.travel); S.message = S.travel ? "Travel Mode on" : "Travel Mode off"; }
-    else if (S.selectedPlace === 1) { S.from = S.from || "USD"; S.to = S.home; savePair(); S.message = "Local-to-home pair selected"; }
+    if (S.suggestion) {
+      if (S.selectedPlace === 0) { S.from = S.suggestion; S.to = S.home; S.suggestion = ""; savePair(); S.message = `Travel pair ${S.from} > ${S.to}`; if (rateFor(S.from, S.to, S.rates) === null) void refresh(false); }
+      else if (S.selectedPlace === 1) { S.suggestion = ""; S.message = "Kept the current pair"; }
+      else if (S.selectedPlace === 2) { void suggestLocalCurrency(); return; }
+      else { back(); return; }
+    } else if (S.selectedPlace === 0) { S.travel = !S.travel; safeSet("travel", S.travel); S.message = S.travel ? "Travel Mode on" : "Travel Mode off"; }
+    else if (S.selectedPlace === 1) { S.to = S.home; savePair(); S.message = "Local-to-home pair selected"; }
     else if (S.selectedPlace === 2) { void suggestLocalCurrency(); return; }
     else { back(); return; }
     draw(); return;
@@ -470,6 +490,9 @@ function press() {
   if (S.screen === "menu") { selectMenu(); return; }
   if (["currencies", "amounts", "travel", "history"].includes(S.screen)) { selectList(); return; }
   if (S.screen === "manual") {
+    const now = Date.now();
+    if (S.lastManualPressAt && now - S.lastManualPressAt < 350) { S.lastManualPressAt = 0; S.inputStep = 1; S.screen = "home"; S.message = "Amount cancelled"; draw(); return; }
+    S.lastManualPressAt = now;
     if (S.inputStep > 0.01) S.inputStep /= 10; else { S.inputStep = 1; S.screen = "home"; savePair(); addHistory(); S.message = "Amount saved"; }
     draw(); return;
   }
@@ -480,10 +503,11 @@ function turn(steps) {
   if (S.screen === "menu") S.cursor = (S.cursor + d + S.menu.length) % S.menu.length;
   else if (["currencies", "amounts", "travel"].includes(S.screen)) S.selectedPlace = Math.max(0, Math.min(S.list.length - 1, S.selectedPlace + d));
   else if (S.screen === "history") S.subCursor = Math.max(0, Math.min(Math.max(S.history.length, 3) - 1, S.subCursor + d));
+  else if (S.screen === "table") S.tableCursor = Math.max(0, Math.min(S.amounts.length - 1, S.tableCursor + d));
   else if (S.screen === "manual") S.amount = Math.max(0, Math.min(1e12, Math.round((S.amount + d * S.inputStep) * 100) / 100));
   else if (S.screen === "home") S.amount = Math.max(0, Math.min(1e12, Math.round((S.amount + d) * 100) / 100));
   else if (S.screen === "tip") S.people = Math.max(1, Math.min(20, S.people + d));
-  else S.screen = "menu";
+  else if (S.screen === "home") S.amount = Math.max(0, Math.min(1e12, Math.round((S.amount + d) * 100) / 100));
   draw();
 }
 loadState();

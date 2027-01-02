@@ -1,14 +1,14 @@
 # PriceChecker
 
-PriceChecker is a voice-first hosted RPK for io-local and Lens. It searches grocery products and community price observations, lets the wearer compare supported offers, and keeps saved products on the phone.
+PriceChecker is a voice-first hosted RPK for io-local and Lens. It searches grocery products and community price observations, lets the wearer compare supported offers, and keeps saved products and recent searches on the phone.
 
 ## Use
 
-On the glasses, turn the Crown to choose a search mode and press the **VOICE SEARCH** item (or press from the top menu item). Speech starts only after that press. Lens returns speech as text, and may transcribe nearby people while the microphone is open. Speech ends after a pause or Lens's capture limit; Crown turn cancels and `press` can repeat a search. The app stops listening as soon as a final transcript or error arrives.
+On the glasses, turn the Crown to choose a search mode and press the **VOICE SEARCH** item. Speech starts only after that press. Lens returns speech as text, and may transcribe nearby people while the microphone is open. The current upstream guide says capture ends after a pause, 8 seconds without speech, or 30 seconds; Crown turn or press cancels, and the Voice Search menu item can repeat a search. The app stops listening as soon as a final transcript or error arrives.
 
 Examples:
 
-- “Price check Twix 5000159484695” (grocery mode)
+- “Price check 5000159484695” (after selecting Grocery mode)
 - “Find the cheapest Nintendo Switch” (optional retail endpoint)
 - “Search second-hand listings for a Dyson V15” (optional retail endpoint)
 - “Find this product under 100 pounds”
@@ -29,7 +29,7 @@ Used for prices linked to an Open Food Facts barcode. Price observations include
 
 ### General retail and second-hand listings
 
-There is no mandatory general-retail provider. A public, keyless retailer API with broad coverage and terms suitable for this app was not verified. Configure an endpoint you operate or are authorised to use in the Lens form. The endpoint must be HTTPS and return the schema below. Its bearer token is optional, kept in Lens's `secret` setting, and sent only to the enabled configured address. The app does not scrape retail websites.
+There is no mandatory general-retail provider. A public, keyless retailer API with broad coverage and terms suitable for a cross-retailer consumer app was not verified. Best Buy documents product search and a developer key, but its terms restrict using Best Buy pricing for third-party price review; its licence also requires attribution and permits only temporary caching. Walmart's item-search documentation is for Marketplace partners, uses an onboarded access token, and does not establish general consumer use. Amazon's old PA-API is deprecated in favour of Creators API; access requires an Amazon Associates account and API application. Configure an endpoint you operate or are authorised to use in the Lens form. The endpoint must be HTTPS and return the schema below. Its bearer token is optional, kept in Lens's `secret` setting, and sent only to the enabled configured address. The app does not scrape retail websites.
 
 eBay Browse API is not included: eBay says production use requires eligibility, approvals and contracts, in addition to OAuth and application call limits. Sandbox access does not establish production eligibility. No eBay token is shipped or requested by this release.
 
@@ -66,7 +66,7 @@ PriceChecker sends a `GET` request to the configured HTTPS address, adding `q`, 
 
 ## Saved products and privacy
 
-Saved products and recent session searches are kept locally through `iolocal.storage`; there are no accounts, analytics or background price alerts. The app requests only `iolocal.listen`. It does not request location: country/currency preferences are optional text values, and exact location is unnecessary for current sources. The Lens hosted-app API reviewed for this release does not document a general companion text bridge, so phone text entry is supplied through the Lens app setup field and action. No purchases are initiated.
+Saved products and recent searches are kept locally through `iolocal.storage`; there are no accounts, analytics or background price alerts. The app requests only `iolocal.listen`. It does not request location: country/currency preferences are optional text values, and exact location is unnecessary for current sources. The Lens hosted-app API reviewed for this release does not document a general companion text bridge, so phone text entry is supplied through the Lens app setup field and action. No purchases are initiated.
 
 ## Limitations
 
@@ -82,6 +82,9 @@ Saved products and recent session searches are kept locally through `iolocal.sto
 - [Open Food Facts API documentation](https://openfoodfacts.github.io/openfoodfacts-server/api/) and [API reuse conditions](https://support.openfoodfacts.org/help/en-gb/12-api-data-reuse/94-are-there-conditions-to-use-the-api)
 - [Open Prices API documentation](https://prices.openfoodfacts.org/api/docs) and [data access guidance](https://openfoodfacts.github.io/open-prices/guides/data/)
 - [eBay Browse API overview](https://developer.ebay.com/api-docs/buy/browse/basics/overview.html)
+- [Best Buy Products API](https://developer.bestbuy.com/apis), [Best Buy API terms](https://developer.bestbuy.com/legal), [Walmart Marketplace item search](https://developer.walmart.com/us-marketplace/reference/getsearchresult), and [Amazon Creators API transition](https://affiliate-program.amazon.com/creatorsapi/docs/en-us/paapiv5-deprecation)
 - [io-local hosted-app guide](https://github.com/nelssec/io-local/blob/main/examples/hosted/README.md)
 
-The API checks performed during development returned a product lookup, a grocery search, a barcode's Open Prices product, and dated price observations. Availability may change; provider errors remain visible in the app.
+The API checks performed during development returned a product lookup, a grocery search, a barcode's Open Prices product, and dated price observations with the documented location relation. Availability may change; provider errors remain visible in the app.
+
+The current upstream guide documents speech through `iolocal.listen.start()` in a direct Crown `press` handler and says a final transcript arrives on `listen`. Its API section documents the permission, but the build matrix still lists location, heading, speech and motion as **Next build**. This app handles a denied/unavailable switch, but the installed Lens release and microphone path require phone/glasses verification.

@@ -2,6 +2,17 @@
 
 Current releases of hosted RPK apps for io-local and Lens. Screenshots are emulator previews using synthetic data; they do not prove live service access or physical-glasses behaviour.
 
+## PriceChecker
+
+**Version:** 0.1.0
+
+**Aim:** Search grocery products and dated community price observations by voice, compare supported offers, check an in-store price, and keep saved products on the phone. General retail and second-hand results require an optional authorised endpoint.
+
+![PriceChecker home emulator preview](screenshots/apps/pricechecker-home.png)
+
+- [Setup, provider schema and limitations](apps/pricechecker/README.md)
+- [Latest RPK](Latest%20RPK's%20Developed%20(Current%20Versions)/PriceChecker/pricechecker-0.1.0.rpk)
+
 ## Home Control
 
 **Version:** 0.6.6

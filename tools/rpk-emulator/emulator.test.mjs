@@ -14,10 +14,20 @@ assert.ok(optionsStart >= 0 && optionsEnd > optionsStart, "preview fixture optio
 const dynamicOptionsFor = vm.runInNewContext(`(()=>{${source.slice(optionsStart, optionsEnd)};return dynamicOptionsFor;})()`);
 
 test("generated worker scripts parse for each supported RPK", () => {
-  for (const packageId of ["local.haz.flappy-wings", "local.haz.flight-departures", "local.haz.trains", "local.haz.home-control", "local.haz.driving-hud", "local.haz.system-monitor"]) {
+  for (const packageId of ["local.haz.flappy-wings", "local.haz.flight-departures", "local.haz.trains", "local.haz.home-control", "local.haz.driving-hud", "local.haz.system-monitor", "local.haz.currency"]) {
     const worker = workerBootstrap({ package: packageId, name: "Preview", version: "1.0.0", settings: [] }, {});
     assert.doesNotThrow(() => new vm.Script(`${worker}\n;(()=>{})();`), packageId);
   }
+});
+
+test("Currency emulator uses a synthetic Frankfurter fixture and fixed screenshot targets", () => {
+  assert.match(source, /const currencyPreview = preview\.manifest\.package === "local\.haz\.currency"/);
+  assert.match(source, /currencyPreview&&method==="GET"&&parsed\.hostname==="api\.frankfurter\.dev"&&parsed\.pathname==="\/v2\/rates"/);
+  assert.match(source, /currencyPreview&&method==="GET"&&parsed\.hostname==="api\.frankfurter\.dev"&&parsed\.pathname==="\/v2\/currencies"/);
+  assert.match(source, /load-currency-example/);
+  const server = fs.readFileSync(new URL("./server.mjs", import.meta.url), "utf8");
+  assert.match(server, /local\.haz\.currency.*currency-home\.png/s);
+  assert.match(server, /currency-example\.rpk/);
 });
 
 test("synthetic gyro widget sends motion only to apps declaring the permission", () => {

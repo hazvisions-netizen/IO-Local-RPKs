@@ -441,6 +441,14 @@ async function loadCompassExample() {
     await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: await response.arrayBuffer() }));
   } catch (error) { say(error.message, true); }
 }
+async function loadCurrencyExample() {
+  say("Loading Currency with a synthetic EUR-base rate fixture.");
+  try {
+    const response = await fetch("/currency-example.rpk");
+    if (!response.ok) throw new Error("Currency example package not found");
+    await receiveRpk(await fetch("/load-rpk", { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: await response.arrayBuffer() }));
+  } catch (error) { say(error.message, true); }
+}
 async function loadMeasureKitExample() {
   say("Loading MeasureKit with synthetic sensor preview.");
   try {
@@ -543,6 +551,7 @@ const sampleStates = [
 const aviationLive = preview.manifest.package === "local.haz.flight-departures" && preview.settings.source === "aviationstack" && preview.aviationLiveOptIn;
 const flightDemo = preview.manifest.package === "local.haz.flight-departures" && !aviationLive;
 const trainsPreview = preview.manifest.package === "local.haz.trains";
+  const currencyPreview = preview.manifest.package === "local.haz.currency";
 globalThis.fetch = () => Promise.reject(new Error("Live network is blocked in the RPK preview"));
 globalThis.importScripts = () => { throw new Error("External scripts are blocked in the RPK preview"); };
 globalThis.XMLHttpRequest = class { constructor(){ throw new Error("Live network is blocked in the RPK preview"); } };
@@ -552,6 +561,17 @@ const fakeReply=(body,status=200)=>({ok:status>=200&&status<300,status,json:asyn
 const fakeFetch=async(url,init={})=>{
   let parsed; try { parsed=new URL(String(url),String(preview.settings.homeAddress||"http://ha.example.test")); } catch { throw new Error("Preview blocked an unsupported network address"); }
   const method=init.method||"GET";
+  if(currencyPreview&&method==="GET"&&parsed.hostname==="api.frankfurter.dev"&&parsed.pathname==="/v2/rates"&&parsed.searchParams.get("base")==="EUR")return fakeReply([
+    {date:"2027-01-02",base:"EUR",quote:"USD",rate:1.08},{date:"2027-01-02",base:"EUR",quote:"GBP",rate:0.84},
+    {date:"2027-01-02",base:"EUR",quote:"JPY",rate:160.2},{date:"2027-01-02",base:"EUR",quote:"CAD",rate:1.48},
+    {date:"2027-01-02",base:"EUR",quote:"AUD",rate:1.67},{date:"2027-01-02",base:"EUR",quote:"MXN",rate:21.1}
+  ]);
+  if(currencyPreview&&method==="GET"&&parsed.hostname==="api.frankfurter.dev"&&parsed.pathname==="/v2/currencies")return fakeReply([
+    {iso_code:"AUD",name:"Australian Dollar",symbol:"$",subunit_to_unit:100,type:"currency"},{iso_code:"CAD",name:"Canadian Dollar",symbol:"$",subunit_to_unit:100,type:"currency"},
+    {iso_code:"EUR",name:"Euro",symbol:"EUR",subunit_to_unit:100,type:"currency"},{iso_code:"GBP",name:"British Pound",symbol:"£",subunit_to_unit:100,type:"currency"},
+    {iso_code:"JPY",name:"Japanese Yen",symbol:"¥",subunit_to_unit:1,type:"currency"},{iso_code:"MXN",name:"Mexican Peso",symbol:"$",subunit_to_unit:100,type:"currency"},
+    {iso_code:"USD",name:"US Dollar",symbol:"$",subunit_to_unit:100,type:"currency"}
+  ]);
   if(aviationLive){
     if(method!=="GET"||parsed.protocol!=="https:"||parsed.hostname!=="api.aviationstack.com"||!new Set(["/v1/airports","/v1/timetable"]).has(parsed.pathname))throw new Error("Live preview only allows Aviationstack airport and timetable GET requests over HTTPS");
     const id=crypto.randomUUID();
@@ -603,6 +623,7 @@ const headingHandler=()=>{const handler=handlers.get("heading");if(handler)handl
 const api={
  version:1,width:540,height:220,app:{id:preview.manifest.package,name:preview.manifest.name,version:preview.manifest.version},
  motion:{start:async()=>{},stop:async()=>{}},
+ listen:preview.manifest.permissions?.includes("iolocal.listen")?{start:async()=>{},stop:async()=>{}}:undefined,
  settings:{get:(key)=>preview.settings[key],missing:(preview.manifest.settings||[]).filter((x)=>x.required&&(preview.settings[x.key]===undefined||preview.settings[x.key]===null||preview.settings[x.key]==="")).map((x)=>x.key)},
  on:(name,handler)=>{handlers.set(name,handler);if(name==="heading"&&headingDemo)setTimeout(headingHandler,0);},
  draw:(work)=>{const commands=[];const c={};for(const name of ["text","number","line","rect","circle","arc","dot","icon","bitmap","clip","unclip","brackets"])c[name]=(...args)=>commands.push({type:name,args});try{work(c);if(commands.length>96)throw new Error("Drawing is over the 96-command preview limit");postMessage({type:"draw",commands});}catch(error){postMessage({type:"error",message:String(error.message||error)});}},
@@ -717,6 +738,7 @@ document.querySelector("#load-driving-hud-example")?.addEventListener("click", l
 document.querySelector("#load-system-monitor-example")?.addEventListener("click", loadSystemMonitorExample);
 document.querySelector("#load-skyradar-example")?.addEventListener("click", loadSkyRadarExample);
 document.querySelector("#load-compass-example")?.addEventListener("click", loadCompassExample);
+document.querySelector("#load-currency-example")?.addEventListener("click", loadCurrencyExample);
 document.querySelector("#load-measurekit-example")?.addEventListener("click", loadMeasureKitExample);
 document.querySelector("#restart").addEventListener("click", runApp);
 document.querySelector("#run-settings").addEventListener("click", runApp);

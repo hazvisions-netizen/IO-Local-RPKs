@@ -22,16 +22,27 @@ function settings() {
   };
 }
 function saveData() {
-  try { void iolocal.storage.set("pricechecker.saved", S.saved.slice(0, 30)).catch(() => { S.status = "Could not save on phone"; draw(); }); } catch { S.status = "Phone storage unavailable"; }
+  try {
+    void Promise.all([
+      iolocal.storage.set("pricechecker.saved", S.saved.slice(0, 30)),
+      iolocal.storage.set("pricechecker.recent", S.recent.slice(0, 8)),
+    ]).catch(() => { S.status = "Could not save on phone"; draw(); });
+  } catch { S.status = "Phone storage unavailable"; }
 }
 async function loadSaved() {
-  try { const saved = await iolocal.storage.get("pricechecker.saved"); if (Array.isArray(saved)) S.saved = saved.filter((x) => x && typeof x === "object").slice(0, 30); }
+  try {
+    const saved = await iolocal.storage.get("pricechecker.saved");
+    const recent = await iolocal.storage.get("pricechecker.recent");
+    if (Array.isArray(saved)) S.saved = saved.filter((x) => x && typeof x === "object").slice(0, 30);
+    if (Array.isArray(recent)) S.recent = recent.filter((x) => x && typeof x === "object").slice(0, 8);
+  }
   catch { S.status = "Saved products unavailable"; }
   draw();
 }
 function rememberRecent(product) {
   if (!product) return;
   S.recent = [product, ...S.recent.filter((x) => x.code !== product.code && normal(x.name) !== normal(product.name))].slice(0, 8);
+  try { void iolocal.storage.set("pricechecker.recent", S.recent).catch(() => { S.status = "Could not save recent search"; }); } catch { S.status = "Phone storage unavailable"; }
 }
 function cacheGet(key) { const entry = S.cache[key]; return entry && Date.now() - entry.at < CACHE_MS ? entry.value : null; }
 function cacheSet(key, value) { S.cache[key] = { at: Date.now(), value }; }
@@ -67,7 +78,7 @@ function priceRows(body) {
     return {
       id: `open-prices:${row.id}`, title: clean(p.product_name, 100), brand: clean(p.brands, 60), model: "", retailer: store,
       price, currency, delivery: null, condition: "new", availability: "Observed price · availability unknown", url: clean(location?.osm_url || location?.url || "", 500),
-      timestamp: iso(date), observationDate: date, quantity: clean(p.quantity, 40), unitPrice, unitLabel, location: clean([location?.osm_city, location?.osm_country].filter(Boolean).join(", "), 48),
+      timestamp: iso(date), observationDate: date, quantity: clean(p.quantity, 40), unitPrice, unitLabel, location: clean([location?.osm_address_city, location?.osm_address_country].filter(Boolean).join(", "), 48),
       provider: "Open Prices", total: null, comparable: true,
     };
   }).filter(Boolean);
@@ -158,19 +169,19 @@ function parseCommand(raw) {
   const deal = lower.match(/(?:(?:the )?shop is charging|store price is|in store price is|they want)\s*(?:£|\$|€)?\s*(\d+(?:\.\d{1,2})?)/);
   if (deal) {
     const amount = Number(deal[1]);
-    text = text.replace(deal[0], "").replace(/\b(?:pounds?|dollars?|euros?)\b/gi, " ").replace(/^(?:the\s+)?(?:for|on)\s+(?:this|that)\s+(?:product|one)\b/i, " ").replace(/[,.!?]+/g, " ").trim();
-    return { action: "search", query: stripPrefix(text) || S.query, mode: "all", comparePrice: amount };
+    const start = lower.indexOf(deal[0]);
+    text = (text.slice(0, start) + text.slice(start + deal[0].length)).replace(/\b(?:pounds?|dollars?|euros?)\b/gi, " ").replace(/^\s*(?:the\s+)?(?:for|on)\s+(?:this|that)\s+(?:product|one)\b/i, " ").replace(/[,.!?]+/g, " ").trim();
+    return { action: "search", query: stripPrefix(text) || S.query, mode: S.mode, comparePrice: amount };
   }
   const cap = lower.match(/(?:under|below|less than)\s*(?:£|\$|€)?\s*(\d+(?:\.\d{1,2})?)/);
   if (cap) S.maxPrice = Number(cap[1]); else S.maxPrice = null;
   const used = /second[ -]?hand|used|refurbished/.test(lower);
   if (/grocery|food|barcode/.test(lower)) S.mode = "grocery";
   else if (used) S.mode = "used";
-  else if (S.mode === "grocery") S.mode = "all";
   return { action: "search", query: stripPrefix(text), mode: S.mode };
 }
 function stripPrefix(value) {
-  return clean(value, 140).replace(/^(?:please\s+)?(?:price check|price-check|find the cheapest|find|how much is|search for|search|compare|look up)\s+/i, "").replace(/\b(?:under|below|less than)\s*(?:£|\$|€)?\s*\d+(?:\.\d{1,2})?\b/gi, " ").replace(/\b(?:second[ -]?hand|used|refurbished)\s+listings?\b/gi, " ").replace(/\b(?:in pounds?|in dollars?|in euros?)\b/gi, " ").replace(/\s+/g, " ").trim();
+  return clean(value, 140).replace(/^(?:please\s+)?(?:price check|price-check|find the cheapest|find|how much is|search for|search|compare|look up)\s+/i, "").replace(/\b(?:under|below|less than)\s*(?:£|\$|€)?\s*\d+(?:\.\d{1,2})?/gi, " ").replace(/\b(?:grocery|groceries|food|barcode)\b/gi, " ").replace(/\b(?:second[ -]?hand|used|refurbished)\s+listings?\b/gi, " ").replace(/\b(?:in pounds?|in dollars?|in euros?|pounds?|dollars?|euros?)\b/gi, " ").replace(/\s+/g, " ").trim();
 }
 function filteredOffers() {
   let list = S.offers.filter((x) => x.comparable !== false);
@@ -217,8 +228,7 @@ function line(c, y) { c.line(18, y, 522, y, { tone: "trace" }); }
 function draw() {
   setItems();
   iolocal.draw((c) => {
-    c.icon("tag", 18, 17, { size: 16, tone: "peak" });
-    c.text("PRICECHECKER", 42, 18, { size: 16, tone: "peak" });
+    c.text("PRICECHECKER", 18, 18, { size: 16, tone: "peak" });
     c.text(S.mode.toUpperCase(), 522, 18, { size: 16, align: "right", tone: "quiet" });
     line(c, 29);
     if (S.screen === "home") {
@@ -226,8 +236,14 @@ function draw() {
       c.text("“Price check Sony WH-CH720N”", 20, 84, { size: 16, tone: "quiet" });
       c.text("“Shop is charging 129 pounds”", 20, 106, { size: 16, tone: "quiet" });
       c.text("“Search second-hand listings”", 20, 128, { size: 16, tone: "quiet" });
-      c.text(S.status.slice(0, 64), 20, 155, { size: 16, tone: S.busy || S.listening ? "peak" : "text" });
-      c.text("CROWN TURN: MENU · PRESS: VOICE SEARCH", 270, 205, { size: 16, align: "center", tone: "quiet" });
+      c.line(281, 43, 281, 169, { tone: "trace" });
+      c.text("MENU", 302, 53, { size: 16, tone: "quiet" });
+      S.pageItems.slice(S.scroll, S.scroll + 4).forEach((item, i) => {
+        const selected = S.scroll + i === S.cursor;
+        c.text(`${selected ? "> " : "  "}${item.label}`.slice(0, 26), 302, 78 + i * 25, { size: 16, tone: selected ? "peak" : "text" });
+      });
+      c.text(S.status.slice(0, 62), 20, 164, { size: 16, tone: S.busy || S.listening ? "peak" : "text" });
+      c.text("TURN: MENU · PRESS: SELECT", 270, 205, { size: 16, align: "center", tone: "quiet" });
       return;
     }
     if (S.screen === "listening") {
@@ -237,7 +253,7 @@ function draw() {
       c.text("PRESS: CANCEL · TURN: RETURN", 270, 205, { size: 16, align: "center", tone: "quiet" }); return;
     }
     if (S.screen === "products" || S.screen === "offers" || S.screen === "saved" || S.screen === "recent" || S.screen === "settings") {
-      const heading = S.screen === "products" ? "CHOOSE THE MATCH" : S.screen === "offers" ? "AVAILABLE OFFERS" : S.screen.toUpperCase();
+      const heading = S.screen === "products" ? (S.mode === "grocery" ? "OPEN FOOD FACTS MATCHES" : "CHOOSE THE MATCH") : S.screen === "offers" ? (S.mode === "grocery" ? "OPEN PRICES OBSERVATIONS" : "AVAILABLE OFFERS") : S.screen.toUpperCase();
       c.text(heading, 20, 54, { size: 19, tone: "peak" });
       const start = S.scroll, visible = S.pageItems.slice(start, start + 4);
       visible.forEach((item, i) => {
@@ -343,7 +359,7 @@ function startVoice() {
 }
 function handleTranscript(event) {
   if (!S.listening) return;
-  if (event?.problem) { S.listening = false; S.screen = "home"; S.status = clean(event.problem, 90); draw(); return; }
+  if (event?.problem) { S.listening = false; try { iolocal.listen.stop(); } catch {} S.screen = "home"; S.status = clean(event.problem, 90); draw(); return; }
   S.transcript = clean(event?.text, 140); draw();
   if (event?.final) {
     S.listening = false;
@@ -363,10 +379,12 @@ function onAction(event) {
   const key = clean(typeof event === "string" ? event : event?.key || event?.action || event?.name, 40);
   if (key === "searchOnPhone") {
     const query = settings().phoneQuery;
-    if (!query) { S.status = "Enter Product search text in Lens setup"; draw(); return; }
-    S.screen = "home"; void runSearch(query, null, S.mode); return;
+    if (!query) return "Enter Product search text in Lens setup";
+    S.screen = "home";
+    return runSearch(query, null, S.mode).then(() => S.status);
   }
-  if (key === "retailInfo") { S.screen = "home"; S.status = "Custom provider schema is in PriceChecker instructions"; draw(); }
+  if (key === "retailInfo") return "See PriceChecker instructions for the custom provider JSON schema";
+  return "Unknown setup action";
 }
 try { iolocal.on("listen", handleTranscript); S.listenAvailable = true; }
 catch { S.listenAvailable = false; }
@@ -378,6 +396,7 @@ iolocal.on("turn", (steps) => {
   draw();
 });
 iolocal.on("press", () => {
+  if (S.screen === "listening") { back(); return; }
   if (S.screen === "home" && S.cursor === 0) { startVoice(); return; }
   activate(S.pageItems[S.cursor]);
 });

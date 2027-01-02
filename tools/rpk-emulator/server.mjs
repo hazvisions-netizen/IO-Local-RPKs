@@ -15,6 +15,7 @@ const drivingHudExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Curren
 const systemMonitorExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "System Monitor", "system-monitor-0.1.0.rpk");
 const skyRadarExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "SkyRadar", "skyradar-0.1.5.rpk");
 const compassExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Compass", "compass-1.0.0.rpk");
+const currencyExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "Currency", "currency-0.1.0.rpk");
 const measureKitExampleRpk = path.join(repoRoot, "Latest RPK's Developed (Current Versions)", "MeasureKit", "measurekit-0.1.0.rpk");
 const staticRoutes = new Map([
   ["/", [path.join(toolsDir, "index.html"), "text/html; charset=utf-8"]],
@@ -47,6 +48,7 @@ const galleryTargets = new Map([
   ])],
   ["local.haz.system-monitor", "system-monitor-pc.png"],
   ["local.haz.compass", "compass-main.png"],
+  ["local.haz.currency", new Map([["home", "currency-home.png"], ["table", "currency-table.png"], ["fees", "currency-fees.png"]])],
   ["local.haz.gyropaint", new Map([
     ["home", "gyropaint-home.png"],
     ["canvas", "gyropaint-canvas.png"],
@@ -212,6 +214,13 @@ const server = http.createServer(async (request, response) => {
       const data = fs.readFileSync(systemMonitorExampleRpk);
       response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
     } catch { response.writeHead(404).end("System Monitor example package not found"); }
+    return;
+  }
+  if (request.method === "GET" && url.pathname === "/currency-example.rpk") {
+    try {
+      const data = fs.readFileSync(currencyExampleRpk);
+      response.writeHead(200, { "Content-Type": "application/vnd.rayneo.rpk", "Content-Length": data.length, "Cache-Control": "no-store" }).end(data);
+    } catch { response.writeHead(404).end("Currency example package not found"); }
     return;
   }
   if (request.method === "GET" && url.pathname === "/skyradar-example.rpk") {

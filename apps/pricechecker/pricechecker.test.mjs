@@ -23,7 +23,7 @@ function harness({ values = {}, denyListen = false } = {}) {
 
 test("manifest declares only press-started speech and the two public food hosts", () => {
   const manifest = JSON.parse(fs.readFileSync(new URL("./manifest.json", import.meta.url), "utf8"));
-  assert.equal(manifest.package, "local.haz.pricechecker");
+  assert.equal(manifest.package, "local.pricechecker.app");
   assert.deepEqual(manifest.permissions, ["iolocal.listen"]);
   assert.deepEqual(manifest.networkHosts, ["world.openfoodfacts.org", "prices.openfoodfacts.org"]);
   assert.equal(manifest.settings.find((x) => x.key === "retailToken").kind, "secret");
@@ -39,12 +39,14 @@ test("food product normalization keeps barcode, brand and package size", () => {
 
 test("Open Prices observations retain currency, date and shop location and no implied current stock", () => {
   const h = harness();
-  const rows = h.priceRows({ items: [{ id: 9, price: 2.5, currency: "GBP", date: "2026-11-03", product: { product_name: "Tea", brands: "Leaf", quantity: "100 g" }, location: { osm_name: "Market Shop", osm_city: "Leeds", osm_country: "GB" } }] });
+  const rows = h.priceRows({ items: [{ id: 9, price: 2.5, currency: "GBP", date: "2026-11-03", product: { product_name: "Tea", brands: "Leaf", quantity: "100 g", product_quantity: 100, product_quantity_unit: "g" }, location: { osm_name: "Market Shop", osm_address_city: "Leeds", osm_address_country: "GB" } }] });
   assert.equal(rows[0].retailer, "Market Shop");
   assert.equal(rows[0].observationDate, "2026-11-03");
   assert.equal(rows[0].availability, "Observed price · availability unknown");
   assert.equal(rows[0].delivery, null);
   assert.equal(rows[0].location, "Leeds, GB");
+  assert.equal(rows[0].unitPrice, 25);
+  assert.equal(rows[0].unitLabel, "GBP/kg");
 });
 
 test("retail response normalization omits invalid price and unknown delivery keeps total unknown", () => {

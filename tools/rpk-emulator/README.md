@@ -20,7 +20,7 @@ Then open `http://127.0.0.1:4174`.
 
 ## Load and use an RPK
 
-1. Click **Load Home Control example**, **Load Flight Departures example**, **Load Trains example**, **Load Driving HUD example**, or **Load System Monitor example**, or choose a compatible `.rpk` file with **Choose a local RPK file** and click **Load selected RPK**.
+1. Click **Load Currency example** or another included app example, or choose a compatible `.rpk` file with **Choose a local RPK file** and click **Load selected RPK**.
 2. Review the app name, package ID, version and manifest-generated setup fields.
 3. Change the preview settings if useful. Secret fields are fake, read-only values by default.
 4. Click **Run with these preview settings**.
@@ -41,6 +41,7 @@ Run the worker-template syntax regression check from the repository root with `n
 - Flight Departures has an explicit **Enable live Aviationstack requests for this session** switch. When enabled, enter a real Aviationstack key to send HTTPS GET requests only to `api.aviationstack.com/v1/airports` and `/v1/timetable`. The local server relays these requests without writing or logging the key, rejects other hosts, paths, methods, and redirects, and the page clears the key when reloaded or closed. The key is still sent to Aviationstack in the documented `access_key` query parameter.
 - API Anything mode always uses a synthetic fixture in the emulator. It never contacts the configured home-server address or sends its bearer token, even if Aviationstack live mode was enabled earlier in the session.
 - Trains receives synthetic National Rail Darwin arrivals or destination-filtered departures. Its fake token remains local; the emulator never contacts National Rail.
+- Currency receives a small synthetic EUR-base Frankfurter v2 rates response and a fictional currency metadata list. It never contacts Frankfurter. The emulator does not provide speech transcripts or a location fix for Currency; its mic display and location flow are not Lens permission validation.
 - Keep live mode off to use the synthetic fixture without making external requests. Do not use this opt-in for other RPKs.
 - The iPhone setup form is an approximation of Lens's manifest-generated form. For Home Control, it shows synthetic selectable entities and example folder assignments. For Flight Departures, it shows the static synthetic quick-airport fixture; for Trains, it shows synthetic station fixtures. It does not call either RPK's `offer` handler. Fixtures are selected by app package and setting key, and are not app-populated Lens lists.
 - This emulator does not run Lens `offer`/`action` callbacks or reproduce live app-populated `pick`/`groups`, address permission switches or Tailscale routing. The Home Control connection test and live entity-list loading must be checked in Lens build `202612301754`. The gyro control provides synthetic motion events only for an app declaring `iolocal.motion`; it does not emulate Lens permission grants, notices or physical sensor behavior. The emulator does not provide location, heading or listen APIs. Do not use an emulator preview to claim Lens sensor support works.
